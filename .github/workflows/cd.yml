@@ -1,0 +1,48 @@
+name: CD (Main)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-main
+  cancel-in-progress: false
+
+jobs:
+  release-summary:
+    name: Main Build & Release Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Write deployment readiness summary
+        shell: bash
+        run: |
+          echo "### Main Branch Updated" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Commit:** \`${{ github.sha }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Author:** \`${{ github.actor }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Message:** ${{ github.event.head_commit.message || 'Manual dispatch' }}" >> "$GITHUB_STEP_SUMMARY"
+
+  # ---------------------------------------------------------------------------
+  # Optional: Uncomment one of the deploy jobs below when you're ready to wire
+  # automatic deployment from GitHub Actions (e.g. Render/Railway webhook or
+  # Vercel CLI). If you use the Vercel GitHub App, Vercel deploys automatically
+  # on every PR and push to main without needing a workflow job.
+  # ---------------------------------------------------------------------------
+
+  # deploy-webhook:
+  #   name: Trigger Deploy Webhook
+  #   needs: release-summary
+  #   if: secrets.DEPLOY_WEBHOOK_URL != ''
+  #   runs-on: ubuntu-latest
+  #   timeout-minutes: 5
+  #   steps:
+  #     - name: Trigger deployment hook
+  #       run: curl -fsSL -X POST "${{ secrets.DEPLOY_WEBHOOK_URL }}"
+

@@ -1,0 +1,68 @@
+name: PR Hygiene
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: pr-hygiene-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  hygiene:
+    name: PR Hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check for merge conflict markers
+        shell: bash
+        run: |
+          if git grep -nI -E '^(<<<<<<< |=======$|>>>>>>> )' -- ':!*.md' ':!.github/workflows/pr-hygiene.yml'; then
+            echo "::error::Unresolved merge conflict markers found in tracked files."
+            exit 1
+          fi
+          echo "No merge conflict markers found."
+
+      - name: Check for oversized files (> 5 MB)
+        shell: bash
+        run: |
+          max_bytes=$((5 * 1024 * 1024))
+          oversized=0
+          while IFS= read -r file; do
+            [[ -f "$file" ]] || continue
+            size=$(wc -c < "$file")
+            if (( size > max_bytes )); then
+              echo "::error file=$file::File exceeds 5 MB (${size} bytes). Use Git LFS or external storage."
+              oversized=1
+            fi
+          done < <(git ls-files)
+
+          if (( oversized == 1 )); then
+            exit 1
+          fi
+          echo "All tracked files are under 5 MB."
+
+      - name: Summarize PR diff size
+        shell: bash
+        run: |
+          base_sha="${{ github.event.pull_request.base.sha }}"
+          head_sha="${{ github.event.pull_request.head.sha }}"
+          if [[ -n "$base_sha" && -n "$head_sha" ]]; then
+            changed=$(git diff --name-only "$base_sha" "$head_sha" | wc -l)
+            echo "### PR Summary" >> "$GITHUB_STEP_SUMMARY"
+            echo "- **Files changed:** $changed" >> "$GITHUB_STEP_SUMMARY"
+            if (( changed > 30 )); then
+              echo "::warning::Large PR ($changed files changed). Consider smaller PRs so teammates can review quickly."
+            fi
+          fi
+

@@ -1,0 +1,257 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  detect:
+    name: Detect Project Stacks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      has_node: ${{ steps.scan.outputs.has_node }}
+      node_dirs: ${{ steps.scan.outputs.node_dirs }}
+      has_python: ${{ steps.scan.outputs.has_python }}
+      python_dirs: ${{ steps.scan.outputs.python_dirs }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Scan for Node.js and Python projects
+        id: scan
+        shell: bash
+        run: |
+          node_dirs=()
+          python_dirs=()
+
+          # Check root and 1-level subdirectories (e.g., frontend/, backend/, app/, api/)
+          for dir in "." */; do
+            dir="${dir%/}"
+            [[ "$dir" == ".git" || "$dir" == ".github" || "$dir" == "node_modules" ]] && continue
+            [[ ! -d "$dir" ]] && continue
+
+            if [[ -f "$dir/package.json" ]]; then
+              node_dirs+=("$dir")
+            fi
+
+            if [[ -f "$dir/pyproject.toml" || -f "$dir/requirements.txt" ]]; then
+              python_dirs+=("$dir")
+            fi
+          done
+
+          to_json_array() {
+            local arr=("$@")
+            if [[ ${#arr[@]} -eq 0 ]]; then
+              echo "[]"
+            else
+              printf '%s\n' "${arr[@]}" | jq -R . | jq -s -c .
+            fi
+          }
+
+          node_json=$(to_json_array "${node_dirs[@]}")
+          python_json=$(to_json_array "${python_dirs[@]}")
+
+          echo "node_dirs=$node_json" >> "$GITHUB_OUTPUT"
+          echo "python_dirs=$python_json" >> "$GITHUB_OUTPUT"
+
+          if [[ ${#node_dirs[@]} -gt 0 ]]; then
+            echo "has_node=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_node=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if [[ ${#python_dirs[@]} -gt 0 ]]; then
+            echo "has_python=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_python=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          echo "Detected Node dirs: $node_json"
+          echo "Detected Python dirs: $python_json"
+
+  node-ci:
+    name: Node CI (${{ matrix.dir }})
+    needs: detect
+    if: needs.detect.outputs.has_node == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: ${{ fromJson(needs.detect.outputs.node_dirs) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Detect package manager
+        id: pm
+        shell: bash
+        run: |
+          if [[ -f "pnpm-lock.yaml" ]]; then
+            echo "manager=pnpm" >> "$GITHUB_OUTPUT"
+          elif [[ -f "yarn.lock" ]]; then
+            echo "manager=yarn" >> "$GITHUB_OUTPUT"
+          elif [[ -f "bun.lockb" || -f "bun.lock" ]]; then
+            echo "manager=bun" >> "$GITHUB_OUTPUT"
+          else
+            echo "manager=npm" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup pnpm
+        if: steps.pm.outputs.manager == 'pnpm'
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Bun
+        if: steps.pm.outputs.manager == 'bun'
+        uses: oven-sh/setup-bun@v2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: ${{ steps.pm.outputs.manager != 'bun' && steps.pm.outputs.manager || '' }}
+          cache-dependency-path: |
+            ${{ matrix.dir }}/package-lock.json
+            ${{ matrix.dir }}/pnpm-lock.yaml
+            ${{ matrix.dir }}/yarn.lock
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          case "${{ steps.pm.outputs.manager }}" in
+            pnpm) pnpm install --frozen-lockfile || pnpm install ;;
+            yarn) yarn install --frozen-lockfile || yarn install ;;
+            bun)  bun install --frozen-lockfile || bun install ;;
+            npm)
+              if [[ -f "package-lock.json" ]]; then
+                npm ci
+              else
+                npm install
+              fi
+              ;;
+          esac
+
+      - name: Run available checks (lint, typecheck, test, build)
+        shell: bash
+        run: |
+          PM="${{ steps.pm.outputs.manager }}"
+          has_script() {
+            node -e "const p=require('./package.json'); process.exit(p.scripts && p.scripts['$1'] ? 0 : 1)"
+          }
+          run_script() {
+            echo "=== Running $1 ==="
+            if [[ "$PM" == "npm" ]]; then
+              npm run "$1"
+            else
+              "$PM" run "$1"
+            fi
+          }
+
+          for script in lint typecheck type-check test build; do
+            if has_script "$script"; then
+              run_script "$script"
+            else
+              echo "Skipping '$script' (not defined in package.json)"
+            fi
+          done
+
+  python-ci:
+    name: Python CI (${{ matrix.dir }})
+    needs: detect
+    if: needs.detect.outputs.has_python == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: ${{ fromJson(needs.detect.outputs.python_dirs) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            ${{ matrix.dir }}/requirements*.txt
+            ${{ matrix.dir }}/pyproject.toml
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          if [[ -f "requirements.txt" ]]; then
+            pip install -r requirements.txt
+          elif [[ -f "pyproject.toml" ]]; then
+            pip install -e ".[dev]" 2>/dev/null || pip install -e .
+          fi
+
+      - name: Run linter (ruff if available)
+        shell: bash
+        run: |
+          if command -v ruff >/dev/null 2>&1; then
+            ruff check .
+          elif python -m ruff --version >/dev/null 2>&1; then
+            python -m ruff check .
+          else
+            echo "Ruff not installed; skipping lint."
+          fi
+
+      - name: Run tests (pytest if tests exist)
+        shell: bash
+        run: |
+          if compgen -G "tests/*.py" >/dev/null || compgen -G "test_*.py" >/dev/null || [[ -d "tests" ]]; then
+            pip install pytest --quiet
+            pytest -q
+          else
+            echo "No test files found; skipping pytest."
+          fi
+
+  ci-gate:
+    name: CI Gate
+    needs: [detect, node-ci, python-ci]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Evaluate CI results
+        shell: bash
+        run: |
+          echo "### Meridian CI Summary" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Detect:** ${{ needs.detect.result }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Node CI:** ${{ needs.node-ci.result }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Python CI:** ${{ needs.python-ci.result }}" >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "${{ needs.detect.result }}" != "success" ]]; then
+            echo "::error::Stack detection failed."
+            exit 1
+          fi
+
+          for res in "${{ needs.node-ci.result }}" "${{ needs.python-ci.result }}"; do
+            if [[ "$res" != "success" && "$res" != "skipped" ]]; then
+              echo "::error::One or more CI jobs failed or were cancelled (status: $res)."
+              exit 1
+            fi
+          done
+
+          echo "All applicable CI checks passed!"
+
