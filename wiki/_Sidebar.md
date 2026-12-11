@@ -4,12 +4,20 @@
 * [Home](Home)
 * [Quickstart & Integration](Quickstart-and-Integration)
 
-**Product & Architecture**
-* [The 6 Layers & Modules (A-G)](The-6-Layers-and-Modules)
+**Architecture & System Design**
+* [Architectural Decisions & Tradeoffs](Architectural-Decisions-and-Tradeoffs)
 * [System Architecture & Data Model](System-Architecture-and-Data-Model)
-* [Statistical Drift Detection](Statistical-Drift-Detection)
+* [Tackling Hard Complexities](Tackling-Hard-Complexities)
 
-**Trust & Operations**
+**Core Engines (Layers 0-5)**
+* [The 6 Layers & Modules (A-G)](The-6-Layers-and-Modules)
+* [Statistical Drift Detection](Statistical-Drift-Detection)
+* [Replay, Attack Lab & Root Cause](Replay-Attack-and-Root-Cause)
+
+**Security, Business & Future**
 * [Security, Privacy & Compliance](Security-Privacy-and-Compliance)
-* [Pricing & Competitive Comparison](Pricing-and-Competitive-Comparison)
+* [Business Model & Competitive Moat](Business-Model-and-Competitive-Moat)
+* [Future Expansion & Roadmap](Future-Expansion-and-Roadmap)
+
+**Engineering & Operations**
 * [Engineering & Testing Guide](Contributing-and-Engineering-Guide)
