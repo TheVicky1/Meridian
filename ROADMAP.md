@@ -192,13 +192,14 @@ Use this exact convention when creating GitHub Issues and linking them back into
 | Task ID | Owner | GitHub Issue `#` | Status | Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | `MRD-V01` – `MRD-V02` | Vicky | *TBD* | `Done` | Phase 0: Cassette schema, Postgres 16 migrations & seed verified live |
-| `MRD-A01` – `MRD-A02` | Abhinav | *TBD* | `Planned` | Phase 0: Docker Compose, API & Next.js skeleton |
+| `MRD-A01` – `MRD-A02` | Abhinav | `#4`, `#5` | `Open (Queued)` | Phase 0: Docker Compose, API & Next.js skeleton |
 | `MRD-V03` – `MRD-V06` | Vicky | *TBD* | `Done` | Phase 1: Fail-open proxy, PII/stitcher, importers, Golden Set, Fingerprint & Rules |
-| `MRD-A03` – `MRD-A05` | Abhinav | *TBD* | `Planned` | Phase 1: Vault API, Sessions API & Radar UI |
+| `MRD-A03` – `MRD-A05` | Abhinav | `#6`, `#7`, `#8` | `Open (Queued)` | Phase 1: Vault API, Sessions API & Radar UI |
 | `MRD-V07` – `MRD-V09` | Vicky | *TBD* | `Done` | Phase 2: Noise Floor, Canaries, Twin-Sample/E-value/BH-FDR, Watchers & Drift Network |
-| `MRD-A06` – `MRD-A07` | Abhinav | *TBD* | `Planned` | Phase 2: Alerting & Public Weather Report |
+| `MRD-A06` – `MRD-A07` | Abhinav | `#9`, `#10` | `Open (Queued)` | Phase 2: Alerting & Public Weather Report |
 | `MRD-V10` – `MRD-V12` | Vicky | *TBD* | `Done` | Phase 3: 5-Rung Mock Ladder, Write Guard, Replay Lab, Attack Lab, Stack Bisect & Evidence Pack |
-| `MRD-A08` – `MRD-A09` | Abhinav | *TBD* | `Planned` | Phase 3: Replay API, Trajectory Diff & Evidence UI |
+| `MRD-A08` – `MRD-A09` | Abhinav | `#11`, `#12` | `Open (Queued)` | Phase 3: Replay API, Trajectory Diff & Evidence UI |
 | `MRD-V13` – `MRD-V14` | Vicky | *TBD* | `Planned` | Phase 4: Circuit Breaker, TTL Reaper & Migration Cert |
-| `MRD-A10` – `MRD-A12` | Abhinav | *TBD* | `Planned` | Phase 4: Stripe `$0/$99/Custom`, CI Gate & Compliance UI |
-| `MRD-V15` / `MRD-A13` | Both | *TBD* | `Planned` | Phase 5: Load testing, E2E & Design Partner Launch |
+| `MRD-A10` – `MRD-A12` | Abhinav | `#13`, `#14`, `#15` | `Open (Queued)` | Phase 4: Stripe `$0/$99/Custom`, CI Gate & Compliance UI |
+| `MRD-A14` | Abhinav | `#16` | `Open (Queued)` | Phase 5: Public Marketing Landing Page (`marketing_page/`) & `Enter the Explorer` |
+| `MRD-V15` / `MRD-A13` | Both | `#17` (Abhinav) | `Open (Queued)` | Phase 5: Load testing, E2E & Design Partner Launch |
