@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json as _json
 import logging
+import os
 import time
 from contextlib import asynccontextmanager
 from typing import Any, AsyncIterator
@@ -19,8 +21,10 @@ from meridian_proxy.adapters import (
     parse_openai_exchange,
 )
 from meridian_proxy.config import ProxyConfig
+from meridian_proxy.db_policy import PostgresExchangeSink, SqlAlchemyPolicyLookup
 from meridian_proxy.recorder import ExchangeSink, InMemoryExchangeSink, schedule_record
 from meridian_proxy.routing import NullPolicyLookup, PolicyLookup, resolve_route
+from meridian_proxy.translate import translate_request_body
 
 logger = logging.getLogger("meridian.proxy.app")
 
@@ -77,8 +81,13 @@ def create_app(
 ) -> FastAPI:
     """Create the Meridian Proxy FastAPI application with injectable dependencies."""
     cfg = config or ProxyConfig()
-    active_sink: ExchangeSink = sink or InMemoryExchangeSink()
-    active_policy: PolicyLookup = policy_lookup or NullPolicyLookup()
+    db_url = os.environ.get("MERIDIAN_DATABASE_URL") or os.environ.get("DATABASE_URL")
+    active_sink: ExchangeSink = sink or (
+        PostgresExchangeSink(db_url) if db_url else InMemoryExchangeSink()
+    )
+    active_policy: PolicyLookup = policy_lookup or (
+        SqlAlchemyPolicyLookup(db_url) if db_url else NullPolicyLookup()
+    )
     owns_client = http_client is None
 
     @asynccontextmanager
@@ -129,10 +138,15 @@ def create_app(
             policy_lookup=active_policy,
             timeout_s=cfg.routing_lookup_timeout_s,
         )
-        if route.model_override and isinstance(req_json, dict) and "model" in req_json:
-            req_json = {**req_json, "model": route.model_override}
-            import json as _json
-
+        if (
+            route.provider != default_provider or route.model_override
+        ) and isinstance(req_json, dict) and req_json:
+            req_json = translate_request_body(
+                req_json,
+                source_provider=default_provider,
+                target_provider=route.provider,
+                target_model=route.model_override,
+            )
             raw_body = _json.dumps(req_json).encode("utf-8")
 
         base_url = _upstream_base(cfg, route.provider, route.upstream_base_url)

@@ -113,12 +113,12 @@ async def test_fail_open_when_sink_and_policy_fail() -> None:
 @pytest.mark.asyncio
 async def test_circuit_breaker_tripped_rewrites_route_and_model() -> None:
     seen_urls: list[str] = []
-    seen_models: list[str] = []
+    seen_bodies: list[dict] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen_urls.append(str(request.url))
         body = json.loads(request.content.decode("utf-8"))
-        seen_models.append(body["model"])
+        seen_bodies.append(body)
         return httpx.Response(
             200,
             json={"model": body["model"], "choices": [{"message": {"content": "fallback ok"}, "finish_reason": "stop"}]},
@@ -136,7 +136,12 @@ async def test_circuit_breaker_tripped_rewrites_route_and_model() -> None:
     ) as client:
         resp = await client.post(
             "/a/ag_1/anthropic/v1/chat/completions",
-            json={"model": "claude-sonnet-4-6", "messages": [{"role": "user", "content": "hi"}]},
+            json={
+                "model": "claude-sonnet-4-6",
+                "system": "Be concise.",
+                "thinking": {"type": "enabled", "effort": "high"},
+                "messages": [{"role": "user", "content": "hi"}],
+            },
         )
 
     await asyncio.sleep(0.05)
@@ -144,7 +149,9 @@ async def test_circuit_breaker_tripped_rewrites_route_and_model() -> None:
 
     assert resp.status_code == 200
     assert seen_urls[0].startswith("https://fallback.example.com/v1/chat/completions")
-    assert seen_models == ["gpt-4.1-fallback"]
+    assert seen_bodies[0]["model"] == "gpt-4.1-fallback"
+    assert seen_bodies[0]["messages"][0] == {"role": "system", "content": "Be concise."}
+    assert "thinking" not in seen_bodies[0]
 
 
 @pytest.mark.asyncio
