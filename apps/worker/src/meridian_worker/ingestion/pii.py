@@ -14,6 +14,21 @@ _PATTERNS: list[tuple[str, re.Pattern[str]]] = [
 ]
 
 
+def _luhn_valid(raw: str) -> bool:
+    """Return True only if digits pass Luhn checksum (avoids scrubbing 13-digit timestamps)."""
+    digits = [int(ch) for ch in raw if ch.isdigit()]
+    if not (13 <= len(digits) <= 16):
+        return False
+    checksum = 0
+    for idx, d in enumerate(reversed(digits)):
+        if idx % 2 == 1:
+            d *= 2
+            if d > 9:
+                d -= 9
+        checksum += d
+    return checksum % 10 == 0
+
+
 class SessionPiiScrubber:
     """Replaces PII/secrets with deterministic per-session tokens (e.g. <<EMAIL_1>>)."""
 
@@ -34,7 +49,15 @@ class SessionPiiScrubber:
         """Scrub PII/secrets in a string while keeping referential consistency."""
         out = text
         for kind, pattern in _PATTERNS:
-            out = pattern.sub(lambda m, k=kind: self._token_for(k, m.group(0)), out)
+            if kind == "CARD":
+                out = pattern.sub(
+                    lambda m: self._token_for("CARD", m.group(0))
+                    if _luhn_valid(m.group(0))
+                    else m.group(0),
+                    out,
+                )
+            else:
+                out = pattern.sub(lambda m, k=kind: self._token_for(k, m.group(0)), out)
         return out
 
     def scrub_value(self, value: Any) -> Any:

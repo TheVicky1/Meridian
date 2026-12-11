@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections import deque
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -41,10 +42,10 @@ class ExchangeSink(Protocol):
 
 
 class InMemoryExchangeSink:
-    """Simple async sink for local development and tests."""
+    """Bounded async sink for local development and tests (prevents unbounded RAM growth)."""
 
-    def __init__(self) -> None:
-        self.items: list[RecordedExchange] = []
+    def __init__(self, *, max_items: int = 10_000) -> None:
+        self.items: deque[RecordedExchange] = deque(maxlen=max_items)
 
     async def record(self, exchange: RecordedExchange) -> None:
         self.items.append(exchange)

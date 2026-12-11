@@ -101,20 +101,33 @@ def twin_sample_permutation_test(
     n_permutations: int = 500,
     seed: int = 42,
 ) -> tuple[float, float, float]:
-    """Run permutation test on Energy Distance; returns (stat, p_value, confidence_pct)."""
+    """Run fast precomputed-distance permutation test on Energy Distance."""
     x = vectors_to_matrix(baseline)
     y = vectors_to_matrix(current)
     observed = energy_distance(x, y)
 
     combined = np.vstack([x, y])
+    mean = np.mean(combined, axis=0)
+    std = np.std(combined, axis=0)
+    scale = np.where(std > 1e-6, std, np.where(np.abs(mean) > 1e-6, np.abs(mean) * 0.1, 1.0))
+    z = (combined - mean) / scale
+    dist_mat = cdist(z, z, metric="euclidean")
+
+    n_total = len(combined)
     n_x = len(x)
     rng = np.random.default_rng(seed)
+    obs_perm = max(0.0, 2.0 * float(np.mean(dist_mat[:n_x, n_x:])) - float(np.mean(dist_mat[:n_x, :n_x])) - float(np.mean(dist_mat[n_x:, n_x:])))
 
     exceedances = 0
     for _ in range(n_permutations):
-        perm = rng.permutation(len(combined))
-        stat = energy_distance(combined[perm[:n_x]], combined[perm[n_x:]])
-        if stat >= observed:
+        perm = rng.permutation(n_total)
+        ix = perm[:n_x]
+        iy = perm[n_x:]
+        d_xy = float(np.mean(dist_mat[np.ix_(ix, iy)]))
+        d_xx = float(np.mean(dist_mat[np.ix_(ix, ix)]))
+        d_yy = float(np.mean(dist_mat[np.ix_(iy, iy)]))
+        stat = max(0.0, 2.0 * d_xy - d_xx - d_yy)
+        if stat >= obs_perm:
             exceedances += 1
 
     p_value = (exceedances + 1.0) / (n_permutations + 1.0)

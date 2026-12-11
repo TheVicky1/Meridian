@@ -14,12 +14,16 @@ def test_pii_scrubber_consistency() -> None:
     scrubber = SessionPiiScrubber()
     t1 = scrubber.scrub_text("Email alice@acme.com with key sk-proj-abcdef1234567890")
     t2 = scrubber.scrub_text("Reply to alice@acme.com and bob@acme.com")
+    t3 = scrubber.scrub_text("Timestamp 1765490000000 and card 4111-1111-1111-1111")
 
     assert "<<EMAIL_1>>" in t1
     assert "<<API_KEY_1>>" in t1
     assert "<<EMAIL_1>>" in t2
     assert "<<EMAIL_2>>" in t2
     assert "alice@acme.com" not in t1 and "sk-proj-" not in t1
+    assert "1765490000000" in t3
+    assert "<<CARD_1>>" in t3
+    assert "4111-1111-1111-1111" not in t3
 
 
 def test_stitch_exchanges_to_cassette_scrubs_and_orders() -> None:

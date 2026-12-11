@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import os
 from dataclasses import dataclass
 from typing import Any
 
@@ -110,9 +111,10 @@ def generate_evidence_pack(
     bisect: StackBisectResult,
     plain_english_summary: str,
     sample_cassette_ids: list[str],
-    signing_secret: str = "meridian-evidence-key",
+    signing_secret: str | None = None,
 ) -> dict[str, Any]:
     """Build a portable, HMAC-signed Evidence Pack (F5, F6) for providers or auditors."""
+    secret = signing_secret or os.environ.get("MERIDIAN_EVIDENCE_SIGNING_KEY") or "meridian-dev-signing-key"
     payload = {
         "evidence_version": "1.0",
         "agent_id": agent_id,
@@ -129,6 +131,6 @@ def generate_evidence_pack(
     }
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     signature = hmac.new(
-        signing_secret.encode("utf-8"), canonical.encode("utf-8"), hashlib.sha256
+        secret.encode("utf-8"), canonical.encode("utf-8"), hashlib.sha256
     ).hexdigest()
     return {**payload, "hmac_sha256": signature}

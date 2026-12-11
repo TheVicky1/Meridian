@@ -21,3 +21,4 @@ class ProxyConfig:
     routing_lookup_timeout_s: float = float(
         os.environ.get("MERIDIAN_ROUTING_LOOKUP_TIMEOUT_S", "0.02")
     )
+    max_capture_bytes: int = int(os.environ.get("MERIDIAN_MAX_CAPTURE_BYTES", str(2 * 1024 * 1024)))

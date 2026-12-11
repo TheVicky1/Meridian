@@ -204,7 +204,9 @@ def create_app(
             async def _stream_and_tee() -> AsyncIterator[bytes]:
                 try:
                     async for chunk in upstream_resp.aiter_bytes():
-                        buffer.extend(chunk)
+                        if len(buffer) < cfg.max_capture_bytes:
+                            remaining = cfg.max_capture_bytes - len(buffer)
+                            buffer.extend(chunk[:remaining])
                         yield chunk
                 finally:
                     await upstream_resp.aclose()

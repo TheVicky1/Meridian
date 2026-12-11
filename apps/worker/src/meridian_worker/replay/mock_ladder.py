@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -102,7 +103,9 @@ class MockLadder:
     ) -> None:
         self.exact_index: dict[tuple[str, str], Any] = {}
         self.norm_index: dict[tuple[str, str], Any] = {}
-        self.archive: list[tuple[str, dict[str, Any], Any]] = list(nearest_archive or [])
+        self.archive_by_tool: dict[str, list[tuple[dict[str, Any], Any]]] = defaultdict(list)
+        for rec_name, rec_args, rec_out in nearest_archive or []:
+            self.archive_by_tool[rec_name].append((rec_args, rec_out))
         self.overlay = StatefulMockOverlay()
 
         # Index tool call -> tool output pairs from the recorded cassette
@@ -114,7 +117,7 @@ class MockLadder:
                 tc = call_lookup[step.tool_call_id]
                 self.exact_index[(tc.name, _canonical_args(tc.arguments))] = step.output
                 self.norm_index[(_canonical_tool(tc.name), _normalized_args(tc.arguments))] = step.output
-                self.archive.append((tc.name, tc.arguments, step.output))
+                self.archive_by_tool[tc.name].append((tc.arguments, step.output))
 
     def guard_no_live_write(self, tool_call: ToolCall) -> None:
         """Write-Safety Guard: unconditionally block live execution of mutating tools."""
@@ -139,15 +142,14 @@ class MockLadder:
                 self.overlay.apply_write(tool_call.name, tool_call.arguments)
             return MockResolution(2, "normalized", 0.9, self.norm_index[norm_key])
 
-        # Rung 3: Nearest similar recording (0.75)
+        # Rung 3: Nearest similar recording (0.75) — indexed by tool name
         best_sim = 0.0
         best_out: Any = None
-        for rec_name, rec_args, rec_out in self.archive:
-            if rec_name == tool_call.name:
-                sim = _token_similarity(tool_call.arguments, rec_args)
-                if sim > best_sim:
-                    best_sim = sim
-                    best_out = rec_out
+        for rec_args, rec_out in self.archive_by_tool.get(tool_call.name, []):
+            sim = _token_similarity(tool_call.arguments, rec_args)
+            if sim > best_sim:
+                best_sim = sim
+                best_out = rec_out
         if best_sim >= 0.4:
             if tool_call.is_mutating:
                 self.overlay.apply_write(tool_call.name, tool_call.arguments)
