@@ -13,7 +13,7 @@ Vicky and Abhinav **never edit the same directories**. All cross-team communicat
 | Engineer | Owned Directories (Exclusive Write Access) | Owned Layers & Systems |
 | :--- | :--- | :--- |
 | **Vicky** | `infra/db/`<br>`packages/cassette_schema/`<br>`apps/proxy/`<br>`apps/worker/` | **Layer 0** (Proxy, PII Scrubber, Stitcher, Importers, Golden Set)<br>**Layer 1** (Action Fingerprint, Coding-Agent Pack, Rules, Model ID Check)<br>**Layer 2** (Canaries, Noise Floor, Twin-Sample/E-value/FDR, Drift Network)<br>**Layer 3** (Replay Lab, 5-Rung Mock Ladder, Write Guard, Attack Lab)<br>**Layer 4** (Stack Bisect, Counterfactual Blame, Evidence Pack) |
-| **Abhinav** | `docker-compose.yml` & `.env.example`<br>`apps/api/`<br>`apps/web/`<br>`.github/actions/meridian-gate/` | **Infra & Docker** (Compose, Dockerfiles, Self-host/VPC packaging)<br>**Control Plane API** (REST endpoints, KMS/AES-256 Vault API, Stripe Webhooks & Entitlements, Auth/RBAC/SSO, Audit Logs)<br>**Layer 5** (GitHub CI Gate, Migration Cert API, Alerting: Slack/PagerDuty/Linear)<br>**Frontend (`Next.js`)** (Dashboard, 8-Axis Radar Diff, Trajectory Diff, Replay/Attack UI, Public **Model Change Index / Weather Report**) |
+| **Abhinav** | `docker-compose.yml` & `.env.example`<br>`marketing_page/`<br>`apps/api/`<br>`apps/web/`<br>`.github/actions/meridian-gate/` | **Infra & Docker** (Compose, Dockerfiles, Self-host/VPC packaging)<br>**Marketing Page** (Public landing site, interactive clicker demo, *"Enter the Explorer"* redirect to `apps/web` — see [marketing_page/marketing_page.md](marketing_page/marketing_page.md))<br>**Control Plane API** (REST endpoints, KMS/AES-256 Vault API, Stripe Webhooks & Entitlements, Auth/RBAC/SSO, Audit Logs)<br>**Layer 5** (GitHub CI Gate, Migration Cert API, Alerting: Slack/PagerDuty/Linear)<br>**Frontend (`Next.js`)** (Dashboard, 8-Axis Radar Diff, Trajectory Diff, Replay/Attack UI, Public **Model Change Index / Weather Report**) |
 
 > **Shared-File Rule:** Only `ROADMAP.md` (for linking GitHub Issue numbers) is updated via quick PRs; `packages/cassette_schema` and `infra/db/migrations` are owned by Vicky and treated as **read-only contracts** by Abhinav.
 
@@ -175,6 +175,7 @@ Vicky and Abhinav **never edit the same directories**. All cross-team communicat
 
 * **`[MRD-V15]` (Vicky):** Proxy load test (`locust`/`k6` proving `<5ms` p99 streaming overhead & fail-open under DB outage), statistical false-positive benchmark (`<1%` over 100 simulated null runs), and reproducible **March 2026 `thinking_effort: high → medium` Demo Agent** script.
 * **`[MRD-A13]` (Abhinav):** End-to-end Playwright smoke suite across Onboarding → Radar → Canary Alarm → Replay → Evidence Pack, VPC/Self-Host Docker deployment guide, and **15–20 customer interviews + 3 design partner** onboarding instrumentation.
+* **`[MRD-A14]` (Abhinav):** **Public Marketing Landing Page (`marketing_page/`):** Standalone high-craft landing site (cream/black/highlight-yellow brand palette, ECG drift motif, problem/evidence strip, 6-layer overview, `$0/$19/$199` pricing, interactive `thinking_effort` clicker demo preview, and prominent **`Enter the Explorer`** CTA redirecting to `apps/web`). Refer to [marketing_page/marketing_page.md](marketing_page/marketing_page.md).
 
 ---
 

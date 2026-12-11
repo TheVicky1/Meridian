@@ -209,7 +209,7 @@ We have completed full product specification, system architecture, database sche
 | :--- | :--- | :--- |
 | **Person 1 — Capture & Execution Plane** | **Layer 0** & **Layer 3** | `apps/proxy` (FastAPI + `httpx` fail-open SSE proxy, Circuit Breaker), `apps/worker/ingestion` (PII scrubber, session stitcher, OTel/importers), `apps/worker/replay` (5-Rung Mock Ladder, Stateful Overlay, Write-Safety Guard, Attack Lab). |
 | **Person 2 — Intelligence, Stats & Root Cause** | **Layers 1, 2 & 4** | `apps/worker/fingerprint` (`NumPy` Action Vector, Coding-Agent Pack, Auto-Rule Miner), `apps/worker/drift` (`APScheduler` canaries, Noise Floor, Twin-Sample/E-value/BH-FDR, Drift Network), `apps/worker/root_cause` (Stack Bisect, Counterfactual Blame, Evidence Pack). |
-| **Person 3 — Control Plane, Ship Gate & Web** | **Layer 5**, **UI & Billing** | `apps/api` (Control Plane REST API, Stripe entitlements, Auth/RBAC), `apps/web` (`Next.js` + `Tailwind` + `Recharts` 8-axis Radar Diff, Trajectory Diff, Dark Mode, Public **AI Behaviour Weather Report / Model Change Index**), `.github/actions/meridian-gate`, `docker-compose.yml`. |
+| **Person 3 — Control Plane, Ship Gate & Web** | **Layer 5**, **UI & Billing** | [`marketing_page/`](marketing_page/marketing_page.md) (public landing site, interactive clicker demo, *"Enter the Explorer"* CTA), `apps/api` (Control Plane REST API, Stripe entitlements, Auth/RBAC), `apps/web` (`Next.js` + `Tailwind` + `Recharts` 8-axis Radar Diff, Trajectory Diff, Dark Mode, Public **AI Behaviour Weather Report / Model Change Index**), `.github/actions/meridian-gate`, `docker-compose.yml`. |
 
 ### Target Key Parameters
 * **Proxy Overhead:** `< 5 ms` p99 (fail-open) · **Time-to-Detect:** `< 60 min` (vs. AMD's 3 weeks / 6,852 sessions)

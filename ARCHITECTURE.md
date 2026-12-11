@@ -336,6 +336,8 @@ Meridian/
 ├── docker-compose.yml              # Postgres, Proxy, Worker, Web (one-command local/self-host)
 ├── PROJECT_CONTEXT.md              # Product, layers, user flow, business model, pitch
 ├── ARCHITECTURE.md                 # This technical blueprint
+├── ROADMAP.md                      # Merge-conflict-free 2-person roadmap (Vicky & Abhinav)
+├── marketing_page/                 # [Abhinav] Standalone public landing page + interactive clicker demo + "Enter the Explorer" redirect to apps/web (see marketing_page/marketing_page.md)
 ├── packages/
 │   └── cassette_schema/            # Shared Pydantic/JSON Schema for Open Cassette v1.0 & OTel mapping
 ├── apps/
