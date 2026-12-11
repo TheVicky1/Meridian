@@ -40,7 +40,7 @@
   <h2>About</h2>
 </div>
 
-Companies running AI agents in production—issuing refunds, editing code, sending emails, and calling APIs—cannot tell when their agent's behaviour silently changes. Whether **your team** changed a prompt/tool, or the **AI provider** silently changed model weights, `thinking_effort`, safety filters, or routing underneath you, you don't find out until customers complain or money is lost.
+Companies running AI agents in production - issuing refunds, editing code, sending emails, and calling APIs - cannot tell when their agent's behaviour silently changes. Whether **your team** changed a prompt/tool, or the **AI provider** silently changed model weights, `thinking_effort`, safety filters, or routing underneath you, you don't find out until customers complain or money is lost.
 
 **Words vary every run. Actions don't.**
 
@@ -48,10 +48,10 @@ Companies running AI agents in production—issuing refunds, editing code, sendi
 
 ### Core Design Principles
 
-1. **Actions Over Words**: Grading LLM text is noisy because wording changes every run. Meridian fingerprints *actions*—tool call order, read-before-write ratios, step counts, thinking length, refusals, cost, and latency.
+1. **Actions Over Words**: Grading LLM text is noisy because wording changes every run. Meridian fingerprints *actions* - tool call order, read-before-write ratios, step counts, thinking length, refusals, cost, and latency.
 2. **Inline Speed, Async Intelligence**: Only the `<5ms` fail-open passthrough proxy and Circuit Breaker router touch live user traffic. All fingerprinting, statistical testing, replays, and bisecting happen out-of-band.
 3. **Calibrated Statistics, Zero Guesswork**: Every alarm is calibrated against the model's own empirical **Noise Floor** and guarded by **Twin-Sample Permutation / Energy-Distance tests**, **sequential e-values**, and **Benjamini-Hochberg FDR** control.
-4. **Write-Safety by Default**: Mutating tools (`issue_refund`, `send_email`, `delete_file`, `charge_card`) are strictly blocked during replay—resolved via a transparent **5-Rung Mock Ladder** with a visible **Fidelity Score**.
+4. **Write-Safety by Default**: Mutating tools (`issue_refund`, `send_email`, `delete_file`, `charge_card`) are strictly blocked during replay - resolved via a transparent **5-Rung Mock Ladder** with a visible **Fidelity Score**.
 5. **Neutrality & Data Moat**: Never owned by an AI lab or gateway. Anonymized numeric drift signals across customers power the **Drift Network** (*"Downdetector for AI Behaviour"*).
 
 ---
@@ -75,9 +75,9 @@ Companies running AI agents in production—issuing refunds, editing code, sendi
 
 | Date | Incident | What Happened |
 | :--- | :--- | :--- |
-| **Jul 2023** | **Stanford · Berkeley** | *"Same GPT-4 name, very different model"* — Prime-number accuracy fell **97.6% → 2.4%** between March and June. |
+| **Jul 2023** | **Stanford · Berkeley** | *"Same GPT-4 name, very different model"* - Prime-number accuracy fell **97.6% → 2.4%** between March and June. |
 | **Apr 2025** | **OpenAI** | GPT-4o update rolled back after **4 days** due to sycophancy. OpenAI: *"our offline evaluations generally looked good."* |
-| **Aug–Sep 2025** | **Anthropic** | Three infra bugs caused a month of degradation across API, Bedrock & Vertex—hitting up to **16% of Sonnet 4 requests**. |
+| **Aug–Sep 2025** | **Anthropic** | Three infra bugs caused a month of degradation across API, Bedrock & Vertex - hitting up to **16% of Sonnet 4 requests**. |
 | **Mar–Apr 2026** | **Anthropic · AMD** | *"Claude Code got lazier."* An AMD AI director mined **6,852 sessions** (**234,760 tool invocations**): file reads per edit fell **6.6 → 2.0** (`Read %`: 46.5% → 31.0%, `Edit %`: 7.1% → 15.4%). Postmortem came **21 days later**. |
 
 ---
@@ -152,15 +152,15 @@ sequenceDiagram
 ### 3. Data Model & Open Cassette Design
 
 * **PostgreSQL 16 Core Tables:**
-  * `organizations` — Stripe `plan` (`free | pro | enterprise`), `retention_days` (`7 | 30 | 365`), `max_agents`, `monthly_replay_limit`.
-  * `agents` — `ingestion_token_hash`, `circuit_breaker_state`, `fallback_route`, `canary_rollout_pct`, `max_daily_canary_spend_usd`.
-  * `encrypted_provider_keys` — AES-256-GCM / KMS envelope-encrypted BYOK keys for background canaries & replays only.
-  * `sessions` — `stack_snapshot` JSONB, `cassette` (Open Cassette `v1.0`), `is_golden`, `expires_at` (enforced by TTL reaper).
-  * `fingerprints` — Normalized 8-axis vector, Coding-Agent Pack metrics, and `rule_violations`.
-  * `behaviour_rules` — Manual & auto-mined invariants (`precedes`, allowlists).
-  * `drift_alarms` — `severity`, `confidence_pct`, `p_value`, `e_value`, `radar_diff`, `bisect_attribution`, `evidence_pack`.
-  * `replay_jobs` — `mode` (`step_locked | free_run | what_if_grid | attack_splice | bisect`), `pass_k_rate`, `avg_fidelity_score`, cost/latency deltas.
-  * `usage_ledger` & `audit_logs` — Daily canary spend cap enforcement, monthly replay metering, and immutable EU AI Act compliance trail.
+  * `organizations` - Stripe `plan` (`free | pro | enterprise`), `retention_days` (`7 | 30 | 365`), `max_agents`, `monthly_replay_limit`.
+  * `agents` - `ingestion_token_hash`, `circuit_breaker_state`, `fallback_route`, `canary_rollout_pct`, `max_daily_canary_spend_usd`.
+  * `encrypted_provider_keys` - AES-256-GCM / KMS envelope-encrypted BYOK keys for background canaries & replays only.
+  * `sessions` - `stack_snapshot` JSONB, `cassette` (Open Cassette `v1.0`), `is_golden`, `expires_at` (enforced by TTL reaper).
+  * `fingerprints` - Normalized 8-axis vector, Coding-Agent Pack metrics, and `rule_violations`.
+  * `behaviour_rules` - Manual & auto-mined invariants (`precedes`, allowlists).
+  * `drift_alarms` - `severity`, `confidence_pct`, `p_value`, `e_value`, `radar_diff`, `bisect_attribution`, `evidence_pack`.
+  * `replay_jobs` - `mode` (`step_locked | free_run | what_if_grid | attack_splice | bisect`), `pass_k_rate`, `avg_fidelity_score`, cost/latency deltas.
+  * `usage_ledger` & `audit_logs` - Daily canary spend cap enforcement, monthly replay metering, and immutable EU AI Act compliance trail.
 
 ---
 
@@ -170,7 +170,7 @@ sequenceDiagram
 
 1. **Register (`< 60s`):** Create an agent (`ag_9f2a...`) to receive an ingestion token (`mrd_live_xxx`) and Proxy Base URL.
 2. **Connect Dual-Key Setup:**
-   * *Live Traffic:* Change 1 env var (`OPENAI_BASE_URL`)—live `sk-...` key stays in memory only.
+   * *Live Traffic:* Change 1 env var (`OPENAI_BASE_URL`) - live `sk-...` key stays in memory only.
    * *Background Jobs:* Add a rate-limited BYOK key to the encrypted vault with a hard daily spend cap (e.g., `\$2/day`).
 3. **Capture & Baseline:** Meridian tees live traffic, scrubs PII consistently, saves Open Cassettes, extracts Action Fingerprints, picks a **Golden Set** (20–50 sessions), and runs **Noise Floor Calibration**.
 4. **24/7 Watchdog:** Hourly Logprob Canaries + Workload Canaries run Twin-Sample + E-value tests; global shifts trigger the **Drift Network**.
@@ -208,9 +208,9 @@ We have completed full product specification, system architecture, database sche
 
 | Engineer | Domain | Monorepo Scope |
 | :--- | :--- | :--- |
-| **Person 1 — Capture & Execution Plane** | **Layer 0** & **Layer 3** | `apps/proxy` (FastAPI + `httpx` fail-open SSE proxy, Circuit Breaker), `apps/worker/ingestion` (PII scrubber, session stitcher, OTel/importers), `apps/worker/replay` (5-Rung Mock Ladder, Stateful Overlay, Write-Safety Guard, Attack Lab). |
-| **Person 2 — Intelligence, Stats & Root Cause** | **Layers 1, 2 & 4** | `apps/worker/fingerprint` (`NumPy` Action Vector, Coding-Agent Pack, Auto-Rule Miner), `apps/worker/drift` (`APScheduler` canaries, Noise Floor, Twin-Sample/E-value/BH-FDR, Drift Network), `apps/worker/root_cause` (Stack Bisect, Counterfactual Blame, Evidence Pack). |
-| **Person 3 — Control Plane, Ship Gate & Web** | **Layer 5**, **UI & Billing** | [`marketing_page/`](marketing_page/marketing_page.md) (public landing site, interactive clicker demo, *"Enter the Explorer"* CTA), `apps/api` (Control Plane REST API, Stripe entitlements, Auth/RBAC), `apps/web` (`Next.js` + `Tailwind` + `Recharts` 8-axis Radar Diff, Trajectory Diff, Dark Mode, Public **AI Behaviour Weather Report / Model Change Index**), `.github/actions/meridian-gate`, `docker-compose.yml`. |
+| **Person 1 - Capture & Execution Plane** | **Layer 0** & **Layer 3** | `apps/proxy` (FastAPI + `httpx` fail-open SSE proxy, Circuit Breaker), `apps/worker/ingestion` (PII scrubber, session stitcher, OTel/importers), `apps/worker/replay` (5-Rung Mock Ladder, Stateful Overlay, Write-Safety Guard, Attack Lab). |
+| **Person 2 - Intelligence, Stats & Root Cause** | **Layers 1, 2 & 4** | `apps/worker/fingerprint` (`NumPy` Action Vector, Coding-Agent Pack, Auto-Rule Miner), `apps/worker/drift` (`APScheduler` canaries, Noise Floor, Twin-Sample/E-value/BH-FDR, Drift Network), `apps/worker/root_cause` (Stack Bisect, Counterfactual Blame, Evidence Pack). |
+| **Person 3 - Control Plane, Ship Gate & Web** | **Layer 5**, **UI & Billing** | [`marketing_page/`](marketing_page/marketing_page.md) (public landing site, interactive clicker demo, *"Enter the Explorer"* CTA), `apps/api` (Control Plane REST API, Stripe entitlements, Auth/RBAC), `apps/web` (`Next.js` + `Tailwind` + `Recharts` 8-axis Radar Diff, Trajectory Diff, Dark Mode, Public **AI Behaviour Weather Report / Model Change Index**), `.github/actions/meridian-gate`, `docker-compose.yml`. |
 
 ### Target Key Parameters
 * **Proxy Overhead:** `< 5 ms` p99 (fail-open) · **Time-to-Detect:** `< 60 min` (vs. AMD's 3 weeks / 6,852 sessions)
@@ -234,7 +234,7 @@ We have completed full product specification, system architecture, database sche
   <h2>License</h2>
 </div>
 
-**Proprietary — All Rights Reserved.** Copyright © 2026–2027 Meridian. Unauthorized copying, redistribution, modification, or commercial/competing use is strictly prohibited. See [LICENSE](LICENSE) for full terms.
+**Proprietary - All Rights Reserved.** Copyright © 2026–2027 Meridian. Unauthorized copying, redistribution, modification, or commercial/competing use is strictly prohibited. See [LICENSE](LICENSE) for full terms.
 
 ---
 

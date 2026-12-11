@@ -1,6 +1,6 @@
 # Meridian Marketing Page (`marketing_page/`)
 
-> **Purpose:** The standalone public landing & marketing website for **Meridian**—designed to look like a real-life, high-craft B2B developer product.  
+> **Purpose:** The standalone public landing & marketing website for **Meridian** - designed to look like a real-life, high-craft B2B developer product.  
 > **Primary CTA:** **"Enter the Explorer"** (plus interactive clicker/preview demo) → redirects visitors directly into the main **Meridian Platform** (`apps/web`).
 
 ---
@@ -19,7 +19,7 @@
    * **Primary CTA:** **`Enter the Explorer →`** (redirects to the main Meridian platform / live explorer).
    * **Secondary CTA:** `View Live Weather Report` (`/weather`).
 2. **Interactive Clicker / Live Explorer Preview:**
-   * An embedded, clickable interactive widget right on the landing page where visitors can toggle `thinking_effort: high → medium` (recreating the March 2026 AMD/Anthropic incident) and watch the **8-Axis Behaviour Radar** turn from green to red in real time—with an **`Enter the Explorer`** button to inspect the full Evidence Pack inside the main app.
+   * An embedded, clickable interactive widget right on the landing page where visitors can toggle `thinking_effort: high → medium` (recreating the March 2026 AMD/Anthropic incident) and watch the **8-Axis Behaviour Radar** turn from green to red in real time - with an **`Enter the Explorer`** button to inspect the full Evidence Pack inside the main app.
 3. **The Problem & Evidence Strip:**
    * Real-world stats (`45%` passed evals then failed, `4%` trust automated evals, `81%` run 3+ models) + the 4 historical incidents (Stanford/Berkeley, OpenAI, Anthropic, AMD `6,852` sessions).
 4. **The 6-Layer Stack Overview (`0–5`):**

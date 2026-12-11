@@ -1,4 +1,4 @@
-# AGENTS.md — Meridian Engineering & Context Guide
+# AGENTS.md - Meridian Engineering & Context Guide
 
 > **For any AI coding agent or engineer working in this repository:** Read this file first. It contains the non-negotiable invariants, exact architecture, ownership boundaries, current implementation state, and testing commands for **Meridian**.
 
@@ -10,10 +10,10 @@
 * **Repository:** `https://github.com/TheVicky1/Meridian`
 * **Core Thesis:** Words vary every LLM run; **actions don't**. Meridian fingerprints *what agents do* (tool call sequence, read-before-write ratio, files read before editing, thinking length, refusals, cost, latency) and uses calibrated statistics to catch silent provider drift or prompt/harness regressions before users notice.
 * **Key Docs (Always Consult Before Coding):**
-  * [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) — Product vision, 6-layer / 7-module spec (`A1–G5`), historical incidents, business model, pitch.
-  * [ARCHITECTURE.md](ARCHITECTURE.md) — Tech stack, inline vs. out-of-band topology, Open Cassette `v1.0`, PostgreSQL 16 DDL, API contracts.
-  * [ROADMAP.md](ROADMAP.md) — Merge-conflict-free 2-person task breakdown (`MRD-V01..V15`, `MRD-A01..A14`) and status tracker.
-  * [marketing_page/marketing_page.md](marketing_page/marketing_page.md) — Standalone public landing page spec (`Enter the Explorer` → `apps/web`).
+  * [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) - Product vision, 6-layer / 7-module spec (`A1–G5`), historical incidents, business model, pitch.
+  * [ARCHITECTURE.md](ARCHITECTURE.md) - Tech stack, inline vs. out-of-band topology, Open Cassette `v1.0`, PostgreSQL 16 DDL, API contracts.
+  * [ROADMAP.md](ROADMAP.md) - Merge-conflict-free 2-person task breakdown (`MRD-V01..V15`, `MRD-A01..A14`) and status tracker.
+  * [marketing_page/marketing_page.md](marketing_page/marketing_page.md) - Standalone public landing page spec (`Enter the Explorer` → `apps/web`).
 
 ---
 
@@ -61,10 +61,10 @@ Respect directory boundaries at all times:
 ## 4. Current Implementation State (Grounded Truth)
 
 ### Already Built & Verified (`21/21` pytest passing)
-* **Phase 0 (`MRD-V01`, `MRD-V02`) — Done & Live-Verified on Postgres 16:**
+* **Phase 0 (`MRD-V01`, `MRD-V02`) - Done & Live-Verified on Postgres 16:**
   * `packages/cassette_schema/`: `OpenCassetteV1`, `StackSnapshot`, `Step`, `ToolCall`, `Radar8Axis`, `ActionFingerprintVector`, OTel GenAI mappers, 5-model JSON Schema exporter.
   * `infra/db/`: Alembic migrations for all 10 Postgres 16 tables + idempotent `seed.py` (`Meridian Dev Org`, `code-fixer-v2`, 10 cassettes & fingerprints).
-* **Phase 1 (`MRD-V03` – `MRD-V06`) — Done & Tested Locally:**
+* **Phase 1 (`MRD-V03` – `MRD-V06`) - Done & Tested Locally:**
   * `apps/proxy/`: FastAPI + `httpx` HTTP/2 fail-open proxy (`/a/{agent_id}/openai/v1/*`, `/anthropic/v1/*`, `/gemini/v1beta/*`), SSE delta reassembly, attachment hashing, Layer 5 `resolve_route` Circuit Breaker & Canary Rollout hook.
   * `apps/worker/ingestion/`: `SessionPiiScrubber`, `stitch_exchanges_to_cassette`, `import_trace` (Langfuse, LangSmith, Braintrust, Phoenix, Kitaru, OTel), `select_golden_set`.
   * `apps/worker/fingerprint/`: `extract_fingerprint` (Coding-Agent Pack + action metrics), `compute_radar_8_axis` (`NumPy`), `evaluate_rules`, `mine_auto_rules`, `score_model_identity`.

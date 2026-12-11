@@ -1,4 +1,4 @@
-# Meridian — Production System Architecture & Technical Blueprint
+# Meridian - Production System Architecture & Technical Blueprint
 
 > **Stack Thesis (from Slide 7):** *"Proxy in, statistics out. Every part runs on open-source tools and a laptop."*  
 > **Companion Doc:** See [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) for product strategy, layers, user flow, pricing (`$0 / $99 / Custom`), and pitch.
@@ -159,11 +159,11 @@
 ### 3.5 Replay Lab, Attack Lab & Stack Bisect (`apps/worker/replay`)
 * **Write-Safety Guard:** Any tool marked `is_mutating: true` (or matching `refund|charge|pay|email|delete|drop|write|update`) is **strictly blocked** from live execution during replay.
 * **5-Rung Mock Ladder + Fidelity Score:**
-  1. **Rung 1 — Exact Match (`1.00` weight):** Identical `tool_name` + canonical JSON arguments found in the cassette.
-  2. **Rung 2 — Normalized Match (`0.90` weight):** Matches after whitespace/case/type normalization.
-  3. **Rung 3 — Nearest Similar Recording (`0.75` weight):** Cosine/edit-distance match across the org's historical tool-call archive.
-  4. **Rung 4 — Constrained State-Based Simulation (`0.50` weight):** Uses the **Stateful Mock Overlay** (in-memory dict updated by blocked writes during the replay) + constrained schema generator.
-  5. **Rung 5 — Stop (`0.00` weight):** Safely halts the step and marks `incomplete_mock`.
+  1. **Rung 1 - Exact Match (`1.00` weight):** Identical `tool_name` + canonical JSON arguments found in the cassette.
+  2. **Rung 2 - Normalized Match (`0.90` weight):** Matches after whitespace/case/type normalization.
+  3. **Rung 3 - Nearest Similar Recording (`0.75` weight):** Cosine/edit-distance match across the org's historical tool-call archive.
+  4. **Rung 4 - Constrained State-Based Simulation (`0.50` weight):** Uses the **Stateful Mock Overlay** (in-memory dict updated by blocked writes during the replay) + constrained schema generator.
+  5. **Rung 5 - Stop (`0.00` weight):** Safely halts the step and marks `incomplete_mock`.
   * Session **Fidelity Score** = mean rung weight across all tool calls in the replay.
 * **Replay Modes:** `Step-Locked` (injects recorded history up to step $t$), `Free-Run` (marks `first_divergence_step`), `Repeat Runs` ($N$ runs → computes **$\text{Pass}^k$**), `What-If Grid` (`Model × Prompt × Effort × Temp`).
 * **Attack Lab (`Module E`):**
@@ -310,22 +310,22 @@ CREATE TABLE audit_logs (
 ## 5. Core API Contracts
 
 ### Proxy Endpoints (`apps/proxy`)
-* `POST /a/{agent_id}/openai/v1/chat/completions` — OpenAI passthrough + SSE tee
-* `POST /a/{agent_id}/anthropic/v1/messages` — Anthropic passthrough + SSE tee
-* `POST /a/{agent_id}/gemini/v1beta/models/{model}:generateContent` — Gemini passthrough
+* `POST /a/{agent_id}/openai/v1/chat/completions` - OpenAI passthrough + SSE tee
+* `POST /a/{agent_id}/anthropic/v1/messages` - Anthropic passthrough + SSE tee
+* `POST /a/{agent_id}/gemini/v1beta/models/{model}:generateContent` - Gemini passthrough
 
 ### Control Plane REST API (`apps/api`)
-* `POST /v1/agents` — Create monitored agent (enforces `max_agents` entitlement)
-* `POST /v1/agents/{id}/keys` — Store encrypted BYOK provider key + daily spend cap
-* `POST /v1/imports/{source}` — Import traces from `langfuse | langsmith | kitaru | otel`
-* `GET  /v1/agents/{id}/fingerprint` — Baseline vs. current 8-axis Radar + rule violation summary
-* `POST /v1/agents/{id}/canary/run` — Trigger immediate Workload Canary + Noise Floor test
-* `POST /v1/agents/{id}/replays` — Launch Replay Lab / Attack Lab job (Write-Safety Guard ON)
-* `POST /v1/agents/{id}/bisect` — Run Stack Bisect & generate signed Evidence Pack
-* `GET  /v1/agents/{id}/migration-certificate` — Generate Go/No-Go Migration Certificate
-* `POST /v1/ci/gate` — GitHub Action endpoint returning `200 PASS` or `422 REGRESSION_DETECTED`
-* `GET  /v1/public/weather` — Public **AI Behaviour Weather Report / Model Change Index** feed
-* `POST /v1/billing/webhook` — Stripe webhook handler updating `plan`, `max_agents`, `retention_days`
+* `POST /v1/agents` - Create monitored agent (enforces `max_agents` entitlement)
+* `POST /v1/agents/{id}/keys` - Store encrypted BYOK provider key + daily spend cap
+* `POST /v1/imports/{source}` - Import traces from `langfuse | langsmith | kitaru | otel`
+* `GET  /v1/agents/{id}/fingerprint` - Baseline vs. current 8-axis Radar + rule violation summary
+* `POST /v1/agents/{id}/canary/run` - Trigger immediate Workload Canary + Noise Floor test
+* `POST /v1/agents/{id}/replays` - Launch Replay Lab / Attack Lab job (Write-Safety Guard ON)
+* `POST /v1/agents/{id}/bisect` - Run Stack Bisect & generate signed Evidence Pack
+* `GET  /v1/agents/{id}/migration-certificate` - Generate Go/No-Go Migration Certificate
+* `POST /v1/ci/gate` - GitHub Action endpoint returning `200 PASS` or `422 REGRESSION_DETECTED`
+* `GET  /v1/public/weather` - Public **AI Behaviour Weather Report / Model Change Index** feed
+* `POST /v1/billing/webhook` - Stripe webhook handler updating `plan`, `max_agents`, `retention_days`
 
 ---
 

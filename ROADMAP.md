@@ -1,4 +1,4 @@
-# Meridian — Production Engineering Roadmap & Task Division
+# Meridian - Production Engineering Roadmap & Task Division
 
 > **Goal:** Build a fully functional, scalable, production-grade B2B SaaS (`Free $0 / Pro $99 / Enterprise Custom`) with zero shortcuts and zero merge conflicts.  
 > **Engineers:** **Vicky** (Data, Proxy, Intelligence & Execution Engine) & **Abhinav** (Control Plane API, Frontend, Integrations, Billing & Infra).  
@@ -13,7 +13,7 @@ Vicky and Abhinav **never edit the same directories**. All cross-team communicat
 | Engineer | Owned Directories (Exclusive Write Access) | Owned Layers & Systems |
 | :--- | :--- | :--- |
 | **Vicky** | `infra/db/`<br>`packages/cassette_schema/`<br>`apps/proxy/`<br>`apps/worker/` | **Layer 0** (Proxy, PII Scrubber, Stitcher, Importers, Golden Set)<br>**Layer 1** (Action Fingerprint, Coding-Agent Pack, Rules, Model ID Check)<br>**Layer 2** (Canaries, Noise Floor, Twin-Sample/E-value/FDR, Drift Network)<br>**Layer 3** (Replay Lab, 5-Rung Mock Ladder, Write Guard, Attack Lab)<br>**Layer 4** (Stack Bisect, Counterfactual Blame, Evidence Pack) |
-| **Abhinav** | `docker-compose.yml` & `.env.example`<br>`marketing_page/`<br>`apps/api/`<br>`apps/web/`<br>`.github/actions/meridian-gate/` | **Infra & Docker** (Compose, Dockerfiles, Self-host/VPC packaging)<br>**Marketing Page** (Public landing site, interactive clicker demo, *"Enter the Explorer"* redirect to `apps/web` — see [marketing_page/marketing_page.md](marketing_page/marketing_page.md))<br>**Control Plane API** (REST endpoints, KMS/AES-256 Vault API, Stripe Webhooks & Entitlements, Auth/RBAC/SSO, Audit Logs)<br>**Layer 5** (GitHub CI Gate, Migration Cert API, Alerting: Slack/PagerDuty/Linear)<br>**Frontend (`Next.js`)** (Dashboard, 8-Axis Radar Diff, Trajectory Diff, Replay/Attack UI, Public **Model Change Index / Weather Report**) |
+| **Abhinav** | `docker-compose.yml` & `.env.example`<br>`marketing_page/`<br>`apps/api/`<br>`apps/web/`<br>`.github/actions/meridian-gate/` | **Infra & Docker** (Compose, Dockerfiles, Self-host/VPC packaging)<br>**Marketing Page** (Public landing site, interactive clicker demo, *"Enter the Explorer"* redirect to `apps/web` - see [marketing_page/marketing_page.md](marketing_page/marketing_page.md))<br>**Control Plane API** (REST endpoints, KMS/AES-256 Vault API, Stripe Webhooks & Entitlements, Auth/RBAC/SSO, Audit Logs)<br>**Layer 5** (GitHub CI Gate, Migration Cert API, Alerting: Slack/PagerDuty/Linear)<br>**Frontend (`Next.js`)** (Dashboard, 8-Axis Radar Diff, Trajectory Diff, Replay/Attack UI, Public **Model Change Index / Weather Report**) |
 
 > **Shared-File Rule:** Only `ROADMAP.md` (for linking GitHub Issue numbers) is updated via quick PRs; `packages/cassette_schema` and `infra/db/migrations` are owned by Vicky and treated as **read-only contracts** by Abhinav.
 
@@ -24,7 +24,7 @@ Vicky and Abhinav **never edit the same directories**. All cross-team communicat
 ### Phase 0: Foundation, Monorepo & Database Contracts
 **Objective:** Stand up the monorepo, Dockerized Postgres 16, Open Cassette `v1.0` schema, and CI linting so both engineers can run the full stack locally from Day 1.
 
-#### Vicky — Phase 0 Tasks
+#### Vicky - Phase 0 Tasks
 * **`[MRD-V01]` Monorepo & Shared Cassette Schema (`packages/cassette_schema/`)**
   * **Refer to:** [ARCHITECTURE.md §3.2](ARCHITECTURE.md#32-ingestion-pii-scrubbing--open-cassette-format-packagescassette_schema)
   * **Deliverables:** Pydantic v2 models + JSON Schema export for `OpenCassetteV1`, `StackSnapshot`, `Step`, `ToolCall`, and `ActionFingerprintVector`. Include OTel GenAI semantic convention field mappings.
@@ -34,7 +34,7 @@ Vicky and Abhinav **never edit the same directories**. All cross-team communicat
   * **Deliverables:** SQL/Alembic migrations for all 10 tables: `organizations`, `agents`, `encrypted_provider_keys`, `sessions`, `fingerprints`, `behaviour_rules`, `drift_alarms`, `replay_jobs`, `usage_ledger`, `audit_logs`, plus indexes and `expires_at` partitioning/reaper support.
   * **Done when:** `alembic upgrade head` runs cleanly on fresh Postgres 16 with seed script for local dev.
 
-#### Abhinav — Phase 0 Tasks
+#### Abhinav - Phase 0 Tasks
 * **`[MRD-A01]` Docker Compose & Service Scaffolding (`docker-compose.yml`, `.env.example`)**
   * **Refer to:** [ARCHITECTURE.md §1, §6](ARCHITECTURE.md#1-confirmed-open-source-tech-stack)
   * **Deliverables:** `docker-compose.yml` orchestrating `postgres:16`, `proxy`, `worker`, `api`, and `web` with healthchecks, hot-reload dev profiles, and production multi-stage Dockerfiles.
@@ -47,9 +47,9 @@ Vicky and Abhinav **never edit the same directories**. All cross-team communicat
 ---
 
 ### Phase 1: Capture & Behaviour Fingerprint Core (Layers 0 & 1)
-**Objective:** Achieve the 60-second onboarding loop—1-line proxy capture, zero-latency SSE streaming, PII scrubbing, Stack Snapshot, and 8-axis Action Fingerprint.
+**Objective:** Achieve the 60-second onboarding loop - 1-line proxy capture, zero-latency SSE streaming, PII scrubbing, Stack Snapshot, and 8-axis Action Fingerprint.
 
-#### Vicky — Phase 1 Tasks
+#### Vicky - Phase 1 Tasks
 * **`[MRD-V03]` Fail-Open Streaming Proxy (`apps/proxy/`)**
   * **Refer to:** [ARCHITECTURE.md §3.1](ARCHITECTURE.md#31-meridian-proxy-appsproxy) & [PROJECT_CONTEXT.md §3 Layer 0 (A1)](PROJECT_CONTEXT.md#layer-0-flight-recorder-module-a--capture)
   * **Deliverables:** FastAPI + `httpx.AsyncClient` adapters for `/a/{agent_id}/openai/v1/*`, `/anthropic/v1/*`, and `/gemini/v1beta/*`. Support `stream: true` SSE passthrough (`<5ms` p99 overhead), tool-call delta reassembly, prompt-caching token headers, SHA-256 attachment hashing, and strict fail-open error handling. **Never write live `Authorization` keys to disk.**
@@ -67,7 +67,7 @@ Vicky and Abhinav **never edit the same directories**. All cross-team communicat
   * **Deliverables:** `NumPy` extractor for all action metrics + 8-axis Radar normalization (`File reads per edit`, `Thinking length`, `Tests run before done`, `Checks before write actions`, `Steps per task`, `Cost per task`, `Refusal rate`, `Latency`); declarative rule evaluator (`precedes`, `domain_allowlist`); *AgentRR*-style Auto-Rule Miner; 8-probe Model Identity Check.
   * **Done when:** Every ingested session produces a `fingerprints` row and flags rule violations.
 
-#### Abhinav — Phase 1 Tasks
+#### Abhinav - Phase 1 Tasks
 * **`[MRD-A03]` Agent Registration, Ingestion Tokens & Encrypted BYOK Vault API (`apps/api/`)**
   * **Refer to:** [ARCHITECTURE.md §3.1, §4, §5](ARCHITECTURE.md#5-core-api-contracts) & [PROJECT_CONTEXT.md §5 Step 1–2](PROJECT_CONTEXT.md#5-real-world-operational--system-flow-step-by-step)
   * **Deliverables:** `POST /v1/agents` (generates `agent_id`, hashed `mrd_live_xxx` token, Proxy URL), `POST /v1/agents/{id}/keys` (AES-256-GCM / KMS envelope encryption into `encrypted_provider_keys` + `max_daily_canary_spend_usd`), `POST /v1/imports/{source}` endpoint.
@@ -86,7 +86,7 @@ Vicky and Abhinav **never edit the same directories**. All cross-team communicat
 ### Phase 2: 24/7 Drift Alarm & Statistical Engine (Layer 2)
 **Objective:** Catch silent provider changes within 60 minutes with `<1%` false-alarm rate, power the cross-customer Drift Network, and ship the public Weather Report.
 
-#### Vicky — Phase 2 Tasks
+#### Vicky - Phase 2 Tasks
 * **`[MRD-V07]` Noise Floor Calibrator & APScheduler Canaries (`apps/worker/drift/`)**
   * **Refer to:** [ARCHITECTURE.md §3.4](ARCHITECTURE.md#34-canary--statistical-drift-engine-appsworkerdrift) & [PROJECT_CONTEXT.md §3 Layer 2 (C1, C2, C5, C6)](PROJECT_CONTEXT.md#layer-2-drift-alarm-module-c--always-on-247-watchdog)
   * **Deliverables:** `APScheduler` job runner that checks `usage_ledger` against `max_daily_canary_spend_usd`, decrypts BYOK key in memory, runs hourly 1-token **Logprob Canaries**, runs **Golden Set Workload Canaries** (using cassette mocks), runs **Noise Floor Calibration** ($N=5$ self-runs), and supports **Provider Route Compare** (Anthropic API vs. Bedrock vs. Vertex vs. OpenRouter).
@@ -100,7 +100,7 @@ Vicky and Abhinav **never edit the same directories**. All cross-team communicat
   * **Deliverables:** Provider model retirement registry flagging affected `agents`, breaking-change probe (e.g., rejected `temperature` / silent model redirect), and anonymized numeric delta publisher to the **Drift Network** aggregator.
   * **Done when:** Global Drift Network flags a systemic shift when $\ge K$ independent orgs drift on the same model/window.
 
-#### Abhinav — Phase 2 Tasks
+#### Abhinav - Phase 2 Tasks
 * **`[MRD-A06]` Alerting Pipeline: Slack, PagerDuty, Linear/Jira & Webhooks (`apps/api/integrations/`)**
   * **Refer to:** [PROJECT_CONTEXT.md §3 (C7), §4.7](PROJECT_CONTEXT.md#layer-2-drift-alarm-module-c--always-on-247-watchdog)
   * **Deliverables:** Event dispatcher triggered on new `drift_alarms` rows, formatting plain-English evidence summaries + deep links to the alarm page for Slack Block Kit, PagerDuty Events v2, Linear/Jira issue creation, Email, and signed HMAC webhooks.
@@ -115,7 +115,7 @@ Vicky and Abhinav **never edit the same directories**. All cross-team communicat
 ### Phase 3: Replay Lab, Attack Lab & Root Cause Engine (Layers 3 & 4)
 **Objective:** Enable safe pre-flight testing (`0%` live write-tool risk), prompt-injection security audits, and automated Stack Bisect root-cause attribution.
 
-#### Vicky — Phase 3 Tasks
+#### Vicky - Phase 3 Tasks
 * **`[MRD-V10]` Replay Engine, Write-Safety Guard & 5-Rung Mock Ladder (`apps/worker/replay/`)**
   * **Refer to:** [ARCHITECTURE.md §3.5](ARCHITECTURE.md#35-replay-lab-attack-lab--stack-bisect-appsworkerreplay) & [PROJECT_CONTEXT.md §3 Layer 3 (D1–D10)](PROJECT_CONTEXT.md#layer-3-replay-lab-module-d--attack-lab-module-e)
   * **Deliverables:** `Step-Locked` and `Free-Run` replay runners; **Write-Safety Guard** blocking all mutating tools by default; **5-Rung Mock Ladder** (`Exact 1.0 → Normalized 0.9 → Nearest 0.75 → Constrained State Sim 0.5 → Stop 0.0`) with **Stateful Mock Overlay** and visible **Fidelity Score**; $N$-repeat **$\text{Pass}^k$** scorer; Cost/Latency Forecast; What-If Grid (`Model × Prompt × Effort × Temp`).
@@ -129,7 +129,7 @@ Vicky and Abhinav **never edit the same directories**. All cross-team communicat
   * **Deliverables:** **First-Bad-Date** binary search; **Stack Bisect** sweeping `[reasoning_effort, model_id, system_prompt, provider_route]` to output percentage cause attribution (e.g., `effort 91% | model 5% | prompt 2% | tools 2%`); **Counterfactual Blame** per step; signed JSON/PDF **Evidence Pack** + Plain-English Report generator.
   * **Done when:** March 2026 incident simulation outputs `effort` as primary cause and generates a downloadable Evidence Pack.
 
-#### Abhinav — Phase 3 Tasks
+#### Abhinav - Phase 3 Tasks
 * **`[MRD-A08]` Replay, Attack & Bisect REST Endpoints + Metering (`apps/api/`)**
   * **Refer to:** [ARCHITECTURE.md §5](ARCHITECTURE.md#5-core-api-contracts)
   * **Deliverables:** `POST /v1/agents/{id}/replays`, `GET /v1/replays/{job_id}`, `POST /v1/agents/{id}/bisect`, `GET /v1/alarms/{id}/evidence-pack` (PDF/JSON download). Enforces `monthly_replay_limit` via `usage_ledger`.
@@ -144,7 +144,7 @@ Vicky and Abhinav **never edit the same directories**. All cross-team communicat
 ### Phase 4: Ship Gate, Auto-Protection & SaaS Monetization (Layer 5 + Billing)
 **Objective:** Close the production loop with automated Circuit Breaker failover, GitHub CI Gating, EU AI Act Compliance Trails, and Stripe `$0 / $99 / Custom` billing.
 
-#### Vicky — Phase 4 Tasks
+#### Vicky - Phase 4 Tasks
 * **`[MRD-V13]` Proxy Circuit Breaker, Shadow Rollout & TTL Reaper (`apps/proxy/`, `apps/worker/`)**
   * **Refer to:** [ARCHITECTURE.md §3.1, §4](ARCHITECTURE.md#31-meridian-proxy-appsproxy) & [PROJECT_CONTEXT.md §3 Layer 5 (G3, G4)](PROJECT_CONTEXT.md#layer-5-ship-gate--auto-protection-module-g)
   * **Deliverables:** Inline proxy support for `circuit_breaker_state == 'TRIPPED'` auto-rewriting to `fallback_route`, deterministic `canary_rollout_pct` traffic splitting with auto-rollback on drift, and background **Storage TTL Reaper** deleting expired `sessions` per `organizations.retention_days` (`7 | 30 | 365`).
@@ -154,7 +154,7 @@ Vicky and Abhinav **never edit the same directories**. All cross-team communicat
   * **Deliverables:** Automated Go/No-Go evaluator aggregating Behaviour Drift, Attack Safety, Cost Delta, and Latency Delta into a `MigrationCertificate`; OpenTelemetry span exporter for Datadog/Grafana compatibility.
   * **Done when:** `Model A → Model B` evaluation outputs a deterministic `GO` or `NO-GO` verdict with evidence.
 
-#### Abhinav — Phase 4 Tasks
+#### Abhinav - Phase 4 Tasks
 * **`[MRD-A10]` Stripe Billing, Entitlements & Auth/RBAC/SSO (`apps/api/billing/`, `apps/api/auth/`)**
   * **Refer to:** [PROJECT_CONTEXT.md §6](PROJECT_CONTEXT.md#6-business-model-updated-pricing--entitlements) & [ARCHITECTURE.md §4](ARCHITECTURE.md#4-postgresql-schema-core-tables)
   * **Deliverables:** Stripe Checkout + Portal + signed `POST /v1/billing/webhook` syncing `free ($0)` / `pro ($99)` / `enterprise (Custom)`; middleware enforcing `max_agents`, `canaries_enabled`, `attack_lab_enabled`, `circuit_breaker_enabled`; Auth + RBAC (`Viewer`, `Engineer`, `Security Admin`) + SAML/OIDC SSO hook + immutable `audit_logs` writer (**EU AI Act G5**).
