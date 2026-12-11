@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -41,16 +42,18 @@ class SqlAlchemyPolicyLookup:
         self._cache: dict[str, _CacheEntry] = {}
 
     def _fetch_sync(self, agent_id: str) -> AgentRoutingPolicy | None:
+        is_pg = self._engine.dialect.name == "postgresql"
+        id_expr = "CAST(:agent_id AS uuid)" if is_pg else ":agent_id"
         with self._engine.connect() as conn:
             row = conn.execute(
                 text(
-                    """
+                    f"""
                     SELECT circuit_breaker_enabled,
                            circuit_breaker_state,
                            fallback_route,
                            canary_rollout_pct
                     FROM agents
-                    WHERE id = CAST(:agent_id AS uuid)
+                    WHERE id = {id_expr}
                     """
                 ),
                 {"agent_id": agent_id},
@@ -94,8 +97,36 @@ class SqlAlchemyPolicyLookup:
         return policy
 
 
+_PII_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    ("API_KEY", re.compile(r"\b(?:sk-(?:proj-|ant-)?[A-Za-z0-9_-]{12,}|AIza[0-9A-Za-z_-]{20,})\b")),
+    ("EMAIL", re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")),
+    ("SSN", re.compile(r"\b\d{3}-\d{2}-\d{4}\b")),
+    ("PHONE", re.compile(r"(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}\b")),
+]
+
+
+def _scrub_inline(value: Any, mapping: dict[str, str], counters: dict[str, int]) -> Any:
+    if isinstance(value, str):
+        out = value
+        for kind, pattern in _PII_PATTERNS:
+            def _sub(m: re.Match[str], k: str = kind) -> str:
+                raw = m.group(0)
+                if raw not in mapping:
+                    counters[k] = counters.get(k, 0) + 1
+                    mapping[raw] = f"<<{k}_{counters[k]}>>"
+                return mapping[raw]
+
+            out = pattern.sub(_sub, out)
+        return out
+    if isinstance(value, list):
+        return [_scrub_inline(v, mapping, counters) for v in value]
+    if isinstance(value, dict):
+        return {k: _scrub_inline(v, mapping, counters) for k, v in value.items()}
+    return value
+
+
 class PostgresExchangeSink:
-    """Out-of-band ExchangeSink persisting RecordedExchange to Postgres sessions table."""
+    """Out-of-band ExchangeSink persisting PII-scrubbed RecordedExchange to Postgres sessions."""
 
     def __init__(self, database_url: str, *, default_retention_days: int = 7) -> None:
         self._engine: Engine = create_engine(database_url, pool_pre_ping=True)
@@ -104,11 +135,19 @@ class PostgresExchangeSink:
     def _write_sync(self, exchange: RecordedExchange) -> None:
         session_uuid = str(uuid4())
         ext_id = exchange.external_session_id or session_uuid
+        pii_map: dict[str, str] = {}
+        pii_counters: dict[str, int] = {}
+
+        scrubbed_content = (
+            _scrub_inline(exchange.assistant_content, pii_map, pii_counters)
+            if exchange.assistant_content
+            else None
+        )
         tcs = [
             ToolCall(
                 id=str(tc.get("id", f"tc_{i}")),
                 name=str(tc.get("name", "unknown")),
-                arguments=tc.get("arguments") or {},
+                arguments=_scrub_inline(tc.get("arguments") or {}, pii_map, pii_counters),
             )
             for i, tc in enumerate(exchange.tool_calls)
         ]
@@ -121,7 +160,7 @@ class PostgresExchangeSink:
                 Step(
                     step_index=0,
                     role=StepRole.ASSISTANT,
-                    content=exchange.assistant_content or None,
+                    content=scrubbed_content,
                     thinking_tokens=exchange.thinking_tokens,
                     input_tokens=exchange.input_tokens,
                     output_tokens=exchange.output_tokens,
@@ -135,12 +174,18 @@ class PostgresExchangeSink:
             ],
         )
         expires_at = datetime.now(timezone.utc) + timedelta(days=self._default_retention_days)
+        is_pg = self._engine.dialect.name == "postgresql"
+        id_expr = "CAST(:id AS uuid)" if is_pg else ":id"
+        ag_expr = "CAST(:agent_id AS uuid)" if is_pg else ":agent_id"
+        snap_expr = "CAST(:snap AS jsonb)" if is_pg else ":snap"
+        cas_expr = "CAST(:cassette AS jsonb)" if is_pg else ":cassette"
+
         with self._engine.begin() as conn:
             conn.execute(
                 text(
-                    """
+                    f"""
                     INSERT INTO sessions (id, agent_id, external_session_id, stack_snapshot, cassette, is_golden, expires_at)
-                    VALUES (:id, :agent_id, :ext_id, :snap, :cassette, false, :expires_at)
+                    VALUES ({id_expr}, {ag_expr}, :ext_id, {snap_expr}, {cas_expr}, false, :expires_at)
                     """
                 ),
                 {

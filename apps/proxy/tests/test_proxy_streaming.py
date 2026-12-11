@@ -135,7 +135,7 @@ async def test_circuit_breaker_tripped_rewrites_route_and_model() -> None:
         transport=httpx.ASGITransport(app=app), base_url="http://meridian.local"
     ) as client:
         resp = await client.post(
-            "/a/ag_1/anthropic/v1/chat/completions",
+            "/a/ag_1/anthropic/v1/messages",
             json={
                 "model": "claude-sonnet-4-6",
                 "system": "Be concise.",
@@ -148,7 +148,7 @@ async def test_circuit_breaker_tripped_rewrites_route_and_model() -> None:
     await upstream_client.aclose()
 
     assert resp.status_code == 200
-    assert seen_urls[0].startswith("https://fallback.example.com/v1/chat/completions")
+    assert seen_urls[0] == "https://fallback.example.com/v1/chat/completions"
     assert seen_bodies[0]["model"] == "gpt-4.1-fallback"
     assert seen_bodies[0]["messages"][0] == {"role": "system", "content": "Be concise."}
     assert "thinking" not in seen_bodies[0]

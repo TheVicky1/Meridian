@@ -106,10 +106,12 @@ async def test_postgres_exchange_sink_persists_cassette(tmp_path) -> None:
         provider=Provider.OPENAI,
         stack_snapshot=StackSnapshot(model_id="gpt-4.1", provider=Provider.OPENAI),
         request_body={},
-        assistant_content="Saved!",
+        assistant_content="Contact alice@acme.com",
     )
     await sink.record(ex)
 
     with sink._engine.connect() as conn:
-        count = conn.execute(text("SELECT count(*) FROM sessions")).scalar()
-    assert count == 1
+        row = conn.execute(text("SELECT count(*), max(cassette) FROM sessions")).fetchone()
+    assert row[0] == 1
+    assert "alice@acme.com" not in row[1]
+    assert "<<EMAIL_1>>" in row[1]

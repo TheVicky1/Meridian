@@ -24,7 +24,7 @@ from meridian_proxy.config import ProxyConfig
 from meridian_proxy.db_policy import PostgresExchangeSink, SqlAlchemyPolicyLookup
 from meridian_proxy.recorder import ExchangeSink, InMemoryExchangeSink, schedule_record
 from meridian_proxy.routing import NullPolicyLookup, PolicyLookup, resolve_route
-from meridian_proxy.translate import translate_request_body
+from meridian_proxy.translate import translate_request_body, translate_subpath
 
 logger = logging.getLogger("meridian.proxy.app")
 
@@ -150,7 +150,10 @@ def create_app(
             raw_body = _json.dumps(req_json).encode("utf-8")
 
         base_url = _upstream_base(cfg, route.provider, route.upstream_base_url)
-        target_url = f"{base_url}/{subpath.lstrip('/')}"
+        resolved_subpath = translate_subpath(
+            subpath, source_provider=default_provider, target_provider=route.provider
+        )
+        target_url = f"{base_url}/{resolved_subpath.lstrip('/')}"
         if request.url.query:
             target_url = f"{target_url}?{request.url.query}"
 

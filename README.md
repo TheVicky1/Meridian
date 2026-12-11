@@ -204,11 +204,11 @@ sequenceDiagram
 
 ### Repository & Team Ownership (2-Engineer Split, Zero Merge Conflicts)
 
-Vicky's core data, proxy, statistical drift, replay, attack, root-cause, and migration engines (**Phases 0-5, `36/36` pytest passing**) are implemented on `main` and waiting for Abhinav's Control Plane, Dashboard, Billing, CI Gate, and Marketing tracks (queued in GitHub Issues `#4` - `#17`):
+Vicky's core data, proxy, statistical drift, replay, attack, root-cause, and migration engines (**Phases 0-5, `37/37` pytest passing**) are implemented on `main` and waiting for Abhinav's Control Plane, Dashboard, Billing, CI Gate, and Marketing tracks (queued in GitHub Issues `#4` - `#17`):
 
 | Engineer | Domain | Monorepo Scope | Status |
 | :--- | :--- | :--- | :--- |
-| **Vicky** | **Layers 0-4 + Proxy Layer 5** | `infra/db/`, `packages/cassette_schema/`, `apps/proxy/`, `apps/worker/` (`ingestion`, `fingerprint`, `drift`, `replay`, `root_cause`) | `Phases 0-5 Done (36/36 tests)` |
+| **Vicky** | **Layers 0-4 + Proxy Layer 5** | `infra/db/`, `packages/cassette_schema/`, `apps/proxy/`, `apps/worker/` (`ingestion`, `fingerprint`, `drift`, `replay`, `root_cause`) | `Phases 0-5 Done (37/37 tests)` |
 | **Abhinav** | **Control Plane, Web, Billing & Infra** | `docker-compose.yml`, [`marketing_page/`](marketing_page/marketing_page.md), `apps/api/`, `apps/web/`, `.github/actions/meridian-gate/` | `Queued (#4 - #17)` |
 
 ### Target Key Parameters

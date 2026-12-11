@@ -7,6 +7,25 @@ from typing import Any
 from cassette_schema import Provider
 
 
+def translate_subpath(
+    subpath: str,
+    *,
+    source_provider: Provider,
+    target_provider: Provider,
+) -> str:
+    """Translate provider endpoint subpath on cross-provider Circuit Breaker failover."""
+    if source_provider == target_provider:
+        return subpath
+    clean = subpath.lstrip("/")
+    if source_provider == Provider.ANTHROPIC and target_provider == Provider.OPENAI:
+        if clean == "messages":
+            return "chat/completions"
+    if source_provider == Provider.OPENAI and target_provider == Provider.ANTHROPIC:
+        if clean == "chat/completions":
+            return "messages"
+    return subpath
+
+
 def translate_request_body(
     body: dict[str, Any],
     *,

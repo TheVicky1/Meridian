@@ -6,6 +6,7 @@ from sqlalchemy import create_engine, text
 
 from cassette_schema import OpenCassetteV1, Provider, StackSnapshot, Step, StepRole, ToolCall
 
+from meridian_worker.__main__ import build_worker_scheduler
 from meridian_worker.demo_march_2026 import run_march_2026_incident_demo
 from meridian_worker.fingerprint import extract_fingerprint
 from meridian_worker.ingestion import export_cassette_as_otel_spans, purge_expired_sessions
@@ -96,3 +97,8 @@ def test_march_2026_incident_demo_end_to_end() -> None:
     assert res["bisect"].primary_cause == "effort"
     assert res["evidence_pack"]["primary_cause"] == "effort"
     assert len(res["evidence_pack"]["hmac_sha256"]) == 64
+
+
+def test_worker_entrypoint_scheduler() -> None:
+    sched = build_worker_scheduler("sqlite+pysqlite:///:memory:")
+    assert sched.get_job("meridian_ttl_reaper") is not None
