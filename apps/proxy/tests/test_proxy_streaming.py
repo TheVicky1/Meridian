@@ -145,3 +145,41 @@ async def test_circuit_breaker_tripped_rewrites_route_and_model() -> None:
     assert resp.status_code == 200
     assert seen_urls[0].startswith("https://fallback.example.com/v1/chat/completions")
     assert seen_models == ["gpt-4.1-fallback"]
+
+
+@pytest.mark.asyncio
+async def test_gemini_endpoint_passthrough_and_tee() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [{"content": {"parts": [{"text": "Gemini OK"}]}, "finishReason": "STOP"}],
+                "usageMetadata": {"promptTokenCount": 10, "candidatesTokenCount": 5, "thoughtsTokenCount": 12},
+            },
+        )
+
+    sink = InMemoryExchangeSink()
+    upstream_client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    app = create_app(
+        config=ProxyConfig(gemini_base_url="https://mock-gemini.local/v1beta"),
+        http_client=upstream_client,
+        sink=sink,
+    )
+
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://meridian.local"
+    ) as client:
+        resp = await client.post(
+            "/a/ag_gem/gemini/v1beta/models/gemini-2.5-pro:generateContent",
+            headers={"x-goog-api-key": "AIza-live-secret"},
+            json={"contents": [{"role": "user", "parts": [{"text": "hi"}]}]},
+        )
+
+    await asyncio.sleep(0.05)
+    await upstream_client.aclose()
+
+    assert resp.status_code == 200
+    assert len(sink.items) == 1
+    assert sink.items[0].provider == Provider.GEMINI
+    assert sink.items[0].thinking_tokens == 12
+    assert "AIza-live-secret" not in json.dumps(sink.items[0].__dict__, default=str)

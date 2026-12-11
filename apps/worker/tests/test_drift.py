@@ -16,6 +16,7 @@ from meridian_worker.drift import (
     calibrate_noise_floor,
     check_breaking_changes,
     compare_provider_routes,
+    create_canary_scheduler,
     detect_drift,
     run_logprob_canary,
     run_workload_canary,
@@ -177,6 +178,10 @@ def test_watchers_deprecation_breaking_change_and_drift_network() -> None:
     )
     assert len(dep_alerts) == 1
     assert dep_alerts[0].urgency == "critical"
+    assert dep_alerts[0].recommended_replacement == "gpt-4.1"
+
+    sched = create_canary_scheduler(lambda: None, interval_minutes=60)
+    assert sched.get_job("meridian_hourly_canary") is not None
 
     bc = check_breaking_changes(
         provider=Provider.ANTHROPIC,

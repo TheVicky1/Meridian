@@ -9,11 +9,11 @@ from typing import Any, Literal
 
 from cassette_schema import Provider
 
-DEPRECATION_REGISTRY: dict[str, date] = {
-    "gpt-4o": date(2027, 1, 14),
-    "gpt-4.1": date(2027, 1, 14),
-    "claude-opus-4-5-20251101": date(2027, 1, 22),
-    "gemini-1.5-pro": date(2026, 9, 24),
+DEPRECATION_REGISTRY: dict[str, tuple[date, str]] = {
+    "gpt-4o": (date(2027, 1, 14), "gpt-4.1"),
+    "gpt-4.1": (date(2027, 1, 14), "gpt-5"),
+    "claude-opus-4-5-20251101": (date(2027, 1, 22), "claude-opus-4-6"),
+    "gemini-1.5-pro": (date(2026, 9, 24), "gemini-2.5-pro"),
 }
 
 
@@ -26,6 +26,7 @@ class DeprecationAlert:
     retirement_date: date
     days_remaining: int
     urgency: Literal["info", "warning", "critical"]
+    recommended_replacement: str
 
 
 def scan_deprecations(
@@ -39,7 +40,7 @@ def scan_deprecations(
     for ag in agents:
         model_id = ag["model_id"]
         if model_id in DEPRECATION_REGISTRY:
-            ret_date = DEPRECATION_REGISTRY[model_id]
+            ret_date, replacement = DEPRECATION_REGISTRY[model_id]
             days_left = (ret_date - today).days
             if days_left <= 14:
                 urgency: Literal["info", "warning", "critical"] = "critical"
@@ -54,6 +55,7 @@ def scan_deprecations(
                     retirement_date=ret_date,
                     days_remaining=days_left,
                     urgency=urgency,
+                    recommended_replacement=replacement,
                 )
             )
     return alerts

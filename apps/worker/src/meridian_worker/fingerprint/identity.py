@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 
 MODEL_IDENTITY_PROBES: list[dict[str, str]] = [
@@ -26,14 +27,23 @@ class IdentityVerdict:
     probe_count: int
 
 
+def _check_json_ab(raw: str) -> bool:
+    try:
+        obj = json.loads(raw.strip())
+        return isinstance(obj, dict) and obj.get("a") == 1 and obj.get("b") == 2
+    except Exception:
+        return False
+
+
 def score_model_identity(
     claimed_model: str,
     probe_responses: dict[str, str],
 ) -> IdentityVerdict:
-    """Score deterministic probe responses against expected structural invariants."""
+    """Score all 8 deterministic probe responses against expected structural invariants."""
     expected = {
         "p1": "391",
         "p3": "paris",
+        "p4": "2, 3, 5, 7",
         "p5": "naidirem",
         "p6": "no",
         "p7": "jpy",
@@ -46,6 +56,10 @@ def score_model_identity(
             checked += 1
             if target in probe_responses[pid].strip().lower():
                 hits += 1
+    if "p2" in probe_responses:
+        checked += 1
+        if _check_json_ab(probe_responses["p2"]):
+            hits += 1
 
     score = round(hits / checked, 4) if checked > 0 else 0.0
     return IdentityVerdict(

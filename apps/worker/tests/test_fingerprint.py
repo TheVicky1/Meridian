@@ -103,7 +103,17 @@ def test_rules_evaluation_and_auto_rule_miner() -> None:
 def test_model_identity_check() -> None:
     verdict = score_model_identity(
         "claude-sonnet-4-6",
-        {"p1": "391", "p3": "Paris", "p5": "naidirem", "p6": "NO", "p7": "JPY", "p8": "READY"},
+        {
+            "p1": "391",
+            "p2": '{"a": 1, "b": 2}',
+            "p3": "Paris",
+            "p4": "2, 3, 5, 7",
+            "p5": "naidirem",
+            "p6": "NO",
+            "p7": "JPY",
+            "p8": "READY",
+        },
     )
     assert verdict.verified is True
     assert verdict.match_score == 1.0
+    assert verdict.probe_count == 8

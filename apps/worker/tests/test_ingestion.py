@@ -76,9 +76,27 @@ def test_importers_langfuse_langsmith_otel() -> None:
             "messages": [{"role": "user", "content": "check"}],
         },
     )
+    bt = import_trace(
+        source="braintrust",
+        agent_id="ag_1",
+        payload={"id": "bt_1", "metadata": {"model": "gpt-4.1"}, "input": "q", "output": "a"},
+    )
+    phx = import_trace(
+        source="phoenix",
+        agent_id="ag_1",
+        payload={"id": "phx_1", "model": "claude-sonnet-4-6", "metadata": {"provider": "anthropic"}, "input": "q", "output": "a"},
+    )
+    kit = import_trace(
+        source="kitaru",
+        agent_id="ag_1",
+        payload={"session_id": "kit_1", "model": "gpt-4o", "input": "q", "output": "a"},
+    )
     assert lf.stack_snapshot.model_id == "gpt-4.1"
     assert ls.stack_snapshot.provider == Provider.ANTHROPIC
     assert otel.stack_snapshot.provider == Provider.GEMINI
+    assert bt.session_id == "bt_1"
+    assert phx.stack_snapshot.provider == Provider.ANTHROPIC
+    assert kit.stack_snapshot.model_id == "gpt-4o"
 
 
 def test_golden_set_picker_covers_unique_paths_and_errors() -> None:
