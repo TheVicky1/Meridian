@@ -195,7 +195,7 @@ Use this exact convention when creating GitHub Issues and linking them back into
 | `MRD-A01` – `MRD-A02` | Abhinav | *TBD* | `Planned` | Phase 0: Docker Compose, API & Next.js skeleton |
 | `MRD-V03` – `MRD-V06` | Vicky | *TBD* | `Done` | Phase 1: Fail-open proxy, PII/stitcher, importers, Golden Set, Fingerprint & Rules |
 | `MRD-A03` – `MRD-A05` | Abhinav | *TBD* | `Planned` | Phase 1: Vault API, Sessions API & Radar UI |
-| `MRD-V07` – `MRD-V09` | Vicky | *TBD* | `Planned` | Phase 2: Canaries, Stats Engine & Drift Network |
+| `MRD-V07` – `MRD-V09` | Vicky | *TBD* | `Done` | Phase 2: Noise Floor, Canaries, Twin-Sample/E-value/BH-FDR, Watchers & Drift Network |
 | `MRD-A06` – `MRD-A07` | Abhinav | *TBD* | `Planned` | Phase 2: Alerting & Public Weather Report |
 | `MRD-V10` – `MRD-V12` | Vicky | *TBD* | `Planned` | Phase 3: Replay Lab, Attack Lab & Stack Bisect |
 | `MRD-A08` – `MRD-A09` | Abhinav | *TBD* | `Planned` | Phase 3: Replay API, Trajectory Diff & Evidence UI |
