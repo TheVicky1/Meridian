@@ -191,7 +191,7 @@ Use this exact convention when creating GitHub Issues and linking them back into
 
 | Task ID | Owner | GitHub Issue `#` | Status | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| `MRD-V01` – `MRD-V02` | Vicky | *TBD* | `Planned` | Phase 0: Cassette schema & Postgres DDL |
+| `MRD-V01` – `MRD-V02` | Vicky | *TBD* | `Done` | Phase 0: Cassette schema, Postgres 16 migrations & seed verified live |
 | `MRD-A01` – `MRD-A02` | Abhinav | *TBD* | `Planned` | Phase 0: Docker Compose, API & Next.js skeleton |
 | `MRD-V03` – `MRD-V06` | Vicky | *TBD* | `Planned` | Phase 1: Proxy, PII, Importers, Fingerprint & Rules |
 | `MRD-A03` – `MRD-A05` | Abhinav | *TBD* | `Planned` | Phase 1: Vault API, Sessions API & Radar UI |

@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "meridian-db"
+version = "0.1.0"
+description = "PostgreSQL 16 Alembic migrations and seed utilities for Meridian."
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.13,<2.0",
+    "sqlalchemy>=2.0,<3.0",
+    "psycopg[binary]>=3.1,<4.0",
+]

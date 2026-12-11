@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "meridian-cassette-schema"
+version = "0.1.0"
+description = "Shared Open Cassette v1.0, Stack Snapshot, Action Fingerprint, and OTel GenAI schemas for Meridian."
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.7,<3.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
