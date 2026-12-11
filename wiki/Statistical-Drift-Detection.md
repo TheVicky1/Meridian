@@ -23,4 +23,4 @@ Checking every hour creates a multiple-testing trap under fixed `p < 0.05` thres
 To pinpoint *which* specific behaviours shifted without false discoveries across 8+ simultaneous metrics, per-axis Mann-Whitney U p-values are filtered through **Benjamini-Hochberg FDR** (`alpha = 0.05`).
 
 ## 5. Cross-Customer Drift Network (`C10`)
-Organizations optionally publish **zero-PII, numeric-only deltas** (`{provider, model_id, region, timestamp_bucket, metric_deltas}`). When $\ge K$ independent organizations shift in the same window, Meridian emits a `SystemicDriftAlert`—powering the public **Model Change Index / Weather Report**.
+Organizations optionally publish **zero-PII, numeric-only deltas** (`{provider, model_id, region, timestamp_bucket, metric_deltas}`). When $\ge K$ independent organizations shift in the same window, Meridian emits a `SystemicDriftAlert` - powering the public **Model Change Index / Weather Report**.
