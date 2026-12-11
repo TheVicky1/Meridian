@@ -1,7 +1,8 @@
 # Meridian — Complete Project Context, Architecture & Product Blueprint
 
-> **One-Line Summary:** A flight recorder, behaviour fingerprint, and statistical smoke detector for AI agents.  
-> **Team Size:** 3 Engineers | **Goal:** Build a fully functional, scalable, production-grade B2B SaaS product (no throwaway shortcuts, no architectural loose ends).
+> **Tagline:** *"The black box recorder for the age of AI agents."* · *"Autonomy without a record is just hope."* (`detect · replay · prove`)  
+> **Event / Context:** Goa Buildathon 2027 · Open Innovation | **Team Size:** 3 Engineers  
+> **Goal:** Build a fully functional, scalable, production-grade B2B SaaS product (no throwaway shortcuts, no architectural loose ends). See [ARCHITECTURE.md](ARCHITECTURE.md) for the full technical blueprint.
 
 ---
 
@@ -10,14 +11,25 @@
 Companies running AI agents in production (issuing refunds, editing code, sending emails, calling APIs) cannot tell when their agent's behaviour silently changes—whether **they** changed a prompt/tool/config, or the **AI provider** silently changed model weights, safety filters, routing, or default settings underneath them—until customers complain or money is lost.
 
 ### Real-World Proof & Market Timing
-* **Providers miss their own drops:** Anthropic's own internal evals missed two quality drops; **AMD** caught one from its own production data (**6,852 sessions, 3 weeks of work**) before Anthropic explained it.
-* **Real documented incidents:**
+* **The Core Pain ("Your agent changed. Your customers noticed first."):**
+  * **45%** of teams say an AI agent passed their evals, then failed in front of customers; only **4%** trust automated evaluation on its own.
+  * **81%** of large enterprises run **3+ model families** (up from 68%), requiring a neutral cross-provider check.
+  * **57%** of teams run agents in production and **89%** already trace them, yet only **37%** check quality on live traffic (*LangChain State of Agent Engineering 2025*). **Meridian sells that missing check.**
+* **4 Named Historical Incidents ("Even the AI labs miss it. Every time, users caught it first."):**
+  * **Jul 2023 (Stanford · Berkeley):** *"Same GPT-4 name, very different model"* — Prime-number accuracy fell from **97.6% → 2.4%** between March and June.
+  * **Apr 2025 (OpenAI):** GPT-4o update rolled back after **4 days** after turning sycophantic (*"our offline evaluations generally looked good"*).
+  * **Aug–Sep 2025 (Anthropic):** Three infra bugs caused a month of degradation, hitting up to **16% of Sonnet 4 requests** across Anthropic API, AWS Bedrock, and Google Vertex (*"The evaluations we ran simply didn't capture it"*).
+  * **Mar–Apr 2026 (Anthropic · AMD):** *"Claude Code got lazier. A customer proved it."* An AMD AI director mined **6,852 sessions** (**234,760 tool invocations**): file reads per edit fell **6.6 → 2.0** (`Read %`: 46.5% → 31.0%, `Edit %`: 7.1% → 15.4%); postmortem came **21 days later**.
+* **Additional 2026 Shifts & Forced Migrations:**
   * **March 2026:** Provider lowered `thinking_effort` (`high → medium`), causing coding agents to read fewer files before editing.
   * **April 2026:** Harness/SDK-layer regression (nobody versions the harness).
-  * **September 2025:** Provider route bug hit Anthropic API, AWS Bedrock, and Google Vertex differently for the "same" model.
   * **October 21, 2026:** Anthropic API version breaking change rejecting `temperature`; Google silently redirecting dated model names to newer ones.
-* **Forced migrations:** Model retirements (e.g., GPT-4o / 4.1 retiring Jan 14; Opus 4.5 retiring Jan 22) force engineering teams to re-test and migrate constantly.
-* **Eval vacuum & conflict of interest:** OpenAI shut down its Evals product (Nov 30, 2026). Meanwhile, major observability/eval vendors are owned by labs/clouds/security giants (OpenAI owns Promptfoo, Cisco owns Galileo, CrowdStrike owns Fiddler, ClickHouse owns Langfuse). Providers cannot be trusted to alarm on themselves, and **70%+ of companies use 3+ models**, requiring a neutral third-party check.
+  * **Forced migrations:** Model retirements (e.g., GPT-4o / 4.1 retiring Jan 14; Opus 4.5 retiring Jan 22) force regular re-testing.
+* **Market Size & Why Now:**
+  * **40%** of enterprise apps get AI agents by end of 2026, up from `<5%` (*Gartner*).
+  * **40%+** of agentic AI projects scrapped by 2027, partly over weak risk controls (*Gartner*).
+  * **\$4.95B** agentic AI observability market by 2032, **42% CAGR** (*MarketsandMarkets*).
+* **Eval vacuum & conflict of interest:** OpenAI shut down its Evals product (Nov 30, 2026). Major vendors are owned by labs/clouds/security giants (OpenAI owns Promptfoo, Cisco owns Galileo, CrowdStrike owns Fiddler, ClickHouse owns Langfuse). Providers cannot be trusted to alarm on themselves.
 * **Why text-grading fails:** LLM wording changes every run. **Action patterns** (which tools are called, in what order, how many steps, how many files read, refusal rate, thinking length) are stable—meaning shifts in action patterns are meaningful.
 
 ---
@@ -58,7 +70,7 @@ Every member of the team must share this exact mental model:
   * Cost (`$`) and Latency (TTFT & total)
 * **B2. Behaviour Rules:** Plain-English business policies enforced on every session (e.g., *"Must call `check_order` before `issue_refund`"*, *"Never email outside `@company.com`"*).
 * **B3. Auto-Learned Rules:** Mines historical cassettes for 100%-consistent invariants (based on *AgentRR* research) and alerts if an invariant breaks.
-* **B4. Fingerprint Diff View:** Side-by-side **Radar Chart** + plain-English explanation (e.g., *"Refunds without order check: 0% → 14%"*).
+* **B4. Fingerprint Diff View:** Side-by-side **8-Axis Radar Chart** (`File reads per edit`, `Thinking length`, `Tests run before done`, `Checks before write actions`, `Steps per task`, `Cost per task`, `Refusal rate`, `Latency`) + plain-English explanation (e.g., *"Refunds without order check: 0% → 14%"*).
 * **B5. Coding-Agent Pack:** Specialized metrics for Claude Code / Codex-style agents: `files_read_before_editing`, `tests_run`, `files_touched`, `user_interrupts`.
 * **B6. Model Identity Check:** ~8 lightweight probe questions (based on *LLMmap* research, >95% accuracy) to verify the endpoint is genuinely the model it claims to be (catches quiet reseller/router swaps).
 
@@ -93,7 +105,7 @@ Every member of the team must share this exact mental model:
 
 ### Layer 4: Root Cause & Evidence (`Module F`)
 * **F1. First-Divergence Pinpoint:** Exact step where behaviour split.
-* **F2. Stack Bisect:** Systematically flips one variable at a time (`model`, `reasoning_effort`, `system_prompt`, `provider_route`) and replays to separate *customer code changes* from *provider-side changes*.
+* **F2. Stack Bisect:** Systematically flips one variable at a time (`model`, `reasoning_effort`, `system_prompt`, `provider_route`) and replays to output a **percentage cause attribution** (e.g., `effort 91% | model 5% | prompt 2% | tools 2%`), cleanly separating *customer code changes* from *provider-side changes*.
 * **F3. Counterfactual Root Cause:** Re-runs individual steps with swapped inputs to assign a "blame score" per step (*DoVer* & *CausalFlow* research; log-only tools find the failing step only 11–14% of the time).
 * **F4. First-Bad-Date:** Binary-searches canary history to find the exact hour drift began.
 * **F5. Evidence Pack:** Single portable, signed JSON/PDF bundle containing replay recipe, p-values/e-values, stack hashes, and before/after examples—ready for Anthropic/OpenAI support, leadership, or auditors.
@@ -137,6 +149,11 @@ To ensure Meridian is a real, scalable B2B SaaS and not just a hackathon script,
 
 ## 6. Business Model, Updated Pricing & Entitlements
 
+### Target Buyer Personas
+1. **AI / Platform Engineer:** *"Our agent got worse. Was it us or the model?"* → Gets a drift alarm with the root cause within the hour.
+2. **Engineering Lead (Migrating):** *"Is the new model safe to switch to?"* → Gets a pass/fail Migration Certificate on real traffic before switching.
+3. **Risk & Compliance:** *"Prove we monitor this after launch."* → Gets an immutable audit trail for EU AI Act post-market monitoring.
+
 ### Pricing Tiers (Updated & Locked)
 | Tier | Price | Target Buyer | Included Capabilities |
 | :--- | :--- | :--- | :--- |
@@ -154,7 +171,7 @@ To ensure Meridian is a real, scalable B2B SaaS and not just a hackathon script,
   * Proxy Router checks `plan.circuit_breaker_enabled`.
 * **Unit Economics:** Because customers **BYOK** (pay their own LLM bills), Meridian's COGS is only compressed cassette storage + lightweight Python/Rust statistical compute (~\$1–\$3/mo per Pro user), yielding **~85%+ gross margins**.
 * **PLG & Validation Funnel:**
-  1. **Public AI Behaviour Weather Report** (`meridian.dev/weather`): Runs hourly agent tasks against Claude, GPT, and Gemini publicly (same playbook Gandalf used for Lakera) → converts devs into **Free** 1-line proxy users.
+  1. **Public AI Behaviour Weather Report / Model Change Index** (`meridian.dev/weather`): Runs hourly agent tasks against Claude, GPT, and Gemini and publishes a public weekly/live index of what changed at each provider (same playbook Gandalf used for Lakera) → converts devs into **Free** 1-line proxy users.
   2. **Upgrade Triggers:** Free → **\$19/mo Pro** (triggered by 2nd agent, 24/7 alarms, or >7-day history) → **\$199/mo Enterprise** (triggered by Attack Lab, CI Gate, Circuit Breaker, or Compliance).
   3. **Early Validation:** Run **15–20 customer interviews** (*"Has your agent ever gotten worse without you changing anything?"*) and onboard **3 production design partners** for free in exchange for real-world feedback and baseline training data.
 
@@ -172,7 +189,7 @@ To ensure Meridian is a real, scalable B2B SaaS and not just a hackathon script,
 * **ConeReplay** (\$5k–\$15k manual audits): *We adopt:* Automated Migration Certificate + high-ticket enterprise audit wedge.
 
 ### Key Judge Answers
-* **Why won't OpenAI/Anthropic build this?** Conflict of interest (disclosed incidents only after outcry; OpenAI killed Evals Nov 2026) + 70%+ of teams are multi-model.
+* **Why won't OpenAI/Anthropic build this?** Conflict of interest (disclosed incidents only after outcry; OpenAI killed Evals Nov 2026) + **81%** of large enterprises run 3+ model families.
 * **LLMs are random—how can replay mean anything?** A 2026 study showed a single run per test case recovered **0 of 457 confirmed behaviour changes** (and ~50% of reported changes were noise). Meridian solves this with Noise Floor Calibration + $N$ repeat runs ($\text{Pass}^k$) + paired statistical tests + e-values.
 * **Can you prove the provider changed the model?** High-confidence statistical smoke alarm + portable Evidence Pack (transparent, not courtroom proof).
 * **Isn't replay expensive?** BYOK + Logprob Canaries first + prompt caching + Sample-Size Planner + hard daily spend caps.
@@ -205,6 +222,6 @@ To ensure Meridian is a real, scalable B2B SaaS and not just a hackathon script,
 
 | Team Member | Domain Ownership | Key Deliverables |
 | :--- | :--- | :--- |
-| **Person 1 — Capture & Execution Plane** | **Layer 0 (Flight Recorder)** & **Layer 3 (Replay + Attack Lab)** | Async fail-open Proxy (OpenAI/Anthropic/Gemini), SSE streaming, Stack Snapshotter, PII Tokenizer, Open Cassette storage, Trace Importers, Replay Runner (Step-Locked, Free-Run, 5-Rung Mock Ladder, Stateful Overlay, Write-Safety Guard), Attack Injector (Injection Splice + MCP Poisoning). |
-| **Person 2 — Intelligence, Stats & Root Cause** | **Layer 1 (Fingerprint)**, **Layer 2 (Drift Alarm)** & **Layer 4 (Root Cause)** | Action Fingerprint extractor, Coding-Agent Pack, Behaviour Rules + Auto-Rule Miner, Golden Set Picker, Noise Floor Calibrator, Twin-Sample & E-value Sentinel, Logprob Canary, Route Compare, Stack Bisect, Counterfactual Blame, Evidence Pack generator, Drift Network aggregator. |
-| **Person 3 — Control Plane, Ship Gate & Frontend** | **Layer 5 (Ship Gate & Protection)** + **Dashboard** + **Billing** | Next.js Dashboard (Radar Diff, Trajectory Diff, Replay Lab, Evidence Viewer, dark mode, keyboard shortcuts, mobile support), Alerting (Slack/PagerDuty/Webhooks), GitHub Action CI Gate, Circuit Breaker / Canary Routing rules, Stripe Billing & Entitlements, Auth/RBAC, Public **AI Behaviour Weather Report**. |
+| **Person 1 — Capture & Execution Plane** | **Layer 0 (Flight Recorder)** & **Layer 3 (Replay + Attack Lab)** | Async fail-open Proxy (`Python` / `FastAPI` / `httpx`) for OpenAI/Anthropic/Gemini, SSE streaming, Stack Snapshotter, PII Tokenizer, Open Cassette storage (`Postgres` + object store), Trace Importers, Replay Runner (Step-Locked, Free-Run, 5-Rung Mock Ladder, Stateful Overlay, Write-Safety Guard), Attack Injector (Injection Splice + MCP Poisoning). |
+| **Person 2 — Intelligence, Stats & Root Cause** | **Layer 1 (Fingerprint)**, **Layer 2 (Drift Alarm)** & **Layer 4 (Root Cause)** | Action Fingerprint extractor (`NumPy` / `SciPy`), Coding-Agent Pack, Behaviour Rules + Auto-Rule Miner, Golden Set Picker, Noise Floor Calibrator, Twin-Sample & E-value Sentinel, `APScheduler` Canary runner, Logprob Canary, Route Compare, Stack Bisect, Counterfactual Blame, Evidence Pack generator, Drift Network aggregator. |
+| **Person 3 — Control Plane, Ship Gate & Frontend** | **Layer 5 (Ship Gate & Protection)** + **Dashboard** + **Billing** | `Next.js` + `Tailwind` + `Recharts` Dashboard (8-Axis Radar Diff, Trajectory Diff, Replay Lab, Evidence Viewer, dark mode, keyboard shortcuts, mobile support), Alerting (Slack/PagerDuty/Webhooks), GitHub Action CI Gate, Circuit Breaker / Canary Routing rules, Stripe Billing & Entitlements, Auth/RBAC, Public **AI Behaviour Weather Report / Model Change Index**, `Docker` deployment. |
