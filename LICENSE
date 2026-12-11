@@ -1,0 +1,65 @@
+PROPRIETARY SOFTWARE LICENSE AGREEMENT — MERIDIAN
+
+Copyright (c) 2026-2027 Meridian (TheVicky1 / Vicky Patel & Abhinav).
+All Rights Reserved.
+
+1. OWNERSHIP & INTELLECTUAL PROPERTY
+This repository, including all source code, algorithms, statistical engines,
+database schemas, Open Cassette specifications, documentation, UI designs,
+visual assets (including "assets/meridian-logo.png"), and marketing materials
+(collectively, the "Software"), is the exclusive proprietary intellectual
+property of the Meridian Authors ("Licensor").
+
+The Software is licensed, not sold. No title, ownership, or intellectual
+property rights in or to the Software are transferred to you.
+
+2. STRICT RESTRICTIONS (NO COPYING, FORKING, OR COMPETING USE)
+Except as expressly permitted in Section 3 or by a separate written commercial
+agreement executed by the Licensor, you may NOT:
+  (a) Copy, reproduce, clone, mirror, distribute, publish, or redistribute the
+      Software or any substantial portion thereof in any form or medium;
+  (b) Modify, adapt, translate, reverse-engineer, decompile, disassemble, or
+      create derivative works based on the Software;
+  (c) Use the Software, its statistical drift-detection methods, Mock Ladder
+      implementations, Stack Bisect logic, or architecture to build, train,
+      benchmark, or offer any competing product, service, or hosted SaaS;
+  (d) Sell, rent, lease, sublicense, assign, or commercially exploit the
+      Software or provide hosted/managed access to third parties; or
+  (e) Remove, alter, or obscure any copyright, trademark, or proprietary
+      notices contained in the Software.
+
+3. LIMITED PERMITTED ACCESS (EVALUATION & AUTHORIZED COLLABORATION)
+Subject to strict compliance with Section 2, the Licensor grants a revocable,
+non-exclusive, non-transferable, non-sublicensable limited permission solely to:
+  (a) Authorized Meridian contributors and team members for active development
+      of the Software; and
+  (b) Hackathon judges, prospective investors, and prospective enterprise
+      evaluators solely to inspect and review the repository for evaluation
+      purposes.
+
+This limited permission does NOT grant any right to deploy, copy, fork for
+independent use, or commercialize the Software.
+
+4. TRADEMARKS & BRANDING
+"Meridian", the Meridian monogram/logo, "detect · replay · prove", and
+associated product names ("AI Behaviour Weather Report", "Model Change Index")
+are proprietary marks of the Licensor. Nothing in this License grants any
+right to use these marks without prior written consent.
+
+5. COMMERCIAL & ENTERPRISE LICENSING
+Production usage, self-hosted/VPC deployments, and commercial rights are
+governed exclusively by a separate paid Meridian Commercial / Enterprise
+License Agreement.
+
+6. TERMINATION
+Any breach of this Agreement automatically and immediately terminates all
+permissions granted under Section 3. Upon termination, you must immediately
+cease all access to and destroy any local copies of the Software.
+
+7. DISCLAIMER OF WARRANTY & LIMITATION OF LIABILITY
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
+LICENSOR BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER IN AN
+ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF, OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

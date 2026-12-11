@@ -1,0 +1,105 @@
+# AGENTS.md — Meridian Engineering & Context Guide
+
+> **For any AI coding agent or engineer working in this repository:** Read this file first. It contains the non-negotiable invariants, exact architecture, ownership boundaries, current implementation state, and testing commands for **Meridian**.
+
+---
+
+## 1. What Meridian Is (Core Identity)
+
+* **One-Line Pitch:** *"The black box recorder and statistical smoke detector for AI agents."* (`detect · replay · prove`)
+* **Repository:** `https://github.com/TheVicky1/Meridian`
+* **Core Thesis:** Words vary every LLM run; **actions don't**. Meridian fingerprints *what agents do* (tool call sequence, read-before-write ratio, files read before editing, thinking length, refusals, cost, latency) and uses calibrated statistics to catch silent provider drift or prompt/harness regressions before users notice.
+* **Key Docs (Always Consult Before Coding):**
+  * [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) — Product vision, 6-layer / 7-module spec (`A1–G5`), historical incidents, business model, pitch.
+  * [ARCHITECTURE.md](ARCHITECTURE.md) — Tech stack, inline vs. out-of-band topology, Open Cassette `v1.0`, PostgreSQL 16 DDL, API contracts.
+  * [ROADMAP.md](ROADMAP.md) — Merge-conflict-free 2-person task breakdown (`MRD-V01..V15`, `MRD-A01..A14`) and status tracker.
+  * [marketing_page/marketing_page.md](marketing_page/marketing_page.md) — Standalone public landing page spec (`Enter the Explorer` → `apps/web`).
+
+---
+
+## 2. Non-Negotiable Architectural & Security Invariants
+
+Never violate these rules when adding or modifying code:
+
+1. **Layers vs. Agents (Mental Model):**
+   * Meridian is **NOT** a swarm of AI agents. Its **Layers (`0–5`)** / **Modules (`A–G`)** are deterministic software, proxy routing, and statistical engines (`NumPy` / `SciPy`).
+   * **"1 Agent"** in pricing/DB means **1 monitored customer AI agent** (an `agents` row).
+2. **Inline (`<5ms`, Fail-Open) vs. Out-of-Band (Async):**
+   * **ONLY** `apps/proxy` (Layer 0 passthrough + Layer 5 Circuit Breaker / Canary routing) runs inline on live customer requests.
+   * **NEVER** run fingerprinting, statistical tests, replays, or bisecting synchronously on the live proxy path.
+   * **Fail-Open Guarantee:** If Postgres, the async tee `ExchangeSink`, or `PolicyLookup` fails or times out, the proxy **must still stream/return the upstream LLM response** untouched.
+3. **Dual-Key Security Model:**
+   * **Live Traffic Keys:** `Authorization`, `x-api-key`, and `x-goog-api-key` headers are read in memory and forwarded over TLS. **NEVER write live request API keys to disk, database, or logs.**
+   * **Background Keys (BYOK Vault):** Hourly Canaries, Replay Lab, Attack Lab, and Stack Bisect use `encrypted_provider_keys` (AES-256-GCM / KMS envelope-encrypted), decrypted only inside worker memory and gated by `usage_ledger` against `agents.max_daily_canary_spend_usd`.
+4. **Write-Safety Guard:**
+   * Mutating tools (`ToolCall.is_mutating == True`, inferred or explicit) are **strictly blocked from live execution during replay** (`apps/worker/replay/`). They must resolve through the **5-Rung Mock Ladder** (`Exact 1.0 → Normalized 0.9 → Nearest 0.75 → Constrained State Sim 0.5 → Stop 0.0`).
+5. **Statistical Rigor (No Flaky Thresholds):**
+   * Drift alarms require exceeding calibrated **Noise Floor** variance + **Twin-Sample Permutation / Energy-Distance** test + **sequential E-value** process + **Benjamini-Hochberg FDR** control.
+6. **Pricing & Entitlements (Locked):**
+   * **Free:** `\$0/mo` (`1` agent, `7` days retention, `0` replays)
+   * **Pro:** `\$99/mo` (`5` agents, `30` days retention, `500` replays/mo, 24/7 Drift Alarm, Replay Lab, Migration Certificates)
+   * **Enterprise:** `Custom` (unlimited agents, `365` days retention, Attack Lab, Statistical CI Gate, Circuit Breaker & Canary Rollout, Self-Host/VPC, EU AI Act `audit_logs`, Drift Network, SSO/RBAC)
+   * **Migration Audit:** `\$5,000 – \$15,000` one-off service.
+7. **Documentation Naming Rule:**
+   * `README.md` exists **only** at the repository root. Never create sub-`README.md` files inside subdirectories (e.g., `marketing_page/` uses `marketing_page/marketing_page.md`).
+
+---
+
+## 3. Merge-Conflict-Free 2-Person Ownership Split
+
+Respect directory boundaries at all times:
+
+| Engineer | Exclusive Directories | Responsibility |
+| :--- | :--- | :--- |
+| **Vicky** | `infra/db/`<br>`packages/cassette_schema/`<br>`apps/proxy/`<br>`apps/worker/` | Database DDL/migrations/seed, Open Cassette `v1.0` & OTel schema, Layer 0 Proxy, PII Scrubber, Session Stitcher, Trace Importers, Golden Set Picker, Layer 1 Fingerprint/Rules, Layer 2 Canaries & Drift Stats, Layer 3 Replay & Attack Lab, Layer 4 Stack Bisect & Evidence Pack, Layer 5 Proxy Circuit Breaker. |
+| **Abhinav** | `docker-compose.yml` & `.env.example`<br>`marketing_page/`<br>`apps/api/`<br>`apps/web/`<br>`.github/actions/meridian-gate/` | Docker/VPC packaging, Public Marketing Landing Page (`Enter the Explorer`), Control Plane REST API, KMS/AES-256 Vault API, Stripe `$0/$99/Custom` billing & entitlements, Auth/RBAC/SSO, `audit_logs`, Slack/PagerDuty/Linear alerts, GitHub CI Gate Action, Next.js Dashboard & Public Weather Report (`/weather`). |
+
+* **Integration Boundary:** `packages/cassette_schema` and `infra/db/migrations` are owned by Vicky and treated as **read-only contracts** by Abhinav.
+
+---
+
+## 4. Current Implementation State (Grounded Truth)
+
+### Already Built & Verified (`21/21` pytest passing)
+* **Phase 0 (`MRD-V01`, `MRD-V02`) — Done & Live-Verified on Postgres 16:**
+  * `packages/cassette_schema/`: `OpenCassetteV1`, `StackSnapshot`, `Step`, `ToolCall`, `Radar8Axis`, `ActionFingerprintVector`, OTel GenAI mappers, 5-model JSON Schema exporter.
+  * `infra/db/`: Alembic migrations for all 10 Postgres 16 tables + idempotent `seed.py` (`Meridian Dev Org`, `code-fixer-v2`, 10 cassettes & fingerprints).
+* **Phase 1 (`MRD-V03` – `MRD-V06`) — Done & Tested Locally:**
+  * `apps/proxy/`: FastAPI + `httpx` HTTP/2 fail-open proxy (`/a/{agent_id}/openai/v1/*`, `/anthropic/v1/*`, `/gemini/v1beta/*`), SSE delta reassembly, attachment hashing, Layer 5 `resolve_route` Circuit Breaker & Canary Rollout hook.
+  * `apps/worker/ingestion/`: `SessionPiiScrubber`, `stitch_exchanges_to_cassette`, `import_trace` (Langfuse, LangSmith, Braintrust, Phoenix, Kitaru, OTel), `select_golden_set`.
+  * `apps/worker/fingerprint/`: `extract_fingerprint` (Coding-Agent Pack + action metrics), `compute_radar_8_axis` (`NumPy`), `evaluate_rules`, `mine_auto_rules`, `score_model_identity`.
+
+### Remaining Roadmap
+* **Vicky (`Phase 2–5`):**
+  * `apps/worker/drift/` (`MRD-V07`–`MRD-V09`): `APScheduler` Logprob & Workload Canaries, Noise Floor Calibration, Twin-Sample Permutation/Energy-Distance, E-values, BH-FDR, Route Compare, Deprecation Radar, Breaking-Change Watcher, Drift Network.
+  * `apps/worker/replay/` (`MRD-V10`–`MRD-V11`): Step-Locked/Free-Run Replay, 5-Rung Mock Ladder + Stateful Overlay, Write-Safety Guard, $\text{Pass}^k$, What-If Grid, Attack Lab (Injection Splice, AgentDojo, MCP Poisoning, Refusal Balance).
+  * `apps/worker/root_cause/` (`MRD-V12`–`MRD-V15`): First-Bad-Date, Stack Bisect (`effort | model | prompt | tools`), Counterfactual Blame, Evidence Pack, Proxy Circuit Breaker DB wiring, TTL Reaper, Migration Certificate scorer, `<5ms` load test & March 2026 demo script.
+* **Abhinav (`Phase 0–5`):**
+  * `MRD-A01`–`MRD-A14`: `docker-compose.yml`, `apps/api/`, `apps/web/`, `marketing_page/`, `.github/actions/meridian-gate/`.
+
+---
+
+## 5. Local Environment, Commands & Engineering Standards
+
+### Python Environment & Running Tests (Windows PowerShell)
+A virtual environment lives at `.venv/` (Python 3.12). Always run tests via `python -m pytest` from the repo root so all editable packages and `infra` resolve cleanly:
+
+```powershell
+# Install/refresh editable packages
+.\.venv\Scripts\python.exe -m pip install -e "packages/cassette_schema[dev]" -e "infra/db" -e "apps/proxy[dev]" -e "apps/worker[dev]"
+
+# Run the entire Python test suite
+.\.venv\Scripts\python.exe -m pytest packages/cassette_schema/tests infra/db/tests apps/proxy/tests apps/worker/tests -v
+```
+
+### Alembic & Seed Commands (PostgreSQL 16)
+```powershell
+$env:DATABASE_URL="postgresql+psycopg://meridian:meridian@localhost:5432/meridian"
+.\.venv\Scripts\python.exe -m alembic -c infra/db/alembic.ini upgrade head
+.\.venv\Scripts\python.exe infra/db/seed.py
+```
+
+### Coding & Git Standards
+* **Python:** Python 3.12 type annotations (`from __future__ import annotations`), Pydantic v2 (`ConfigDict`), NumPy safe division (`np.divide(..., where=...)` to avoid `RuntimeWarning`), small single-purpose functions, no duplicate logic.
+* **Testing:** Every new module must include `pytest` unit/integration tests using `httpx.MockTransport` or deterministic fixtures (never depend on live paid LLM APIs in unit tests).
+* **Git:** Work on feature branches (`feat/<owner>/<MRD-ID>-<slug>`) when possible and keep `ROADMAP.md`'s Linked GitHub Issues Tracker updated as tasks move to `Done`.

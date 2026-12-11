@@ -12,6 +12,7 @@
 <br />
 
 [![Goa Buildathon 2027](https://img.shields.io/badge/Goa_Buildathon_2027-Open_Innovation-F5E614.svg?style=for-the-badge)](https://github.com/TheVicky1/Meridian)
+[![License: All Rights Reserved](https://img.shields.io/badge/License-All_Rights_Reserved-050505.svg?style=for-the-badge)](LICENSE)
 [![Status](https://img.shields.io/badge/Status-Architecture_%26_Blueprint_Locked-0e8a16.svg?style=for-the-badge)](PROJECT_CONTEXT.md)
 [![Python](https://img.shields.io/badge/Python-3.12-050505.svg?style=for-the-badge&logo=python&logoColor=3776AB)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-Proxy_%26_API-050505.svg?style=for-the-badge&logo=fastapi&logoColor=009688)](https://fastapi.tiangolo.com/)
@@ -226,6 +227,14 @@ We have completed full product specification, system architecture, database sche
 | 📘 [**Project Context & Product Blueprint**](PROJECT_CONTEXT.md) | Complete problem statement, 6-layer spec (`A1–G5`), user flow, business model, competitor matrix, and pitch |
 | 🏗️ [**System Architecture & Schema**](ARCHITECTURE.md) | Tech stack, topology diagrams, Open Cassette `v1.0` schema, PostgreSQL DDL, API contracts, and monorepo structure |
 | 🗺️ [**Production Roadmap**](ROADMAP.md) | Merge-conflict-free 2-engineer build plan (Vicky & Abhinav), phase-by-phase deliverables, and GitHub issue tracker |
+
+---
+
+<div align="center">
+  <h2>License</h2>
+</div>
+
+**Proprietary — All Rights Reserved.** Copyright © 2026–2027 Meridian. Unauthorized copying, redistribution, modification, or commercial/competing use is strictly prohibited. See [LICENSE](LICENSE) for full terms.
 
 ---
 

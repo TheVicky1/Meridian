@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "meridian-worker"
+version = "0.1.0"
+description = "Out-of-band ingestion, fingerprinting, drift detection, replay, and root-cause workers for Meridian."
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.0,<3.0",
+    "scipy>=1.13,<2.0",
+    "apscheduler>=3.10,<4.0",
+    "sqlalchemy>=2.0,<3.0",
+    "meridian-cassette-schema",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
