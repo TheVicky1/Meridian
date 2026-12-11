@@ -1,6 +1,6 @@
 # Meridian — Production Engineering Roadmap & Task Division
 
-> **Goal:** Build a fully functional, scalable, production-grade B2B SaaS (`Free $0 / Pro $19 / Enterprise $199`) with zero shortcuts and zero merge conflicts.  
+> **Goal:** Build a fully functional, scalable, production-grade B2B SaaS (`Free $0 / Pro $99 / Enterprise Custom`) with zero shortcuts and zero merge conflicts.  
 > **Engineers:** **Vicky** (Data, Proxy, Intelligence & Execution Engine) & **Abhinav** (Control Plane API, Frontend, Integrations, Billing & Infra).  
 > **Core References:** [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [README.md](README.md)
 
@@ -142,7 +142,7 @@ Vicky and Abhinav **never edit the same directories**. All cross-team communicat
 ---
 
 ### Phase 4: Ship Gate, Auto-Protection & SaaS Monetization (Layer 5 + Billing)
-**Objective:** Close the production loop with automated Circuit Breaker failover, GitHub CI Gating, EU AI Act Compliance Trails, and Stripe `$0 / $19 / $199` billing.
+**Objective:** Close the production loop with automated Circuit Breaker failover, GitHub CI Gating, EU AI Act Compliance Trails, and Stripe `$0 / $99 / Custom` billing.
 
 #### Vicky — Phase 4 Tasks
 * **`[MRD-V13]` Proxy Circuit Breaker, Shadow Rollout & TTL Reaper (`apps/proxy/`, `apps/worker/`)**
@@ -157,7 +157,7 @@ Vicky and Abhinav **never edit the same directories**. All cross-team communicat
 #### Abhinav — Phase 4 Tasks
 * **`[MRD-A10]` Stripe Billing, Entitlements & Auth/RBAC/SSO (`apps/api/billing/`, `apps/api/auth/`)**
   * **Refer to:** [PROJECT_CONTEXT.md §6](PROJECT_CONTEXT.md#6-business-model-updated-pricing--entitlements) & [ARCHITECTURE.md §4](ARCHITECTURE.md#4-postgresql-schema-core-tables)
-  * **Deliverables:** Stripe Checkout + Portal + signed `POST /v1/billing/webhook` syncing `free ($0)` / `pro ($19)` / `enterprise ($199)`; middleware enforcing `max_agents`, `canaries_enabled`, `attack_lab_enabled`, `circuit_breaker_enabled`; Auth + RBAC (`Viewer`, `Engineer`, `Security Admin`) + SAML/OIDC SSO hook + immutable `audit_logs` writer (**EU AI Act G5**).
+  * **Deliverables:** Stripe Checkout + Portal + signed `POST /v1/billing/webhook` syncing `free ($0)` / `pro ($99)` / `enterprise (Custom)`; middleware enforcing `max_agents`, `canaries_enabled`, `attack_lab_enabled`, `circuit_breaker_enabled`; Auth + RBAC (`Viewer`, `Engineer`, `Security Admin`) + SAML/OIDC SSO hook + immutable `audit_logs` writer (**EU AI Act G5**).
   * **Done when:** Upgrading/downgrading in Stripe test mode immediately updates entitlements and logs changes to `audit_logs`.
 * **`[MRD-A11]` Statistical CI Gate GitHub Action (`.github/actions/meridian-gate/`, `apps/api/`)**
   * **Refer to:** [PROJECT_CONTEXT.md §3 (G2)](PROJECT_CONTEXT.md#layer-5-ship-gate--auto-protection-module-g) & [ARCHITECTURE.md §5](ARCHITECTURE.md#5-core-api-contracts)
@@ -165,7 +165,7 @@ Vicky and Abhinav **never edit the same directories**. All cross-team communicat
   * **Done when:** A test PR with a degraded prompt is blocked automatically with a formatted Meridian report comment.
 * **`[MRD-A12]` Billing, Migration Certificate & Compliance UI (`apps/web/`)**
   * **Refer to:** [PROJECT_CONTEXT.md §3 (G1, G5), §6](PROJECT_CONTEXT.md#layer-5-ship-gate--auto-protection-module-g)
-  * **Deliverables:** Pricing/Upgrade flow (`$0 / $19 / $199`), Migration Certificate Go/No-Go printable view, Circuit Breaker policy editor, and immutable Compliance Audit Trail viewer.
+  * **Deliverables:** Pricing/Upgrade flow (`$0 / $99 / Custom`), Migration Certificate Go/No-Go printable view, Circuit Breaker policy editor, and immutable Compliance Audit Trail viewer.
   * **Done when:** Users can upgrade, configure failover routes, and export compliance logs from the UI.
 
 ---
@@ -175,7 +175,7 @@ Vicky and Abhinav **never edit the same directories**. All cross-team communicat
 
 * **`[MRD-V15]` (Vicky):** Proxy load test (`locust`/`k6` proving `<5ms` p99 streaming overhead & fail-open under DB outage), statistical false-positive benchmark (`<1%` over 100 simulated null runs), and reproducible **March 2026 `thinking_effort: high → medium` Demo Agent** script.
 * **`[MRD-A13]` (Abhinav):** End-to-end Playwright smoke suite across Onboarding → Radar → Canary Alarm → Replay → Evidence Pack, VPC/Self-Host Docker deployment guide, and **15–20 customer interviews + 3 design partner** onboarding instrumentation.
-* **`[MRD-A14]` (Abhinav):** **Public Marketing Landing Page (`marketing_page/`):** Standalone high-craft landing site (cream/black/highlight-yellow brand palette, ECG drift motif, problem/evidence strip, 6-layer overview, `$0/$19/$199` pricing, interactive `thinking_effort` clicker demo preview, and prominent **`Enter the Explorer`** CTA redirecting to `apps/web`). Refer to [marketing_page/marketing_page.md](marketing_page/marketing_page.md).
+* **`[MRD-A14]` (Abhinav):** **Public Marketing Landing Page (`marketing_page/`):** Standalone high-craft landing site (cream/black/highlight-yellow brand palette, ECG drift motif, problem/evidence strip, 6-layer overview, `$0/$99/Custom` pricing, interactive `thinking_effort` clicker demo preview, and prominent **`Enter the Explorer`** CTA redirecting to `apps/web`). Refer to [marketing_page/marketing_page.md](marketing_page/marketing_page.md).
 
 ---
 
@@ -200,5 +200,5 @@ Use this exact convention when creating GitHub Issues and linking them back into
 | `MRD-V10` – `MRD-V12` | Vicky | *TBD* | `Planned` | Phase 3: Replay Lab, Attack Lab & Stack Bisect |
 | `MRD-A08` – `MRD-A09` | Abhinav | *TBD* | `Planned` | Phase 3: Replay API, Trajectory Diff & Evidence UI |
 | `MRD-V13` – `MRD-V14` | Vicky | *TBD* | `Planned` | Phase 4: Circuit Breaker, TTL Reaper & Migration Cert |
-| `MRD-A10` – `MRD-A12` | Abhinav | *TBD* | `Planned` | Phase 4: Stripe `$0/$19/$199`, CI Gate & Compliance UI |
+| `MRD-A10` – `MRD-A12` | Abhinav | *TBD* | `Planned` | Phase 4: Stripe `$0/$99/Custom`, CI Gate & Compliance UI |
 | `MRD-V15` / `MRD-A13` | Both | *TBD* | `Planned` | Phase 5: Load testing, E2E & Design Partner Launch |

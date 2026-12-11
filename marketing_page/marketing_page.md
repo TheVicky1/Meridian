@@ -26,8 +26,8 @@
    * Clean visual breakdown of Flight Recorder → Behaviour Fingerprint (The Core) → Drift Alarm → Replay & Attack Lab → Root Cause → Auto-Protect.
 5. **1-Line Integration Snippet:**
    * Shows how simple onboarding is (`OPENAI_BASE_URL=https://proxy.meridian.dev/...`).
-6. **Pricing Section (`$0 / $19 / $199`):**
-   * Transparent BYOK pricing cards (**Free \$0**, **Pro \$19/mo**, **Enterprise \$199/mo**, **Migration Audit \$5k–\$15k**), each with **`Enter the Explorer`** / **`Get Started`** CTAs.
+6. **Pricing Section (`$0 / $99 / Custom`):**
+   * Transparent BYOK pricing cards (**Free \$0**, **Pro \$99/mo**, **Enterprise Custom**, **Migration Audit \$5k–\$15k**), each with **`Enter the Explorer`** / **`Get Started`** CTAs.
 7. **Footer:**
    * Tagline: *"Autonomy without a record is just hope."* · `detect · replay · prove` · Links to GitHub, Docs, and the main Meridian App.
 

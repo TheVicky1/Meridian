@@ -158,9 +158,9 @@ To ensure Meridian is a real, scalable B2B SaaS and not just a hackathon script,
 | Tier | Price | Target Buyer | Included Capabilities |
 | :--- | :--- | :--- | :--- |
 | **Free** | **\$0 / mo** | Solo devs & evaluation | **1 monitored agent**, Flight Recorder + Behaviour Fingerprint, **7-day rolling history** (not a 7-day trial—free forever for 1 agent). |
-| **Pro** | **\$19 / mo** | Startups & active AI builders | **Up to 5 agents**, **30-day history**, **24/7 Drift Alarm** (Workload Canaries + Slack/webhook alerts), **Replay Lab** (up to 500 replays/mo, Mock Ladder, Cost/Latency Forecast), **Migration Certificates**. |
-| **Enterprise** | **\$199 / mo** | Production teams & regulated orgs | **Unlimited agents**, **365-day history**, **Attack Lab** (Injection & MCP Poisoning), **Statistical CI Gate**, **Circuit Breaker & Canary Rollout**, **Self-Host / VPC / Edge Redaction**, **EU AI Act Compliance Trail**, **Drift Network** access, **SSO / RBAC**. |
-| **Migration Audit** | **\$5,000 – \$15,000** (one-off) | Teams on retiring models | Done-for-you Migration Certificate & Stack Bisect service; converts into \$199/mo Enterprise contracts. |
+| **Pro** | **\$99 / mo** | Startups & active AI builders | **Up to 5 agents**, **30-day history**, **24/7 Drift Alarm** (Workload Canaries + Slack/webhook alerts), **Replay Lab** (up to 500 replays/mo, Mock Ladder, Cost/Latency Forecast), **Migration Certificates**. |
+| **Enterprise** | **Custom** | Production teams & regulated orgs | **Unlimited agents**, **365-day history**, **Attack Lab** (Injection & MCP Poisoning), **Statistical CI Gate**, **Circuit Breaker & Canary Rollout**, **Self-Host / VPC / Edge Redaction**, **EU AI Act Compliance Trail**, **Drift Network** access, **SSO / RBAC**. |
+| **Migration Audit** | **\$5,000 – \$15,000** (one-off) | Teams on retiring models | Done-for-you Migration Certificate & Stack Bisect service; converts into Custom Enterprise contracts. |
 
 ### Technical Implementation of Monetization
 * **Billing:** Stripe Subscriptions + Stripe Webhooks (`checkout.session.completed`, `customer.subscription.updated`, `invoice.payment_failed`) syncing `org.plan` (`free | pro | enterprise`).
@@ -172,7 +172,7 @@ To ensure Meridian is a real, scalable B2B SaaS and not just a hackathon script,
 * **Unit Economics:** Because customers **BYOK** (pay their own LLM bills), Meridian's COGS is only compressed cassette storage + lightweight Python/Rust statistical compute (~\$1–\$3/mo per Pro user), yielding **~85%+ gross margins**.
 * **PLG & Validation Funnel:**
   1. **Public AI Behaviour Weather Report / Model Change Index** (`meridian.dev/weather`): Runs hourly agent tasks against Claude, GPT, and Gemini and publishes a public weekly/live index of what changed at each provider (same playbook Gandalf used for Lakera) → converts devs into **Free** 1-line proxy users.
-  2. **Upgrade Triggers:** Free → **\$19/mo Pro** (triggered by 2nd agent, 24/7 alarms, or >7-day history) → **\$199/mo Enterprise** (triggered by Attack Lab, CI Gate, Circuit Breaker, or Compliance).
+  2. **Upgrade Triggers:** Free → **\$99/mo Pro** (triggered by 2nd agent, 24/7 alarms, or >7-day history) → **Custom Enterprise** (triggered by Attack Lab, CI Gate, Circuit Breaker, or Compliance).
   3. **Early Validation:** Run **15–20 customer interviews** (*"Has your agent ever gotten worse without you changing anything?"*) and onboard **3 production design partners** for free in exchange for real-world feedback and baseline training data.
 
 ---
@@ -182,8 +182,8 @@ To ensure Meridian is a real, scalable B2B SaaS and not just a hackathon script,
 ### Competitor Matrix & What We Adopt
 * **Langfuse** (ClickHouse): OSS tracing/observability. *We adopt:* Open Cassette format + retention/self-host upsell. *We beat:* We detect silent drift, run replays, and prove root cause.
 * **LangSmith** (LangChain): Tracing + LLM-judge evals. *We adopt:* Retention-based upsells + trace import compatibility. *We beat:* Language-agnostic 1-line proxy, action-based stats instead of noisy LLM judges.
-* **Braintrust** (\$249/mo): Offline evals & playgrounds. *We adopt:* GitHub CI/CD workflow lock-in. *We beat:* \$19/\$199 pricing + 24/7 live provider drift monitoring.
-* **Raindrop** (~\$299+/mo): Agent monitoring & replay. *We beat:* Catch silent *provider* changes (not just user changes), calibrated noise floor, visible Mock Fidelity Score, Write-Safety Guard, PII redaction, and Attack Lab—at a **15× lower entry price** (\$19/mo Pro vs. \$299+).
+* **Braintrust** (\$249/mo): Offline evals & playgrounds. *We adopt:* GitHub CI/CD workflow lock-in. *We beat:* \$99/mo Pro + Custom Enterprise pricing + 24/7 live provider drift monitoring.
+* **Raindrop** (~\$299+/mo): Agent monitoring & replay. *We beat:* Catch silent *provider* changes (not just user changes), calibrated noise floor, visible Mock Fidelity Score, Write-Safety Guard, PII redaction, and Attack Lab—at a **3× lower entry price** (\$99/mo Pro vs. \$299+).
 * **Arize / Phoenix**: OSS Phoenix + Enterprise Arize AX. *We adopt:* Enterprise RBAC, CI gates, compliance.
 * **Kitaru** (OSS) & **EvalShift**: Replay mechanics without statistical rigor, noise floors, or drift network. *We adopt:* Import Kitaru traces.
 * **ConeReplay** (\$5k–\$15k manual audits): *We adopt:* Automated Migration Certificate + high-ticket enterprise audit wedge.
@@ -214,7 +214,7 @@ To ensure Meridian is a real, scalable B2B SaaS and not just a hackathon script,
    * Quietly flip `thinking_effort` from `high` to `medium`.
    * Canary runs → **Red Drift Alarm (99.2% confidence)**: *"Files read dropped `6.6 → 2.0`, thinking length down `70%`. Stack Bisect proves: provider setting change, 0% your code."*
    * Click **Evidence Pack** + run **Write-Safe Replay** (showing Fidelity Score) + **Injection Splice** attack test.
-3. **Close:** Neutrality + Drift Network moat + **\$0 / \$19 / \$199** BYOK SaaS.
+3. **Close:** Neutrality + Drift Network moat + **\$0 / \$99 / Custom** BYOK SaaS.
 
 ---
 

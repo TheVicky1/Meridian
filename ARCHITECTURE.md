@@ -1,7 +1,7 @@
 # Meridian — Production System Architecture & Technical Blueprint
 
 > **Stack Thesis (from Slide 7):** *"Proxy in, statistics out. Every part runs on open-source tools and a laptop."*  
-> **Companion Doc:** See [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) for product strategy, layers, user flow, pricing (`$0 / $19 / $199`), and pitch.
+> **Companion Doc:** See [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) for product strategy, layers, user flow, pricing (`$0 / $99 / Custom`), and pitch.
 
 ---
 

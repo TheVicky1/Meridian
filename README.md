@@ -188,12 +188,12 @@ sequenceDiagram
 | Tier | Price | Target Buyer | Included Capabilities |
 | :--- | :--- | :--- | :--- |
 | **Free** | **\$0 / mo** | Solo devs & evaluation | **1 monitored agent**, Flight Recorder + Behaviour Fingerprint, **7-day rolling history** (free forever). |
-| **Pro** | **\$19 / mo** | Startups & active AI builders | **Up to 5 agents**, **30-day history**, **24/7 Drift Alarm** (Workload Canaries + Slack/webhook alerts), **Replay Lab** (500 replays/mo, Mock Ladder, Cost/Latency Forecast), **Migration Certificates**. |
-| **Enterprise** | **\$199 / mo** | Production teams & regulated orgs | **Unlimited agents**, **365-day history**, **Attack Lab** (Injection & MCP Poisoning), **Statistical CI Gate**, **Circuit Breaker & Canary Rollout**, **Self-Host / VPC / Edge Redaction**, **EU AI Act Compliance Trail**, **Drift Network** access, **SSO / RBAC**. |
+| **Pro** | **\$99 / mo** | Startups & active AI builders | **Up to 5 agents**, **30-day history**, **24/7 Drift Alarm** (Workload Canaries + Slack/webhook alerts), **Replay Lab** (500 replays/mo, Mock Ladder, Cost/Latency Forecast), **Migration Certificates**. |
+| **Enterprise** | **Custom** | Production teams & regulated orgs | **Unlimited agents**, **365-day history**, **Attack Lab** (Injection & MCP Poisoning), **Statistical CI Gate**, **Circuit Breaker & Canary Rollout**, **Self-Host / VPC / Edge Redaction**, **EU AI Act Compliance Trail**, **Drift Network** access, **SSO / RBAC**. |
 | **Migration Audit** | **\$5k – \$15k** | Teams on retiring models | White-glove Migration Certificate & Stack Bisect service; converts into Enterprise contracts. |
 
 * **Unit Economics:** Because customers **BYOK** (bring their own LLM API keys), Meridian's COGS is only compressed storage + lightweight Python statistical compute (`~$1–$3/mo` per Pro user), yielding **~85%+ gross margins**.
-* **15× Lower Entry Price:** Underprices Raindrop (`~$299+/mo`) and Braintrust (`$249/mo`) while adding calibrated statistics, write-safety, and cross-customer drift intelligence.
+* **3× Lower Entry Price:** Underprices Raindrop (`~$299+/mo`) and Braintrust (`$249/mo`) at `$99/mo` while adding calibrated statistics, write-safety, and cross-customer drift intelligence.
 
 ---
 
