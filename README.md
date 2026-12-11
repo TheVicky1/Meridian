@@ -225,6 +225,7 @@ We have completed full product specification, system architecture, database sche
 | :--- | :--- |
 | 📘 [**Project Context & Product Blueprint**](PROJECT_CONTEXT.md) | Complete problem statement, 6-layer spec (`A1–G5`), user flow, business model, competitor matrix, and pitch |
 | 🏗️ [**System Architecture & Schema**](ARCHITECTURE.md) | Tech stack, topology diagrams, Open Cassette `v1.0` schema, PostgreSQL DDL, API contracts, and monorepo structure |
+| 🗺️ [**Production Roadmap**](ROADMAP.md) | Merge-conflict-free 2-engineer build plan (Vicky & Abhinav), phase-by-phase deliverables, and GitHub issue tracker |
 
 ---
 
