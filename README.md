@@ -4,8 +4,6 @@
 
 <img src="assets/meridian-logo.png" alt="Meridian Logo" width="420" />
 
-# Meridian
-
 **The black box recorder for the age of AI agents.**  
 *Autonomy without a record is just hope. · `detect · replay · prove`*
 
