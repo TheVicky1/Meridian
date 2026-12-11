@@ -35,10 +35,10 @@ jobs:
           node_dirs=()
           python_dirs=()
 
-          # Check root and 1-level subdirectories (e.g., frontend/, backend/, app/, api/)
-          for dir in "." */; do
+          # Check root, 1-level, and 2-level subdirectories (e.g., apps/proxy, packages/cassette_schema, infra/db)
+          for dir in "." */ */*/; do
             dir="${dir%/}"
-            [[ "$dir" == ".git" || "$dir" == ".github" || "$dir" == "node_modules" ]] && continue
+            [[ "$dir" == ".git"* || "$dir" == ".github"* || "$dir" == *"node_modules"* || "$dir" == *".venv"* ]] && continue
             [[ ! -d "$dir" ]] && continue
 
             if [[ -f "$dir/package.json" ]]; then
@@ -199,6 +199,9 @@ jobs:
         shell: bash
         run: |
           python -m pip install --upgrade pip
+          if [[ -f "${{ github.workspace }}/packages/cassette_schema/pyproject.toml" ]]; then
+            pip install -e "${{ github.workspace }}/packages/cassette_schema"
+          fi
           if [[ -f "requirements.txt" ]]; then
             pip install -r requirements.txt
           elif [[ -f "pyproject.toml" ]]; then
@@ -221,7 +224,7 @@ jobs:
         run: |
           if compgen -G "tests/*.py" >/dev/null || compgen -G "test_*.py" >/dev/null || [[ -d "tests" ]]; then
             pip install pytest --quiet
-            pytest -q
+            PYTHONPATH="${{ github.workspace }}" python -m pytest -q
           else
             echo "No test files found; skipping pytest."
           fi
