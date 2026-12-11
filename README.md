@@ -24,7 +24,7 @@
 <br />
 
 > 📦 **Repository**: **[https://github.com/TheVicky1/Meridian](https://github.com/TheVicky1/Meridian)**  
-> 📖 **Full Context & Blueprint**: **[PROJECT_CONTEXT.md](PROJECT_CONTEXT.md)** · **[ARCHITECTURE.md](ARCHITECTURE.md)**
+> 📖 **Full Context & Wiki**: **[Wiki](https://github.com/TheVicky1/Meridian/wiki)** · **[PROJECT_CONTEXT.md](PROJECT_CONTEXT.md)** · **[ARCHITECTURE.md](ARCHITECTURE.md)**
 
 <br />
 
@@ -224,6 +224,7 @@ Vicky's core data, proxy, statistical drift, replay, attack, root-cause, and mig
 | 📘 [**Project Context & Product Blueprint**](PROJECT_CONTEXT.md) | Complete problem statement, 6-layer spec (`A1–G5`), user flow, business model, competitor matrix, and pitch |
 | 🏗️ [**System Architecture & Schema**](ARCHITECTURE.md) | Tech stack, topology diagrams, Open Cassette `v1.0` schema, PostgreSQL DDL, API contracts, and monorepo structure |
 | 🗺️ [**Production Roadmap**](ROADMAP.md) | Merge-conflict-free 2-engineer build plan (Vicky & Abhinav), phase-by-phase deliverables, and GitHub issue tracker |
+| 📚 [**Meridian Wiki (`wiki/`)**](https://github.com/TheVicky1/Meridian/wiki) | Production documentation portal: Quickstart, 6-Layer Deep Dive, Statistical Drift Math, Security & Competitive Matrix |
 
 ---
 
