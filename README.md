@@ -202,15 +202,14 @@ sequenceDiagram
   <h2>Current Work & Roadmap</h2>
 </div>
 
-### Repository & Team Ownership (3-Engineer Split)
+### Repository & Team Ownership (2-Engineer Split, Zero Merge Conflicts)
 
-We have completed full product specification, system architecture, database schema design, and statistical pipeline design. Active implementation is organized across three parallel tracks:
+Vicky's core data, proxy, statistical drift, replay, attack, and root-cause engines (**Phases 0-3, `29/29` pytest passing**) are implemented on `main`. Abhinav's Control Plane, Dashboard, Billing, CI Gate, and Marketing tracks are queued in GitHub Issues (`#4` - `#17`):
 
-| Engineer | Domain | Monorepo Scope |
-| :--- | :--- | :--- |
-| **Person 1 - Capture & Execution Plane** | **Layer 0** & **Layer 3** | `apps/proxy` (FastAPI + `httpx` fail-open SSE proxy, Circuit Breaker), `apps/worker/ingestion` (PII scrubber, session stitcher, OTel/importers), `apps/worker/replay` (5-Rung Mock Ladder, Stateful Overlay, Write-Safety Guard, Attack Lab). |
-| **Person 2 - Intelligence, Stats & Root Cause** | **Layers 1, 2 & 4** | `apps/worker/fingerprint` (`NumPy` Action Vector, Coding-Agent Pack, Auto-Rule Miner), `apps/worker/drift` (`APScheduler` canaries, Noise Floor, Twin-Sample/E-value/BH-FDR, Drift Network), `apps/worker/root_cause` (Stack Bisect, Counterfactual Blame, Evidence Pack). |
-| **Person 3 - Control Plane, Ship Gate & Web** | **Layer 5**, **UI & Billing** | [`marketing_page/`](marketing_page/marketing_page.md) (public landing site, interactive clicker demo, *"Enter the Explorer"* CTA), `apps/api` (Control Plane REST API, Stripe entitlements, Auth/RBAC), `apps/web` (`Next.js` + `Tailwind` + `Recharts` 8-axis Radar Diff, Trajectory Diff, Dark Mode, Public **AI Behaviour Weather Report / Model Change Index**), `.github/actions/meridian-gate`, `docker-compose.yml`. |
+| Engineer | Domain | Monorepo Scope | Status |
+| :--- | :--- | :--- | :--- |
+| **Vicky** | **Layers 0-4 + Proxy Layer 5** | `infra/db/`, `packages/cassette_schema/`, `apps/proxy/`, `apps/worker/` (`ingestion`, `fingerprint`, `drift`, `replay`, `root_cause`) | `Phases 0-3 Done (29/29 tests)` · Phase 4-5 next |
+| **Abhinav** | **Control Plane, Web, Billing & Infra** | `docker-compose.yml`, [`marketing_page/`](marketing_page/marketing_page.md), `apps/api/`, `apps/web/`, `.github/actions/meridian-gate/` | `Queued (#4 - #17)` |
 
 ### Target Key Parameters
 * **Proxy Overhead:** `< 5 ms` p99 (fail-open) · **Time-to-Detect:** `< 60 min` (vs. AMD's 3 weeks / 6,852 sessions)

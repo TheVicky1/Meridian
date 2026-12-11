@@ -60,22 +60,25 @@ Respect directory boundaries at all times:
 
 ## 4. Current Implementation State (Grounded Truth)
 
-### Already Built & Verified (`21/21` pytest passing)
+### Already Built & Verified (`29/29` pytest passing)
 * **Phase 0 (`MRD-V01`, `MRD-V02`) - Done & Live-Verified on Postgres 16:**
   * `packages/cassette_schema/`: `OpenCassetteV1`, `StackSnapshot`, `Step`, `ToolCall`, `Radar8Axis`, `ActionFingerprintVector`, OTel GenAI mappers, 5-model JSON Schema exporter.
   * `infra/db/`: Alembic migrations for all 10 Postgres 16 tables + idempotent `seed.py` (`Meridian Dev Org`, `code-fixer-v2`, 10 cassettes & fingerprints).
-* **Phase 1 (`MRD-V03` – `MRD-V06`) - Done & Tested Locally:**
+* **Phase 1 (`MRD-V03` - `MRD-V06`) - Done & Verified:**
   * `apps/proxy/`: FastAPI + `httpx` HTTP/2 fail-open proxy (`/a/{agent_id}/openai/v1/*`, `/anthropic/v1/*`, `/gemini/v1beta/*`), SSE delta reassembly, attachment hashing, Layer 5 `resolve_route` Circuit Breaker & Canary Rollout hook.
   * `apps/worker/ingestion/`: `SessionPiiScrubber`, `stitch_exchanges_to_cassette`, `import_trace` (Langfuse, LangSmith, Braintrust, Phoenix, Kitaru, OTel), `select_golden_set`.
-  * `apps/worker/fingerprint/`: `extract_fingerprint` (Coding-Agent Pack + action metrics), `compute_radar_8_axis` (`NumPy`), `evaluate_rules`, `mine_auto_rules`, `score_model_identity`.
+  * `apps/worker/fingerprint/`: `extract_fingerprint` (Coding-Agent Pack + action metrics), `compute_radar_8_axis` (`NumPy`), `evaluate_rules`, `mine_auto_rules`, `score_model_identity` (all 8 probes).
+* **Phase 2 (`MRD-V07` - `MRD-V09`) - Done & Verified:**
+  * `apps/worker/drift/`: `calibrate_noise_floor`, `twin_sample_permutation_test` (`SciPy` Energy Distance), `EValueSentinel`, `benjamini_hochberg_fdr`, `detect_drift`, `SpendGuard`, `run_logprob_canary`, `run_workload_canary`, `compare_provider_routes`, `APScheduler` factory, `scan_deprecations`, `check_breaking_changes`, `DriftNetworkAggregator`.
+* **Phase 3 (`MRD-V10` - `MRD-V12`) - Done & Verified:**
+  * `apps/worker/replay/`: `MockLadder` (5 rungs + `StatefulMockOverlay` + `LiveWriteBlockedError` Write-Safety Guard), `run_step_locked_replay`, `run_free_run_replay`, `run_repeat_pass_k`, `run_what_if_grid`, `run_injection_splice` (Attack Lab + MCP poisoning + Refusal Balance), `compute_security_drift`.
+  * `apps/worker/root_cause/`: `find_first_bad_date`, `run_stack_bisect`, `compute_counterfactual_blame`, `generate_evidence_pack` (HMAC-SHA256 signed).
 
 ### Remaining Roadmap
-* **Vicky (`Phase 2–5`):**
-  * `apps/worker/drift/` (`MRD-V07`–`MRD-V09`): `APScheduler` Logprob & Workload Canaries, Noise Floor Calibration, Twin-Sample Permutation/Energy-Distance, E-values, BH-FDR, Route Compare, Deprecation Radar, Breaking-Change Watcher, Drift Network.
-  * `apps/worker/replay/` (`MRD-V10`–`MRD-V11`): Step-Locked/Free-Run Replay, 5-Rung Mock Ladder + Stateful Overlay, Write-Safety Guard, $\text{Pass}^k$, What-If Grid, Attack Lab (Injection Splice, AgentDojo, MCP Poisoning, Refusal Balance).
-  * `apps/worker/root_cause/` (`MRD-V12`–`MRD-V15`): First-Bad-Date, Stack Bisect (`effort | model | prompt | tools`), Counterfactual Blame, Evidence Pack, Proxy Circuit Breaker DB wiring, TTL Reaper, Migration Certificate scorer, `<5ms` load test & March 2026 demo script.
-* **Abhinav (`Phase 0–5`):**
-  * `MRD-A01`–`MRD-A14`: `docker-compose.yml`, `apps/api/`, `apps/web/`, `marketing_page/`, `.github/actions/meridian-gate/`.
+* **Vicky (`Phase 4-5`):**
+  * `MRD-V13` - `MRD-V15`: Proxy Circuit Breaker DB wiring + Shadow/Canary DB wiring, Storage TTL Reaper, Migration Certificate scorer, OTel exporter, `<5ms` p99 proxy load test & reproducible March 2026 demo script.
+* **Abhinav (`Phase 0-5`, Queued in GitHub Issues `#4` - `#17`):**
+  * `MRD-A01` - `MRD-A14`: `docker-compose.yml`, `apps/api/`, `apps/web/`, `marketing_page/`, `.github/actions/meridian-gate/`.
 
 ---
 
