@@ -11,17 +11,18 @@
 
 <p align="center">
   <a href="https://github.com/TheVicky1/Meridian/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/TheVicky1/Meridian/ci.yml?style=for-the-badge&logo=githubactions&logoColor=white&label=CI" alt="CI" /></a>
-  <a href="https://github.com/TheVicky1/Meridian/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-All_Rights_Reserved-050505.svg?style=for-the-badge" alt="License" /></a>
-  <a href="https://github.com/TheVicky1/Meridian"><img src="https://img.shields.io/badge/Goa_Buildathon_2027-Open_Innovation-F5E614.svg?style=for-the-badge" alt="Goa Buildathon 2027" /></a>
   <a href="11-Contributing-and-Engineering-Guide"><img src="https://img.shields.io/badge/Tests-37%2F37_Passing-0e8a16.svg?style=for-the-badge" alt="37/37 Passing" /></a>
+  <a href="https://github.com/TheVicky1/Meridian/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-Proprietary-050505.svg?style=for-the-badge" alt="License" /></a>
+  <a href="https://github.com/TheVicky1/Meridian"><img src="https://img.shields.io/badge/Goa_Buildathon-2027-F5E614.svg?style=for-the-badge" alt="Goa Buildathon 2027" /></a>
   <br />
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.12-050505.svg?style=for-the-badge&logo=python&logoColor=3776AB" alt="Python 3.12" /></a>
   <a href="https://fastapi.tiangolo.com/"><img src="https://img.shields.io/badge/FastAPI-Proxy_%26_API-050505.svg?style=for-the-badge&logo=fastapi&logoColor=009688" alt="FastAPI" /></a>
   <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL-16-050505.svg?style=for-the-badge&logo=postgresql&logoColor=4169E1" alt="PostgreSQL 16" /></a>
-  <a href="https://scipy.org/"><img src="https://img.shields.io/badge/NumPy_%26_SciPy-Drift_Stats-050505.svg?style=for-the-badge&logo=scipy&logoColor=8CAAE6" alt="NumPy and SciPy" /></a>
+  <a href="https://scipy.org/"><img src="https://img.shields.io/badge/NumPy_%26_SciPy-Stats-050505.svg?style=for-the-badge&logo=scipy&logoColor=8CAAE6" alt="NumPy and SciPy" /></a>
+  <br />
   <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-Dashboard-050505.svg?style=for-the-badge&logo=next.js&logoColor=white" alt="Next.js" /></a>
-  <a href="https://opentelemetry.io/"><img src="https://img.shields.io/badge/OpenTelemetry-GenAI_Schema-050505.svg?style=for-the-badge&logo=opentelemetry&logoColor=F5A800" alt="OpenTelemetry" /></a>
-  <a href="https://www.docker.com/"><img src="https://img.shields.io/badge/Docker-Self--Host_%26_Cloud-050505.svg?style=for-the-badge&logo=docker&logoColor=2496ED" alt="Docker" /></a>
+  <a href="https://opentelemetry.io/"><img src="https://img.shields.io/badge/OpenTelemetry-OTLP-050505.svg?style=for-the-badge&logo=opentelemetry&logoColor=F5A800" alt="OpenTelemetry" /></a>
+  <a href="https://www.docker.com/"><img src="https://img.shields.io/badge/Docker-Self--Host-050505.svg?style=for-the-badge&logo=docker&logoColor=2496ED" alt="Docker" /></a>
 </p>
 
 <p align="center">
