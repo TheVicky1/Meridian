@@ -60,7 +60,7 @@ Respect directory boundaries at all times:
 
 ## 4. Current Implementation State (Grounded Truth)
 
-### Already Built & Verified (`29/29` pytest passing)
+### Already Built & Verified (`35/35` pytest passing)
 * **Phase 0 (`MRD-V01`, `MRD-V02`) - Done & Live-Verified on Postgres 16:**
   * `packages/cassette_schema/`: `OpenCassetteV1`, `StackSnapshot`, `Step`, `ToolCall`, `Radar8Axis`, `ActionFingerprintVector`, OTel GenAI mappers, 5-model JSON Schema exporter.
   * `infra/db/`: Alembic migrations for all 10 Postgres 16 tables + idempotent `seed.py` (`Meridian Dev Org`, `code-fixer-v2`, 10 cassettes & fingerprints).
@@ -73,10 +73,14 @@ Respect directory boundaries at all times:
 * **Phase 3 (`MRD-V10` - `MRD-V12`) - Done & Verified:**
   * `apps/worker/replay/`: `MockLadder` (5 rungs + `StatefulMockOverlay` + `LiveWriteBlockedError` Write-Safety Guard), `run_step_locked_replay`, `run_free_run_replay`, `run_repeat_pass_k`, `run_what_if_grid`, `run_injection_splice` (Attack Lab + MCP poisoning + Refusal Balance), `compute_security_drift`.
   * `apps/worker/root_cause/`: `find_first_bad_date`, `run_stack_bisect`, `compute_counterfactual_blame`, `generate_evidence_pack` (HMAC-SHA256 signed).
+* **Phase 4 & 5 (`MRD-V13` - `MRD-V15`) - Done & Verified:**
+  * `apps/proxy/db_policy.py`: `SqlAlchemyPolicyLookup` with TTL cache + fail-open routing.
+  * `apps/worker/ingestion/`: `purge_expired_sessions` (TTL Reaper), `export_cassette_as_otel_spans` (OTLP exporter).
+  * `apps/worker/root_cause/migration.py`: `evaluate_migration_certificate` (`GO | NO-GO`).
+  * `apps/worker/demo_march_2026.py` & `apps/proxy/tests/test_performance.py`: Reproducible March 2026 incident demo + `<5ms` proxy overhead benchmark.
 
 ### Remaining Roadmap
-* **Vicky (`Phase 4-5`):**
-  * `MRD-V13` - `MRD-V15`: Proxy Circuit Breaker DB wiring + Shadow/Canary DB wiring, Storage TTL Reaper, Migration Certificate scorer, OTel exporter, `<5ms` p99 proxy load test & reproducible March 2026 demo script.
+* **Vicky:** All core roadmap tasks (`MRD-V01` - `MRD-V15`) are implemented and tested (`35/35` passing). Ready to support Abhinav's integration & E2E testing.
 * **Abhinav (`Phase 0-5`, Queued in GitHub Issues `#4` - `#17`):**
   * `MRD-A01` - `MRD-A14`: `docker-compose.yml`, `apps/api/`, `apps/web/`, `marketing_page/`, `.github/actions/meridian-gate/`.
 

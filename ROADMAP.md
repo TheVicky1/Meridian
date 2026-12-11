@@ -199,7 +199,7 @@ Use this exact convention when creating GitHub Issues and linking them back into
 | `MRD-A06` – `MRD-A07` | Abhinav | `#9`, `#10` | `Open (Queued)` | Phase 2: Alerting & Public Weather Report |
 | `MRD-V10` – `MRD-V12` | Vicky | *TBD* | `Done` | Phase 3: 5-Rung Mock Ladder, Write Guard, Replay Lab, Attack Lab, Stack Bisect & Evidence Pack |
 | `MRD-A08` – `MRD-A09` | Abhinav | `#11`, `#12` | `Open (Queued)` | Phase 3: Replay API, Trajectory Diff & Evidence UI |
-| `MRD-V13` – `MRD-V14` | Vicky | *TBD* | `Planned` | Phase 4: Circuit Breaker, TTL Reaper & Migration Cert |
+| `MRD-V13` – `MRD-V14` | Vicky | *TBD* | `Done` | Phase 4: DB Policy Lookup, TTL Reaper, Migration Cert Scorer & OTel Exporter |
 | `MRD-A10` – `MRD-A12` | Abhinav | `#13`, `#14`, `#15` | `Open (Queued)` | Phase 4: Stripe `$0/$99/Custom`, CI Gate & Compliance UI |
 | `MRD-A14` | Abhinav | `#16` | `Open (Queued)` | Phase 5: Public Marketing Landing Page (`marketing_page/`) & `Enter the Explorer` |
-| `MRD-V15` / `MRD-A13` | Both | `#17` (Abhinav) | `Open (Queued)` | Phase 5: Load testing, E2E & Design Partner Launch |
+| `MRD-V15` / `MRD-A13` | Both | `#17` (Abhinav) | `In Progress` (`V15 Done`, `A13 Open`) | Phase 5: Vicky proxy perf & March 2026 demo Done; Abhinav E2E & launch Open |
