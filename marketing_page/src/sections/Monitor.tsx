@@ -21,7 +21,7 @@ export default function Monitor() {
   return (
     <Section id="monitor" className="overflow-clip py-24 md:py-40">
       <Container>
-        <div className="col-span-12 md:col-span-8">
+        <div className="col-span-12 text-center">
           <RevealHeading className="text-paper">Caught in the hour, not after 6,852 sessions.</RevealHeading>
         </div>
 

@@ -65,7 +65,7 @@ export default function SaidPanel({ running }: { running: boolean }) {
             ref={(el) => {
               rowRefs.current[i] = el;
             }}
-            className="block text-[15px] leading-[1.4] md:truncate"
+            className="block text-[15.5px] leading-[1.45] text-paper/95 md:truncate"
           >
             {REPLIES[i]}
           </span>

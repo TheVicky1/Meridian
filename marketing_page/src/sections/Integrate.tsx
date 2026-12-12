@@ -9,7 +9,7 @@ export default function Integrate() {
   return (
     <Section id="integrate" className="py-24 md:py-40">
       <Container>
-        <div className="col-span-12 md:col-span-8">
+        <div className="col-span-12 text-center">
           <RevealHeading className="text-paper">One line. Any language.</RevealHeading>
         </div>
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AXES } from "./figureData";
+import { AXES, SHOWN_ROWS } from "./figureData";
 import {
   BASELINE_X,
   TAPE,
@@ -89,6 +89,20 @@ describe("dumbbell", () => {
       "Latency",
       "Refusal rate",
     ]);
+  });
+
+  it("keeps only the strongest changes when limited", () => {
+    const rows = dumbbellRows(AXES, SHOWN_ROWS);
+    expect(rows.map((r) => r.label)).toEqual([
+      "Thinking length",
+      "Files read per edit",
+      "Tests run before done",
+      "Steps per task",
+    ]);
+    expect(rows.map((r) => r.deltaText)).toEqual(["−70%", "−70%", "−60%", "−57%"]);
+    expect(rows.every((r) => r.flagged)).toBe(true);
+    expect(dumbbellRows(AXES, 0)).toEqual([]);
+    expect(dumbbellRows(AXES, 99)).toHaveLength(8);
   });
 
   it("carries positions, delta and text per row", () => {

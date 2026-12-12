@@ -49,11 +49,11 @@ const ROWS: FlowRow[] = [
 ];
 
 const ROW_COUNT = ROWS.length;
-const ROW_DUR = 3.1; // seconds per row: type (1.2s) -> strike + burst (0.7s) -> settle (1.2s)
-const HOLD_DUR = 2.0; // pause with all 3 cracked & revealed before looping
+const ROW_DUR = 1.75; // snappy row-by-row cadence
+const HOLD_DUR = 1.4; // brief hold before looping
 const TOTAL_CYCLE = ROW_COUNT * ROW_DUR + HOLD_DUR;
-const TYPE_DUR = 1.15;
-const BEAM_DUR = 0.28;
+const TYPE_DUR = 0.65;
+const BEAM_DUR = 0.2;
 const HIT_AT = TYPE_DUR + BEAM_DUR;
 const GLASS_W = 30;
 

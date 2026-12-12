@@ -35,8 +35,7 @@ export default function RevealHeading({
   return (
     <Tag
       ref={ref}
-      className={`reveal-heading ${shown ? "is-revealed" : ""} text-balance font-medium tracking-[-0.035em] leading-[0.98] ${sizing} ${className}`}
-      style={{ fontStretch: "88%" }}
+      className={`reveal-heading ${shown ? "is-revealed" : ""} font-display mx-auto max-w-[24ch] text-center text-balance font-medium tracking-[-0.03em] leading-[1.02] ${sizing} ${className}`}
     >
       {children}
     </Tag>

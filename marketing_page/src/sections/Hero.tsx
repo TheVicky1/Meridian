@@ -29,7 +29,7 @@ export default function Hero() {
 
         <Container className="relative z-10">
           <div className="col-span-12 flex flex-col items-center text-center">
-            <h1 className="hero-coalesce max-w-[18ch] text-[48px] leading-[1.02] font-medium tracking-[-0.035em] text-paper drop-shadow-[0_4px_28px_rgba(0,0,0,0.9)] md:text-[72px]">
+            <h1 className="hero-coalesce font-display max-w-[18ch] text-[48px] leading-[1.02] font-medium tracking-[-0.03em] text-paper drop-shadow-[0_4px_28px_rgba(0,0,0,0.9)] md:text-[76px]">
               The black box recorder for AI agents.
             </h1>
             <div className="hero-cta-coalesce mt-8">

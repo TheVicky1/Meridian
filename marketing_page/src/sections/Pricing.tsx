@@ -60,7 +60,7 @@ export default function Pricing() {
   return (
     <Section id="pricing" className="py-24 md:py-40">
       <Container>
-        <div className="col-span-12 md:col-span-8">
+        <div className="col-span-12 text-center">
           <RevealHeading>Priced per agent. You bring the keys.</RevealHeading>
         </div>
 
