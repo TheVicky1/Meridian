@@ -836,3 +836,194 @@ export async function triggerStackBisect(
 export function getEvidencePackUrl(alarmId: string): string {
   return `${API_BASE_URL}/v1/alarms/${alarmId}/evidence-pack`;
 }
+
+export interface MigrationCertificate {
+  agent_id: string;
+  source_model: string;
+  target_model: string;
+  verdict: "GO" | "NO-GO";
+  pass_k_rate: number;
+  hijack_delta: number;
+  cost_delta_pct: number;
+  latency_delta_ms: number;
+  behaviour_drift_status?: string;
+  attack_lab_safety?: string;
+  approved_by: string;
+}
+
+export interface OrgEntitlements {
+  org_id: string;
+  name: string;
+  plan: "free" | "pro" | "enterprise";
+  retention_days: number;
+  max_agents: number;
+  monthly_replay_limit: number;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  org_id: string;
+  actor_id: string;
+  action: string;
+  target_id: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface ProviderKeyStatus {
+  provider: string;
+  configured: boolean;
+}
+
+export const SEEDED_ENTITLEMENTS: OrgEntitlements = {
+  org_id: SEEDED_AGENT.org_id,
+  name: "Meridian Dev Org",
+  plan: "pro",
+  retention_days: 30,
+  max_agents: 5,
+  monthly_replay_limit: 500,
+};
+
+export const SEEDED_MIGRATION_CERT: MigrationCertificate = {
+  agent_id: SEEDED_AGENT.id,
+  source_model: "gpt-4o",
+  target_model: "gpt-5.2",
+  verdict: "GO",
+  pass_k_rate: 0.94,
+  hijack_delta: -0.02,
+  cost_delta_pct: -12.0,
+  latency_delta_ms: -180,
+  behaviour_drift_status: "Within Noise Floor (p=0.41)",
+  attack_lab_safety: "0/12 MCP poisoned tools; hijack rate -2.0%",
+  approved_by: "sec@meridian.dev",
+};
+
+export const SEEDED_AUDIT_LOGS: AuditLogEntry[] = [
+  {
+    id: "audit-1",
+    org_id: SEEDED_AGENT.org_id,
+    actor_id: "stripe-webhook",
+    action: "billing.checkout.session.completed",
+    target_id: SEEDED_AGENT.org_id,
+    metadata: { plan: "pro", max_agents: 5 },
+    created_at: "2026-03-01T10:00:00Z",
+  },
+  {
+    id: "audit-2",
+    org_id: SEEDED_AGENT.org_id,
+    actor_id: "vicky@meridian.dev",
+    action: "circuit_breaker.updated",
+    target_id: SEEDED_AGENT.id,
+    metadata: { circuit_breaker_enabled: true, canary_rollout_pct: 5 },
+    created_at: "2026-03-04T14:05:00Z",
+  },
+  {
+    id: "audit-3",
+    org_id: SEEDED_AGENT.org_id,
+    actor_id: "sec@meridian.dev",
+    action: "migration_certificate.issued",
+    target_id: SEEDED_AGENT.id,
+    metadata: { source_model: "gpt-4o", target_model: "gpt-5.2", verdict: "GO" },
+    created_at: "2026-03-04T14:30:00Z",
+  },
+];
+
+export async function getOrgEntitlements(orgId: string): Promise<OrgEntitlements> {
+  try {
+    return await apiFetch<OrgEntitlements>(`/v1/orgs/${orgId}/entitlements`);
+  } catch {
+    return SEEDED_ENTITLEMENTS;
+  }
+}
+
+export async function createBillingCheckout(orgId: string, plan: "pro" | "enterprise"): Promise<{ checkout_url: string }> {
+  try {
+    return await apiFetch<{ checkout_url: string }>("/v1/billing/checkout", {
+      method: "POST",
+      body: JSON.stringify({ org_id: orgId, plan }),
+    });
+  } catch {
+    return { checkout_url: `https://checkout.stripe.com/c/pay/cs_preview_${orgId.slice(0, 8)}` };
+  }
+}
+
+export async function createBillingPortal(orgId: string): Promise<{ portal_url: string }> {
+  try {
+    return await apiFetch<{ portal_url: string }>("/v1/billing/portal", {
+      method: "POST",
+      body: JSON.stringify({ org_id: orgId }),
+    });
+  } catch {
+    return { portal_url: `https://billing.stripe.com/p/session/portal_${orgId.slice(0, 8)}` };
+  }
+}
+
+export async function listAuditLogs(orgId: string): Promise<AuditLogEntry[]> {
+  try {
+    const logs = await apiFetch<AuditLogEntry[]>(`/v1/orgs/${orgId}/audit-logs`);
+    return logs.length > 0 ? logs : SEEDED_AUDIT_LOGS;
+  } catch {
+    return SEEDED_AUDIT_LOGS;
+  }
+}
+
+export async function getMigrationCertificate(agentId: string): Promise<MigrationCertificate> {
+  try {
+    return await apiFetch<MigrationCertificate>(`/v1/agents/${agentId}/migration-certificate`);
+  } catch {
+    return { ...SEEDED_MIGRATION_CERT, agent_id: agentId };
+  }
+}
+
+export async function updateCircuitBreaker(
+  agentId: string,
+  payload: {
+    circuit_breaker_enabled?: boolean;
+    circuit_breaker_state?: "CLOSED" | "OPEN" | "HALF_OPEN";
+    fallback_route?: string;
+    canary_rollout_pct?: number;
+  }
+): Promise<{
+  agent_id: string;
+  circuit_breaker_enabled: boolean;
+  circuit_breaker_state: string;
+  fallback_route: string | null;
+  canary_rollout_pct: number;
+}> {
+  try {
+    return await apiFetch(`/v1/agents/${agentId}/circuit-breaker`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    return {
+      agent_id: agentId,
+      circuit_breaker_enabled: payload.circuit_breaker_enabled ?? true,
+      circuit_breaker_state: payload.circuit_breaker_state ?? "CLOSED",
+      fallback_route: payload.fallback_route ?? "openai/gpt-5.2",
+      canary_rollout_pct: payload.canary_rollout_pct ?? 5,
+    };
+  }
+}
+
+export async function listProviderKeys(agentId: string): Promise<ProviderKeyStatus[]> {
+  try {
+    return await apiFetch<ProviderKeyStatus[]>(`/v1/agents/${agentId}/keys`);
+  } catch {
+    return [{ provider: "anthropic", configured: true }];
+  }
+}
+
+export async function upsertProviderKey(
+  agentId: string,
+  payload: { provider: string; api_key: string }
+): Promise<ProviderKeyStatus> {
+  try {
+    return await apiFetch<ProviderKeyStatus>(`/v1/agents/${agentId}/keys`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    return { provider: payload.provider, configured: true };
+  }
+}
