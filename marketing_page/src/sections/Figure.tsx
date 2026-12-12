@@ -1,127 +1,164 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Container from "@/components/Container";
-import PillLink from "@/components/PillLink";
 import RevealHeading from "@/components/RevealHeading";
 import Section from "@/components/Section";
-import BisectBar from "@/components/figure/BisectBar";
-import EffortToggle from "@/components/figure/EffortToggle";
-import Radar from "@/components/figure/Radar";
+import ActionTapes from "@/components/figure/ActionTapes";
+import Dumbbell from "@/components/figure/Dumbbell";
+import EffortSwitch from "@/components/figure/EffortSwitch";
+import Verdict from "@/components/figure/Verdict";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
-import { APP_URL } from "@/lib/config";
-import { AXES, type Effort, METHOD_NOTE, VERDICT } from "@/lib/figureData";
-import { lerp, percentChange } from "@/lib/radar";
+import { lerp, tapeOf } from "@/lib/effortDrift";
+import { AXES, type Effort, METHOD_NOTE } from "@/lib/figureData";
 import { easeOut } from "@/lib/scroll";
 
-const COUNT_MS = 800;
+/** Autoplay: flip to medium this long after the story is ≥40% in view. */
+const AUTOPLAY_MS = 1200;
+const COUNT_MS = 900;
+const COUNT_DELAY_MS = 150;
 const FILES = AXES[0];
-const THINKING = AXES[1];
-const TARGETS: Record<Effort, { files: number; thinking: number }> = {
-  high: { files: FILES.high, thinking: 0 },
-  medium: { files: FILES.medium, thinking: percentChange(THINKING.high, THINKING.medium) },
+const TARGETS: Record<Effort, { files: number; calls: number }> = {
+  high: { files: FILES.high, calls: tapeOf("high").length },
+  medium: { files: FILES.medium, calls: tapeOf("medium").length },
 };
 
-const fmtFiles = (v: number) => v.toFixed(1);
-const fmtPct = (v: number) => {
-  const r = Math.round(v);
-  return r === 0 ? "0%" : `${r < 0 ? "−" : "+"}${Math.abs(r)}%`;
-};
-
-const BIG = "text-[34px] leading-[0.98] font-medium tracking-[-0.035em] tabular-nums sm:text-[44px] xl:text-[52px]";
-
-/** SPEC §3.7 — Figure 1: the March 2026 regression, recreated as an interactive radar. */
+/**
+ * Figure 1 — one config value flips and the agent does less work. The switch drives
+ * one orchestrated transition (CSS keyed off `data-effort`, counters via rAF);
+ * it autoplays once, and reduced motion lands on the medium end state.
+ */
 export default function Figure() {
-  const [effort, setEffort] = useState<Effort>("high");
-  const reduced = useReducedMotion();
-  const medium = effort === "medium";
+  const storyRef = useRef<HTMLDivElement>(null);
   const filesRef = useRef<HTMLSpanElement>(null);
-  const thinkRef = useRef<HTMLSpanElement>(null);
+  const callsRef = useRef<HTMLSpanElement>(null);
   const counted = useRef(TARGETS.high);
+  const interacted = useRef(false);
+  const reduced = useReducedMotion();
+  const [effort, setEffort] = useState<Effort>("high");
+  const [flips, setFlips] = useState(0);
 
+  // Reduced motion: the end state, no autoplay.
   useEffect(() => {
-    const apply = (v: { files: number; thinking: number }) => {
-      counted.current = v;
-      if (filesRef.current) filesRef.current.textContent = fmtFiles(v.files);
-      if (thinkRef.current) thinkRef.current.textContent = fmtPct(v.thinking);
+    if (reduced && !interacted.current) setEffort("medium");
+  }, [reduced]);
+
+  // Autoplay once when the story is ≥40% in view and the user has not interacted.
+  useEffect(() => {
+    if (reduced) return;
+    const el = storyRef.current;
+    if (!el) return;
+    let timer = 0;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          if (timer) return;
+          timer = window.setTimeout(() => {
+            io.disconnect();
+            if (!interacted.current) {
+              setEffort("medium");
+              setFlips((n) => n + 1);
+            }
+          }, AUTOPLAY_MS);
+        } else if (timer) {
+          window.clearTimeout(timer);
+          timer = 0;
+        }
+      },
+      { threshold: 0.4 },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      if (timer) window.clearTimeout(timer);
     };
-    const from = counted.current;
+  }, [reduced]);
+
+  // Counters: written straight to the DOM each frame.
+  useEffect(() => {
+    const apply = (v: { files: number; calls: number }) => {
+      counted.current = v;
+      if (filesRef.current) filesRef.current.textContent = v.files.toFixed(1);
+      if (callsRef.current) callsRef.current.textContent = String(Math.round(v.calls));
+    };
+    const from = { ...counted.current };
     const to = TARGETS[effort];
     if (reduced) {
       apply(to);
       return;
     }
     let raf = 0;
-    const t0 = performance.now();
+    const t0 = performance.now() + COUNT_DELAY_MS;
     const step = (now: number) => {
-      const t = Math.min(1, (now - t0) / COUNT_MS);
+      const t = Math.min(1, Math.max(0, (now - t0) / COUNT_MS));
       const k = easeOut(t);
-      apply({ files: lerp(from.files, to.files, k), thinking: lerp(from.thinking, to.thinking, k) });
+      apply({ files: lerp(from.files, to.files, k), calls: lerp(from.calls, to.calls, k) });
       if (t < 1) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
   }, [effort, reduced]);
 
-  const verdict = VERDICT[effort];
+  const onSwitch = (next: Effort) => {
+    interacted.current = true;
+    if (next === effort) return;
+    setEffort(next);
+    setFlips((n) => n + 1);
+  };
 
   return (
     <Section id="figure" className="py-24 md:py-40">
       <Container>
-        <div className="col-span-12 lg:col-span-8">
-          <p className="text-[13.5px] text-fog">Figure 1</p>
-          <RevealHeading className="mt-4">March 2026, recreated.</RevealHeading>
+        <div className="col-span-12 lg:col-span-9">
+          <RevealHeading>Same model. Silent effort drop.</RevealHeading>
         </div>
 
-        <figure className="col-span-12 mt-14 grid grid-cols-12 gap-x-6 md:mt-20">
-          <div className="col-span-12 lg:col-span-5 lg:col-start-8 lg:row-start-1">
-            <EffortToggle value={effort} onChange={setEffort} />
-          </div>
-
-          <div className="col-span-12 mt-10 lg:col-span-7 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:pr-6">
-            <Radar effort={effort} reduced={reduced} />
-          </div>
-
-          <div className="col-span-12 mt-12 lg:col-span-5 lg:col-start-8 lg:row-start-2 lg:mt-10">
-            <p className="figure-verdict" data-effort={effort} aria-live="polite">
-              <span className="figure-verdict-mark" aria-hidden />
-              <span className="figure-verdict-text">{verdict.text}</span>
-              <span className="font-mono text-[13px] text-fog">{verdict.stats}</span>
-            </p>
-
-            <dl className="mt-8 grid grid-cols-2 border-t border-rule-night">
-              <div className="flex flex-col-reverse justify-end pt-6 pr-4">
-                <dt className="mt-3 text-[15px] text-fog">files read / edit</dt>
-                <dd className={BIG} style={{ fontStretch: "88%" }}>
-                  {fmtFiles(FILES.high)} →{" "}
-                  <span ref={filesRef} className={`inline-block min-w-[2.6ch] ${medium ? "text-drift" : ""}`}>
-                    {fmtFiles(FILES.high)}
-                  </span>
-                </dd>
-              </div>
-              <div className="flex flex-col-reverse justify-end border-l border-rule-night pt-6 pl-6">
-                <dt className="mt-3 text-[15px] text-fog">thinking length</dt>
-                <dd className={BIG} style={{ fontStretch: "88%" }}>
-                  <span ref={thinkRef} className={`inline-block min-w-[3.8ch] ${medium ? "text-drift" : ""}`}>
-                    {fmtPct(0)}
-                  </span>
-                </dd>
-              </div>
-            </dl>
-
-            <div className="mt-8 border-t border-rule-night pt-6">
-              <BisectBar shown={medium} />
+        <figure
+          className="figure-root col-span-12 mt-12 md:mt-16"
+          data-effort={effort}
+          data-flip={flips === 0 ? undefined : flips % 2 ? "a" : "b"}
+        >
+          <div ref={storyRef}>
+            {/* The switch */}
+            <div className="flex flex-col gap-3 border-y border-rule-night py-6 md:flex-row md:items-center md:justify-between md:py-8">
+              <EffortSwitch value={effort} onChange={onSwitch} />
+              <p className="text-[13.5px] text-fog">Same model, same prompt, same tools.</p>
             </div>
 
-            <div className="mt-10">
-              <PillLink href={APP_URL} variant="signal">
-                Enter the Explorer
-              </PillLink>
-              <p className="mt-3 text-[13.5px] text-fog">Open the full evidence pack.</p>
+            {/* Same task, two runs */}
+            <div className="grid grid-cols-1 gap-y-10 py-10 md:py-14 lg:grid-cols-12 lg:gap-x-6">
+              <div className="min-w-0 lg:col-span-8">
+                <ActionTapes callsRef={callsRef} />
+              </div>
+              <div className="lg:col-span-4 lg:flex lg:flex-col lg:justify-center lg:border-l lg:border-rule-night lg:pl-10">
+                <p className="big-figure" style={{ fontStretch: "88%" }} aria-hidden>
+                  <span className="text-signal">{FILES.highText}</span>
+                  <span className="big-arrow">→</span>
+                  <span ref={filesRef} className="big-now">
+                    {FILES.highText}
+                  </span>
+                </p>
+                <p className="mt-3 text-[14px] text-fog">files read before each edit</p>
+                <p className="sr-only" aria-live="polite">
+                  {effort === "medium"
+                    ? `Files read per edit fell from ${FILES.highText} to ${FILES.mediumText}.`
+                    : `Files read per edit: ${FILES.highText}.`}
+                </p>
+              </div>
             </div>
           </div>
 
-          <figcaption className="col-span-12 mt-16 border-t border-rule-night pt-6 text-[13.5px] leading-[1.55] text-fog md:mt-20">
-            <p className="max-w-[110ch]">{METHOD_NOTE}</p>
+          {/* What changed · verdict */}
+          <div className="grid grid-cols-1 border-t border-rule-night lg:grid-cols-12 lg:gap-x-6">
+            <div className="min-w-0 pt-10 lg:col-span-7 lg:pt-12 lg:pr-4">
+              <Dumbbell effort={effort} />
+            </div>
+            <div className="mt-12 border-t border-rule-night pt-10 lg:col-span-5 lg:mt-0 lg:border-t-0 lg:border-l lg:pt-12 lg:pl-10">
+              <Verdict effort={effort} />
+            </div>
+          </div>
+
+          <figcaption className="mt-12 max-w-[80ch] border-t border-rule-night pt-6 text-[12.5px] leading-relaxed text-fog md:mt-16">
+            {METHOD_NOTE}
           </figcaption>
         </figure>
       </Container>
