@@ -15,7 +15,13 @@ from sqlalchemy.engine import Engine
 from meridian_api.config import ApiConfig
 from meridian_api.db import check_db_health, create_db_engine
 from meridian_api.logging_setup import configure_logging
-from meridian_api.routes import agents_router, fingerprints_router, imports_router, sessions_router
+from meridian_api.routes import (
+    agents_router,
+    alerts_router,
+    fingerprints_router,
+    imports_router,
+    sessions_router,
+)
 
 logger = logging.getLogger("meridian.api")
 
@@ -79,6 +85,7 @@ def create_app(
         )
 
     app.include_router(agents_router)
+    app.include_router(alerts_router)
     app.include_router(imports_router)
     app.include_router(sessions_router)
     app.include_router(fingerprints_router)
