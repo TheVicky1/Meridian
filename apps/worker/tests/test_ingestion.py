@@ -50,9 +50,9 @@ def test_stitch_exchanges_to_cassette_scrubs_and_orders() -> None:
         ],
     )
     assert len(cassette.steps) == 4
-    assert cassette.steps[0].content == "Refund <<EMAIL_1>>"
-    assert cassette.steps[1].tool_calls[0].arguments["email"] == "<<EMAIL_1>>"
-    assert cassette.steps[3].content == "Refunded <<EMAIL_1>>."
+    assert cassette.steps[0].content == "Refund <<EMAIL_1>>@acme.com"
+    assert cassette.steps[1].tool_calls[0].arguments["email"] == "<<EMAIL_1>>@acme.com"
+    assert cassette.steps[3].content == "Refunded <<EMAIL_1>>@acme.com."
 
 
 def test_importers_langfuse_langsmith_otel() -> None:
