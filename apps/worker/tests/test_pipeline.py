@@ -123,6 +123,14 @@ def test_drift_alarm_raised_once_for_a_real_behaviour_change(engine) -> None:
 
     # Cooldown: the next scheduled run does not duplicate the open alarm.
     assert detect_drift_for_agents(engine, now=NOW + timedelta(minutes=15), n_permutations=200) == 0
+    # Acknowledging an ongoing drift does not re-page on the next run either.
+    with engine.begin() as conn:
+        conn.execute(text("UPDATE drift_alarms SET status = 'acknowledged'"))
+    assert detect_drift_for_agents(engine, now=NOW + timedelta(minutes=30), n_permutations=200) == 0
+    # Once resolved, a drift that is still present raises a new alarm.
+    with engine.begin() as conn:
+        conn.execute(text("UPDATE drift_alarms SET status = 'resolved'"))
+    assert detect_drift_for_agents(engine, now=NOW + timedelta(minutes=45), n_permutations=200) == 1
 
 
 def test_no_alarm_without_change_or_enough_data(engine) -> None:

@@ -46,7 +46,8 @@ MIN_CURRENT = 5
 BASELINE_SIZE = 30
 CURRENT_SIZE = 30
 CURRENT_WINDOW = timedelta(hours=24)
-# Do not raise a second open alarm for the same agent within this period.
+# An unresolved (open or acknowledged) alarm suppresses new alarms for the same agent
+# for this long, so acknowledging an ongoing drift does not immediately re-page.
 ALARM_COOLDOWN = timedelta(hours=6)
 
 
@@ -258,7 +259,8 @@ def _detect_for_agent(
     with engine.connect() as conn:
         recent_alarm = conn.execute(
             text(
-                f"SELECT max(started_at) FROM drift_alarms WHERE agent_id = {ag_expr} AND status = 'open'"
+                f"SELECT max(started_at) FROM drift_alarms WHERE agent_id = {ag_expr} "
+                "AND status IN ('open', 'acknowledged')"
             ),
             {"agent_id": agent_id},
         ).scalar()
