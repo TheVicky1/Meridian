@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+import json
+
 from datetime import datetime, timedelta, timezone
 from typing import Any, Literal
 from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, Request, status
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
+from cassette_schema.pii import SessionPiiScrubber
 from meridian_api.auth import require_roles
 
 from cassette_schema import (
@@ -42,6 +45,34 @@ class ImportTraceResponse(BaseModel):
     step_count: int
 
 
+def _content_text(content: Any) -> str | None:
+    """Flatten multimodal content arrays ([{type: text, text: ...}, ...]) to text."""
+    if content is None or isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts = [
+            str(part.get("text", "")) if isinstance(part, dict) else str(part)
+            for part in content
+        ]
+        return "\n".join(p for p in parts if p)
+    return str(content)
+
+
+def _tool_call(tc: dict[str, Any], fallback_id: str) -> ToolCall:
+    """Accept both {name, arguments} and OpenAI's {type: function, function: {...}} shape."""
+    fn = tc.get("function") if isinstance(tc.get("function"), dict) else {}
+    name = tc.get("name") or fn.get("name") or "unknown"
+    args: Any = tc.get("arguments", fn.get("arguments")) or {}
+    if isinstance(args, str):
+        try:
+            args = json.loads(args)
+        except ValueError:
+            args = {"_raw": args}
+    if not isinstance(args, dict):
+        args = {"_value": args}
+    return ToolCall(id=str(tc.get("id") or fallback_id), name=str(name), arguments=args)
+
+
 def _convert_trace_to_cassette(
     *, source: ImportSource, agent_id: str, payload: dict[str, Any]
 ) -> OpenCassetteV1:
@@ -52,6 +83,10 @@ def _convert_trace_to_cassette(
         return import_trace(source=source, agent_id=agent_id, payload=payload)
     except ImportError:
         pass
+
+    # Fallback parser (worker package not installed): scrub PII/secrets the same way
+    # the worker importer does before anything is converted and stored.
+    payload = SessionPiiScrubber().scrub_value(payload)
 
     if source == "otel":
         return otel_span_to_cassette(
@@ -77,17 +112,14 @@ def _convert_trace_to_cassette(
             role=StepRole(str(m.get("role", "user")).lower())
             if str(m.get("role", "user")).lower() in StepRole._value2member_map_
             else StepRole.USER,
-            content=m.get("content"),
+            content=_content_text(m.get("content")),
             tool_calls=[
-                ToolCall(
-                    id=str(tc.get("id", f"tc_{i}_{j}")),
-                    name=str(tc["name"]),
-                    arguments=tc.get("arguments") or {},
-                )
+                _tool_call(tc, f"tc_{i}_{j}")
                 for j, tc in enumerate(m.get("tool_calls") or [])
+                if isinstance(tc, dict)
             ],
         )
-        for i, m in enumerate(raw_msgs)
+        for i, m in enumerate(m for m in raw_msgs if isinstance(m, dict))
     ]
     return OpenCassetteV1(
         session_id=session_id,
@@ -127,9 +159,18 @@ def import_external_trace(
         if not row:
             raise HTTPException(status_code=404, detail="Agent not found.")
 
-        cassette = _convert_trace_to_cassette(
-            source=source, agent_id=body.agent_id, payload=body.payload
-        )
+        try:
+            cassette = _convert_trace_to_cassette(
+                source=source, agent_id=body.agent_id, payload=body.payload
+            )
+        except (KeyError, TypeError, AttributeError, ValueError, ValidationError) as exc:
+            # pydantic.ValidationError is a ValueError subclass; listed for clarity.
+            raise HTTPException(
+                status_code=422,
+                detail=f"Trace payload could not be converted ({type(exc).__name__}).",
+            ) from exc
+        if not cassette.steps:
+            raise HTTPException(status_code=422, detail="Trace payload contains no messages.")
         session_uuid = str(uuid4())
         expires_dt = datetime.now(timezone.utc) + timedelta(days=int(row["retention_days"]))
         expires_val: datetime | str = expires_dt if is_pg else expires_dt.isoformat()

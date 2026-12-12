@@ -32,7 +32,10 @@ def _setup_billing_db(tmp_path) -> tuple[Engine, str]:
                     plan TEXT NOT NULL DEFAULT 'free',
                     retention_days INT NOT NULL DEFAULT 7,
                     max_agents INT NOT NULL DEFAULT 1,
-                    monthly_replay_limit INT NOT NULL DEFAULT 0
+                    monthly_replay_limit INT NOT NULL DEFAULT 0,
+                    stripe_customer_id TEXT UNIQUE,
+                    stripe_subscription_id TEXT,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                 )
                 """
             )
@@ -86,7 +89,13 @@ async def test_signed_stripe_webhook_updates_org_limits_and_writes_audit_log(tmp
         # 2. Signed checkout.session.completed upgrades Free -> Pro ($99/mo)
         pro_event = {
             "type": "checkout.session.completed",
-            "data": {"object": {"metadata": {"org_id": org_id, "plan": "pro"}}},
+            "data": {
+                "object": {
+                    "metadata": {"org_id": org_id, "plan": "pro"},
+                    "customer": "cus_123",
+                    "subscription": "sub_123",
+                }
+            },
         }
         pro_bytes = json.dumps(pro_event).encode("utf-8")
         ok_res = await client.post(
@@ -103,10 +112,11 @@ async def test_signed_stripe_webhook_updates_org_limits_and_writes_audit_log(tmp
         assert ent.json()["retention_days"] == 30
         assert ent.json()["monthly_replay_limit"] == 500
 
-        # 3. invoice.payment_failed downgrades back to Free
+        # 3. invoice.payment_failed downgrades back to Free. Invoice objects carry no
+        # checkout metadata; the org is found through the saved Stripe customer id.
         fail_event = {
             "type": "invoice.payment_failed",
-            "data": {"object": {"metadata": {"org_id": org_id}}},
+            "data": {"object": {"customer": "cus_123"}},
         }
         fail_bytes = json.dumps(fail_event).encode("utf-8")
         fail_res = await client.post(
@@ -172,24 +182,39 @@ async def test_rbac_blocks_viewer_and_sso_metadata_works(tmp_path) -> None:
 @pytest.mark.asyncio
 async def test_production_mode_refuses_dev_fallback_secrets(tmp_path, monkeypatch) -> None:
     engine, _ = _setup_billing_db(tmp_path)
-    prod_app = create_app(
+
+    # Production refuses to start with missing or publicly known secrets.
+    for bad in (
+        {"vault_master_key": None, "evidence_signing_key": None},
+        {
+            "vault_master_key": "dev-only-32-byte-base64-key-change-me",
+            "evidence_signing_key": "dev-evidence-signing-key-change-me",
+        },
+    ):
+        with pytest.raises(RuntimeError, match="MERIDIAN_VAULT_MASTER_KEY"):
+            create_app(config=ApiConfig(environment="production", **bad), engine=engine)
+
+    create_app(
         config=ApiConfig(
             environment="production",
-            stripe_webhook_secret=None,
-            vault_master_key=None,
-            evidence_signing_key=None,
+            vault_master_key="x" * 44,
+            evidence_signing_key="real-evidence-signing-key",
         ),
         engine=engine,
     )
+
+    # Without a webhook secret, webhooks are refused in every environment (a signature
+    # made with a public default proves nothing).
+    dev_app = create_app(config=ApiConfig(stripe_webhook_secret=None), engine=engine)
     async with httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=prod_app), base_url="http://api.local"
+        transport=httpx.ASGITransport(app=dev_app), base_url="http://api.local"
     ) as client:
         res = await client.post(
             "/v1/billing/webhook",
             content=b'{"type":"checkout.session.completed"}',
             headers={"Stripe-Signature": "t=123,v1=abc"},
         )
-        assert res.status_code == 500
+        assert res.status_code == 503
 
     monkeypatch.setenv("MERIDIAN_ENV", "production")
     monkeypatch.delenv("MERIDIAN_VAULT_MASTER_KEY", raising=False)

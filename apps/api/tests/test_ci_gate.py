@@ -132,12 +132,21 @@ async def test_ci_gate_pass_vs_regression_422_and_free_402(tmp_path) -> None:
             headers={"X-Meridian-Role": "Engineer"},
         )
         assert r_cb_eng.status_code == 200
-        assert r_cb_eng.json()["circuit_breaker_state"] == "OPEN"
+        # The database and proxy only know CLOSED/TRIPPED; "OPEN" is stored as TRIPPED.
+        assert r_cb_eng.json()["circuit_breaker_state"] == "TRIPPED"
+        assert r_cb_eng.json()["fallback_route"] == "openai/gpt-5.2"
+        # Agent is on anthropic: the proxy will not apply an openai fallback, and says so.
+        assert "differs from the agent's provider" in r_cb_eng.json()["fallback_warning"]
 
-        # Migration Certificate GET + POST
+        bad_route = await client.post(
+            f"/v1/agents/{pro_agent}/circuit-breaker",
+            json={"fallback_route": "not-a-route"},
+        )
+        assert bad_route.status_code == 422
+
+        # Migration Certificate: nothing issued yet -> 404 (never a fabricated GO)
         cert_get = await client.get(f"/v1/agents/{pro_agent}/migration-certificate")
-        assert cert_get.status_code == 200
-        assert cert_get.json()["verdict"] == "GO"
+        assert cert_get.status_code == 404
 
         cert_post = await client.post(
             f"/v1/agents/{pro_agent}/migration-certificate",
