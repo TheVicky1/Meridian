@@ -2,17 +2,38 @@
 
 from __future__ import annotations
 
+import logging
 from collections import defaultdict
 from typing import Any
 
 from cassette_schema import OpenCassetteV1
+
+logger = logging.getLogger("meridian.worker.rules")
 
 
 def evaluate_rules(
     cassette: OpenCassetteV1,
     rules: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    """Evaluate active Behaviour Rules against a single OpenCassetteV1 session."""
+    """Evaluate active Behaviour Rules against a single OpenCassetteV1 session.
+
+    A malformed rule (e.g. a precedes rule without "first") is skipped and logged
+    instead of failing the whole session: rules are user-editable and run on live
+    traffic.
+    """
+    violations: list[dict[str, Any]] = []
+    for rule in rules:
+        try:
+            violations.extend(_evaluate_rules_unchecked(cassette, [rule]))
+        except (KeyError, TypeError, ValueError, AttributeError) as exc:
+            logger.warning("Skipping malformed behaviour rule %r: %s", rule.get("name"), type(exc).__name__)
+    return violations
+
+
+def _evaluate_rules_unchecked(
+    cassette: OpenCassetteV1,
+    rules: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
     violations: list[dict[str, Any]] = []
     tool_calls = [tc for step in cassette.steps for tc in step.tool_calls]
     tool_names = [tc.name for tc in tool_calls]

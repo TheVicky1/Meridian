@@ -10,10 +10,20 @@ from sqlalchemy import create_engine, text
 from cassette_schema import OpenCassetteV1, Provider, StackSnapshot, Step, StepRole, ToolCall
 
 from meridian_worker.drift.statistics import detect_drift, vectors_to_matrix
+from meridian_worker import pipeline
 from meridian_worker.pipeline import detect_drift_for_agents, fingerprint_pending_sessions
 
 AGENT = "6b160a8d-da36-4aaa-bc65-3d32b9d75b12"
 NOW = datetime(2026, 12, 12, 12, 0, tzinfo=timezone.utc)
+
+
+@pytest.fixture(autouse=True)
+def _reset_worker_state():
+    pipeline._SENTINELS.clear()
+    pipeline._FAILED_GROUPS.clear()
+    yield
+    pipeline._SENTINELS.clear()
+    pipeline._FAILED_GROUPS.clear()
 
 
 @pytest.fixture
@@ -152,3 +162,57 @@ def test_detect_drift_handles_empty_and_tiny_samples() -> None:
     assert vectors_to_matrix([]).shape == (0, 8)
     verdict = detect_drift(baseline=[], current=[])
     assert verdict.drifted is False and verdict.severity == "none"
+
+
+def test_bad_session_is_backed_off_and_does_not_stall_others(engine) -> None:
+    with engine.begin() as conn:
+        conn.execute(
+            text("INSERT INTO sessions (id, agent_id, external_session_id, cassette, is_golden, created_at)"
+                 " VALUES ('bad', :a, 'broken', '{not json', 0, :t)"),
+            {"a": AGENT, "t": (NOW - timedelta(minutes=30)).isoformat()},
+        )
+    _insert(engine, "good", _cassette("good", ["read_file", "edit_file"]), NOW - timedelta(minutes=10))
+
+    assert fingerprint_pending_sessions(engine, idle_seconds=60, now=NOW, batch_size=1) == 0
+    # The broken session is parked, so the next run (same batch size) reaches the good one.
+    assert fingerprint_pending_sessions(engine, idle_seconds=60, now=NOW, batch_size=1) == 1
+    assert (AGENT, "broken") in pipeline._FAILED_GROUPS
+    # Retried only after the back-off window.
+    fingerprint_pending_sessions(engine, idle_seconds=60, now=NOW + timedelta(hours=2))
+    assert pipeline._FAILED_GROUPS[(AGENT, "broken")] == NOW + timedelta(hours=2)
+
+
+def test_malformed_rule_is_skipped_not_fatal(engine) -> None:
+    with engine.begin() as conn:
+        conn.execute(
+            text("INSERT INTO behaviour_rules VALUES ('r2', :a, 'broken rule', :spec, 'active')"),
+            {"a": AGENT, "spec": json.dumps({"type": "precedes"})},
+        )
+    _insert(engine, "s", _cassette("s", ["edit_file"]), NOW - timedelta(minutes=10))
+    assert fingerprint_pending_sessions(engine, idle_seconds=60, now=NOW) == 1
+    with engine.connect() as conn:
+        violations = json.loads(conn.execute(text("SELECT rule_violations FROM fingerprints")).scalar())
+    assert [v["rule"] for v in violations] == ["Read before edit"]
+
+
+def test_reused_session_id_gets_a_new_segment(engine) -> None:
+    _insert(engine, "conv-1", _cassette("conv-1", ["read_file", "edit_file"]), NOW - timedelta(hours=3))
+    assert fingerprint_pending_sessions(engine, idle_seconds=60, now=NOW - timedelta(hours=2)) == 1
+    # Same conversation id continues later: only the new calls form the next fingerprint.
+    _insert(engine, "conv-1", _cassette("conv-1", ["edit_file"]), NOW - timedelta(minutes=30))
+    _insert(engine, "conv-1", _cassette("conv-1", ["edit_file"]), NOW - timedelta(minutes=29))
+    assert fingerprint_pending_sessions(engine, idle_seconds=60, now=NOW) == 1
+    assert fingerprint_pending_sessions(engine, idle_seconds=60, now=NOW + timedelta(minutes=5)) == 0
+    with engine.connect() as conn:
+        seqs = [json.loads(r[0])["tool_sequence"] for r in conn.execute(text("SELECT vector FROM fingerprints ORDER BY created_at"))]
+    assert seqs == [["read_file", "edit_file"], ["edit_file", "edit_file"]]
+
+
+def test_e_value_wealth_accumulates_across_runs() -> None:
+    from meridian_worker.drift.statistics import EValueSentinel
+
+    sentinel = EValueSentinel()
+    _, fired_once = sentinel.update(0.002)  # best single permutation run ~ e=11.2
+    assert not fired_once
+    wealth, fired_twice = sentinel.update(0.002)
+    assert fired_twice and wealth >= 20

@@ -30,6 +30,7 @@ from cassette_schema import ActionFingerprintVector, OpenCassetteV1, Step
 
 from meridian_worker.drift.statistics import (
     AXES,
+    EValueSentinel,
     calibrate_noise_floor,
     detect_drift,
     energy_distance,
@@ -46,6 +47,16 @@ MIN_CURRENT = 5
 BASELINE_SIZE = 30
 CURRENT_SIZE = 30
 CURRENT_WINDOW = timedelta(hours=24)
+# A session that failed to fingerprint is retried after this long instead of every
+# cycle, so a few bad sessions cannot fill every batch and stall all agents.
+FAILED_RETRY_AFTER = timedelta(hours=1)
+
+# Sequential e-value wealth per agent (AGENTS.md invariant 5). One permutation run can
+# contribute at most e = 0.5 * sqrt(n_permutations + 1), so evidence has to accumulate
+# across runs before the e-value path fires. Held in worker memory; reset on alarm.
+_SENTINELS: dict[str, EValueSentinel] = {}
+_FAILED_GROUPS: dict[tuple[str, str], datetime] = {}
+
 # An unresolved (open or acknowledged) alarm suppresses new alarms for the same agent
 # for this long, so acknowledging an ongoing drift does not immediately re-page.
 ALARM_COOLDOWN = timedelta(hours=6)
@@ -95,6 +106,13 @@ def fingerprint_pending_sessions(
     session_key = "COALESCE(s.external_session_id, CAST(s.id AS TEXT))"
     session_key2 = "COALESCE(s2.external_session_id, CAST(s2.id AS TEXT))"
 
+    for key, failed_at in list(_FAILED_GROUPS.items()):
+        if failed_at <= current_time - FAILED_RETRY_AFTER:
+            del _FAILED_GROUPS[key]
+
+    # A row is pending until a fingerprint of the same session key was written at or
+    # after it. A session id that keeps receiving calls later (a long-lived conversation,
+    # or an agent that pauses past the idle window) therefore yields a new segment.
     with engine.connect() as conn:
         groups = conn.execute(
             text(
@@ -106,13 +124,14 @@ def fingerprint_pending_sessions(
                     SELECT 1 FROM fingerprints f
                     JOIN sessions s2 ON s2.id = f.session_id
                     WHERE s2.agent_id = s.agent_id AND {session_key2} = {session_key}
+                      AND f.created_at >= s.created_at
                 )
                 GROUP BY s.agent_id, {session_key}
                 ORDER BY max(s.created_at)
                 LIMIT :batch
                 """
             ),
-            {"batch": batch_size},
+            {"batch": batch_size + len(_FAILED_GROUPS)},
         ).mappings().all()
 
     written = 0
@@ -121,13 +140,22 @@ def fingerprint_pending_sessions(
         if _utc(group["last_at"]) > cutoff:
             continue  # session may still be running
         agent_id = str(group["agent_id"])
+        key = (agent_id, str(group["session_key"]))
+        if key in _FAILED_GROUPS:
+            continue
         try:
             written += _fingerprint_group(
-                engine, agent_id, str(group["session_key"]), rules_cache, is_pg
+                engine, agent_id, key[1], rules_cache, is_pg, current_time
             )
-        except Exception:
+        except Exception as exc:
             # One malformed cassette must not stop the loop for every other agent.
-            logger.exception("Fingerprinting failed for agent %s session %s", agent_id, group["session_key"])
+            _FAILED_GROUPS[key] = current_time
+            logger.warning(
+                "Fingerprinting failed for agent %s session %s (retry in 1 h): %s",
+                agent_id,
+                key[1],
+                type(exc).__name__,
+            )
     if written:
         logger.info("Fingerprinted %d sessions.", written)
     return written
@@ -150,6 +178,7 @@ def _fingerprint_group(
     session_key: str,
     rules_cache: dict[str, list[dict[str, Any]]],
     is_pg: bool,
+    current_time: datetime,
 ) -> int:
     ag_expr = "CAST(:agent_id AS uuid)" if is_pg else ":agent_id"
     vec_expr = "CAST(:vector AS jsonb)" if is_pg else ":vector"
@@ -161,10 +190,17 @@ def _fingerprint_group(
         rows = conn.execute(
             text(
                 f"""
-                SELECT id, cassette FROM sessions
-                WHERE agent_id = {ag_expr}
-                  AND COALESCE(external_session_id, CAST(id AS TEXT)) = :session_key
-                ORDER BY created_at, id
+                SELECT s.id, s.cassette FROM sessions s
+                WHERE s.agent_id = {ag_expr}
+                  AND COALESCE(s.external_session_id, CAST(s.id AS TEXT)) = :session_key
+                  AND NOT EXISTS (
+                    SELECT 1 FROM fingerprints f
+                    JOIN sessions s2 ON s2.id = f.session_id
+                    WHERE s2.agent_id = s.agent_id
+                      AND COALESCE(s2.external_session_id, CAST(s2.id AS TEXT)) = :session_key
+                      AND f.created_at >= s.created_at
+                  )
+                ORDER BY s.created_at, s.id
                 """
             ),
             {"agent_id": agent_id, "session_key": session_key},
@@ -179,11 +215,12 @@ def _fingerprint_group(
         conn.execute(
             text(
                 f"""
-                INSERT INTO fingerprints (id, session_id, agent_id, vector, rule_violations)
-                VALUES ({id_expr}, {sid_expr}, {ag_expr}, {vec_expr}, {viol_expr})
+                INSERT INTO fingerprints (id, session_id, agent_id, vector, rule_violations, created_at)
+                VALUES ({id_expr}, {sid_expr}, {ag_expr}, {vec_expr}, {viol_expr}, :created_at)
                 """
             ),
             {
+                "created_at": current_time if is_pg else current_time.isoformat(),
                 "id": str(uuid4()),
                 "session_id": str(rows[0]["id"]),
                 "agent_id": agent_id,
@@ -307,14 +344,17 @@ def _detect_for_agent(
     base_vecs = [v for _, _, v in baseline]
     cur_vecs = [v for _, _, v in current]
     noise = calibrate_noise_floor(_noise_floor_runs(base_vecs))
+    sentinel = _SENTINELS.setdefault(agent_id, EValueSentinel())
     verdict = detect_drift(
         baseline=base_vecs,
         current=cur_vecs,
         noise_floor=noise,
+        sentinel=sentinel,
         n_permutations=n_permutations,
     )
     if not verdict.drifted:
         return 0
+    sentinel.reset_baseline()  # evidence restarts after an alarm is raised
 
     radar = verdict.radar_diff.model_dump()
     observed = energy_distance(vectors_to_matrix(base_vecs), vectors_to_matrix(cur_vecs))
