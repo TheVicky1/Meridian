@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import { handAngles, statementProgress, wordLevel } from "./close";
 
 const TAU = Math.PI * 2;
-const at = (h: number, m: number, s: number) => new Date(Date.UTC(2026, 0, 1, h, m, s));
+const at = (h: number, m: number, s: number) => new Date(2026, 0, 1, h, m, s);
 
 describe("handAngles", () => {
-  it("is all zero at midnight UTC", () => {
+  it("is all zero at local midnight", () => {
     expect(handAngles(at(0, 0, 0))).toEqual({ hour: 0, minute: 0, second: 0 });
   });
-  it("reads UTC, clockwise from twelve", () => {
+  it("reads local time, clockwise from twelve", () => {
     const a = handAngles(at(15, 0, 0));
     expect(a.hour).toBeCloseTo(TAU / 4, 9);
     const b = handAngles(at(14, 15, 30));
@@ -17,7 +17,7 @@ describe("handAngles", () => {
     expect(b.hour).toBeCloseTo(((2 + 15.5 / 60) / 12) * TAU, 9);
   });
   it("ticks the seconds hand in whole seconds", () => {
-    const d = new Date(Date.UTC(2026, 0, 1, 0, 0, 10, 900));
+    const d = new Date(2026, 0, 1, 0, 0, 10, 900);
     expect(handAngles(d).second).toBeCloseTo((10 / 60) * TAU, 9);
   });
 });
