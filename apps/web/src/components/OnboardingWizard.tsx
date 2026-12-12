@@ -192,7 +192,7 @@ export function OnboardingWizard() {
 
       {created && (
         <div className="mt-5 grid gap-4 lg:grid-cols-2">
-          <div className="space-y-2.5 rounded-lg border p-4" style={{ borderColor: "var(--border)" }}>
+          <div className="min-w-0 space-y-2.5 rounded-lg border p-4" style={{ borderColor: "var(--border)" }}>
             <div className="flex items-center justify-between text-xs font-mono">
               <span className="flex items-center gap-1.5 font-semibold">
                 <Radio className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
@@ -213,7 +213,7 @@ export function OnboardingWizard() {
                 {copiedKey === "env" ? "Copied" : "Copy env"}
               </button>
             </div>
-            <pre className="overflow-x-auto rounded bg-black/30 p-3 font-mono text-xs leading-relaxed">
+            <pre className="whitespace-pre-wrap break-all rounded bg-black/30 p-3 font-mono text-xs leading-relaxed">
               {`OPENAI_BASE_URL=${openaiUrl}\nANTHROPIC_BASE_URL=${anthropicUrl}\nMERIDIAN_TOKEN=${created.ingestion_token}`}
             </pre>
           </div>

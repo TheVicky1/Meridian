@@ -9,7 +9,6 @@ import {
   FileSearch,
   FlaskConical,
   Globe,
-  HelpCircle,
   LayoutDashboard,
   Menu,
   Moon,
@@ -143,17 +142,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               {lightMode ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
               <span>{lightMode ? "Dark" : "Cream"}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShortcutsOpen(true)}
-              className="flex items-center gap-1 rounded border px-2.5 py-1.5 text-xs font-mono"
-              style={{ borderColor: "var(--border)" }}
-              title="Keyboard shortcuts (?)"
-            >
-              <HelpCircle className="h-3.5 w-3.5" />
-              <span>?</span>
             </button>
           </div>
         </div>
