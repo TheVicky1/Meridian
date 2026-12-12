@@ -1,0 +1,353 @@
+"""8-Axis Behaviour Fingerprint & Behaviour Rules REST endpoints."""
+
+from __future__ import annotations
+
+import json
+from typing import Any, Literal
+from uuid import uuid4
+
+from fastapi import APIRouter, HTTPException, Query, Request, status
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import text
+from sqlalchemy.engine import Engine
+
+router = APIRouter(prefix="/v1/agents/{agent_id}", tags=["fingerprint", "rules"])
+
+RADAR_AXES = (
+    "file_reads_per_edit",
+    "thinking_length",
+    "tests_run_before_done",
+    "checks_before_write_actions",
+    "steps_per_task",
+    "cost_per_task",
+    "refusal_rate",
+    "latency",
+)
+
+
+class Radar8AxisPayload(BaseModel):
+    file_reads_per_edit: float = 1.0
+    thinking_length: float = 1.0
+    tests_run_before_done: float = 1.0
+    checks_before_write_actions: float = 1.0
+    steps_per_task: float = 1.0
+    cost_per_task: float = 1.0
+    refusal_rate: float = 1.0
+    latency: float = 1.0
+
+
+class RuleViolationSummary(BaseModel):
+    total_violations: int
+    by_rule: dict[str, int]
+    recent_session_ids: list[str]
+
+
+class FingerprintSummaryResponse(BaseModel):
+    agent_id: str
+    sample_count: int
+    golden_set_count: int
+    radar_8_axis: Radar8AxisPayload
+    baseline_radar_8_axis: Radar8AxisPayload
+    rule_violations: RuleViolationSummary
+
+
+class BehaviourRuleResponse(BaseModel):
+    id: str
+    agent_id: str
+    name: str
+    rule_spec: dict[str, Any]
+    source: str
+    status: str
+    created_at: str | None
+
+
+class CreateBehaviourRuleRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(..., min_length=1, max_length=160)
+    rule_spec: dict[str, Any]
+
+
+class UpdateBehaviourRuleRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal["suggested", "active", "disabled"] | None = None
+    name: str | None = Field(default=None, min_length=1, max_length=160)
+    rule_spec: dict[str, Any] | None = None
+
+
+def _is_pg(engine: Engine) -> bool:
+    return engine.dialect.name == "postgresql"
+
+
+def _parse_json(value: Any, default: Any) -> Any:
+    if isinstance(value, (dict, list)):
+        return value
+    if isinstance(value, str):
+        return json.loads(value)
+    return default
+
+
+def _ensure_agent_exists(conn: Any, agent_id: str, is_pg: bool) -> None:
+    id_expr = "CAST(:agent_id AS uuid)" if is_pg else ":agent_id"
+    exists = conn.execute(
+        text(f"SELECT 1 FROM agents WHERE id = {id_expr}"),
+        {"agent_id": agent_id},
+    ).scalar()
+    if not exists:
+        raise HTTPException(status_code=404, detail="Agent not found.")
+
+
+def _average_radar(vectors: list[dict[str, Any]]) -> Radar8AxisPayload:
+    if not vectors:
+        return Radar8AxisPayload()
+    totals: dict[str, float] = {axis: 0.0 for axis in RADAR_AXES}
+    counts: dict[str, int] = {axis: 0 for axis in RADAR_AXES}
+    for vec in vectors:
+        radar = vec.get("radar")
+        if not isinstance(radar, dict):
+            continue
+        for axis in RADAR_AXES:
+            val = radar.get(axis)
+            if isinstance(val, (int, float)):
+                totals[axis] += float(val)
+                counts[axis] += 1
+    averaged = {
+        axis: round(totals[axis] / counts[axis], 4) if counts[axis] > 0 else 1.0
+        for axis in RADAR_AXES
+    }
+    return Radar8AxisPayload(**averaged)
+
+
+@router.get("/fingerprint", response_model=FingerprintSummaryResponse)
+def get_agent_fingerprint(
+    agent_id: str,
+    request: Request,
+    window: int = Query(10, ge=1, le=200),
+) -> FingerprintSummaryResponse:
+    """Return baseline vs. latest 8-axis radar, rule violation summary, and golden set count."""
+    engine: Engine = request.app.state.engine
+    is_pg = _is_pg(engine)
+    id_expr = "CAST(:agent_id AS uuid)" if is_pg else ":agent_id"
+
+    with engine.connect() as conn:
+        _ensure_agent_exists(conn, agent_id, is_pg)
+
+        golden_count = int(
+            conn.execute(
+                text(f"SELECT count(*) FROM sessions WHERE agent_id = {id_expr} AND is_golden = :golden"),
+                {"agent_id": agent_id, "golden": True},
+            ).scalar()
+            or 0
+        )
+
+        rows = conn.execute(
+            text(
+                f"""
+                SELECT session_id, vector, rule_violations, created_at
+                FROM fingerprints
+                WHERE agent_id = {id_expr}
+                ORDER BY created_at ASC, id ASC
+                """
+            ),
+            {"agent_id": agent_id},
+        ).mappings().all()
+
+    vectors = [_parse_json(r["vector"], {}) for r in rows]
+    sample_count = len(vectors)
+    baseline_slice = vectors[:window]
+    latest_slice = vectors[-window:] if sample_count > 0 else []
+
+    by_rule: dict[str, int] = {}
+    recent_violating_sessions: list[str] = []
+    total_violations = 0
+    for r in reversed(rows):
+        violations = _parse_json(r["rule_violations"], [])
+        if isinstance(violations, list) and violations:
+            sid = str(r["session_id"])
+            if sid not in recent_violating_sessions and len(recent_violating_sessions) < 10:
+                recent_violating_sessions.append(sid)
+            for v in violations:
+                total_violations += 1
+                rule_name = v.get("rule_name") if isinstance(v, dict) else str(v)
+                key = str(rule_name or "unknown_rule")
+                by_rule[key] = by_rule.get(key, 0) + 1
+
+    return FingerprintSummaryResponse(
+        agent_id=agent_id,
+        sample_count=sample_count,
+        golden_set_count=golden_count,
+        radar_8_axis=_average_radar(latest_slice),
+        baseline_radar_8_axis=_average_radar(baseline_slice),
+        rule_violations=RuleViolationSummary(
+            total_violations=total_violations,
+            by_rule=by_rule,
+            recent_session_ids=recent_violating_sessions,
+        ),
+    )
+
+
+@router.get("/rules", response_model=list[BehaviourRuleResponse])
+def list_agent_rules(
+    agent_id: str,
+    request: Request,
+    status_filter: Literal["suggested", "active", "disabled"] | None = Query(default=None, alias="status"),
+) -> list[BehaviourRuleResponse]:
+    """List behaviour rules (manual and auto_mined) for an agent."""
+    engine: Engine = request.app.state.engine
+    is_pg = _is_pg(engine)
+    id_expr = "CAST(:agent_id AS uuid)" if is_pg else ":agent_id"
+
+    where_sql = f"agent_id = {id_expr}"
+    params: dict[str, Any] = {"agent_id": agent_id}
+    if status_filter is not None:
+        where_sql += " AND status = :status"
+        params["status"] = status_filter
+
+    with engine.connect() as conn:
+        _ensure_agent_exists(conn, agent_id, is_pg)
+        rows = conn.execute(
+            text(
+                f"""
+                SELECT id, agent_id, name, rule_spec, source, status, created_at
+                FROM behaviour_rules
+                WHERE {where_sql}
+                ORDER BY created_at DESC, id DESC
+                """
+            ),
+            params,
+        ).mappings().all()
+
+    return [
+        BehaviourRuleResponse(
+            id=str(row["id"]),
+            agent_id=str(row["agent_id"]),
+            name=row["name"],
+            rule_spec=_parse_json(row["rule_spec"], {}),
+            source=row["source"],
+            status=row["status"],
+            created_at=str(row["created_at"]) if row["created_at"] is not None else None,
+        )
+        for row in rows
+    ]
+
+
+@router.post("/rules", response_model=BehaviourRuleResponse, status_code=status.HTTP_201_CREATED)
+def create_agent_rule(
+    agent_id: str,
+    payload: CreateBehaviourRuleRequest,
+    request: Request,
+) -> BehaviourRuleResponse:
+    """Create a manual behaviour rule (e.g. precedes, domain_allowlist, min_reads_before_edit)."""
+    rule_type = payload.rule_spec.get("type")
+    if rule_type not in {"precedes", "domain_allowlist", "min_reads_before_edit"}:
+        raise HTTPException(
+            status_code=422,
+            detail="rule_spec.type must be one of: precedes, domain_allowlist, min_reads_before_edit.",
+        )
+
+    engine: Engine = request.app.state.engine
+    is_pg = _is_pg(engine)
+    agent_expr = "CAST(:agent_id AS uuid)" if is_pg else ":agent_id"
+    rule_expr = "CAST(:id AS uuid)" if is_pg else ":id"
+    spec_expr = "CAST(:rule_spec AS jsonb)" if is_pg else ":rule_spec"
+    rule_id = str(uuid4())
+
+    with engine.begin() as conn:
+        _ensure_agent_exists(conn, agent_id, is_pg)
+        conn.execute(
+            text(
+                f"""
+                INSERT INTO behaviour_rules (id, agent_id, name, rule_spec, source, status)
+                VALUES ({rule_expr}, {agent_expr}, :name, {spec_expr}, 'manual', 'active')
+                """
+            ),
+            {
+                "id": rule_id,
+                "agent_id": agent_id,
+                "name": payload.name,
+                "rule_spec": json.dumps(payload.rule_spec),
+            },
+        )
+        row = conn.execute(
+            text(
+                f"SELECT id, agent_id, name, rule_spec, source, status, created_at FROM behaviour_rules WHERE id = {rule_expr}"
+            ),
+            {"id": rule_id},
+        ).mappings().one()
+
+    return BehaviourRuleResponse(
+        id=str(row["id"]),
+        agent_id=str(row["agent_id"]),
+        name=row["name"],
+        rule_spec=_parse_json(row["rule_spec"], {}),
+        source=row["source"],
+        status=row["status"],
+        created_at=str(row["created_at"]) if row["created_at"] is not None else None,
+    )
+
+
+@router.patch("/rules/{rule_id}", response_model=BehaviourRuleResponse)
+def update_agent_rule(
+    agent_id: str,
+    rule_id: str,
+    payload: UpdateBehaviourRuleRequest,
+    request: Request,
+) -> BehaviourRuleResponse:
+    """Approve (active), disable (disabled), or edit an existing behaviour rule."""
+    engine: Engine = request.app.state.engine
+    is_pg = _is_pg(engine)
+    agent_expr = "CAST(:agent_id AS uuid)" if is_pg else ":agent_id"
+    rule_expr = "CAST(:rule_id AS uuid)" if is_pg else ":rule_id"
+
+    updates: list[str] = []
+    params: dict[str, Any] = {"agent_id": agent_id, "rule_id": rule_id}
+    if payload.status is not None:
+        updates.append("status = :status")
+        params["status"] = payload.status
+    if payload.name is not None:
+        updates.append("name = :name")
+        params["name"] = payload.name
+    if payload.rule_spec is not None:
+        spec_expr = "CAST(:rule_spec AS jsonb)" if is_pg else ":rule_spec"
+        updates.append(f"rule_spec = {spec_expr}")
+        params["rule_spec"] = json.dumps(payload.rule_spec)
+
+    if not updates:
+        raise HTTPException(status_code=400, detail="No fields provided to update.")
+
+    with engine.begin() as conn:
+        _ensure_agent_exists(conn, agent_id, is_pg)
+        existing = conn.execute(
+            text(f"SELECT 1 FROM behaviour_rules WHERE id = {rule_expr} AND agent_id = {agent_expr}"),
+            {"rule_id": rule_id, "agent_id": agent_id},
+        ).scalar()
+        if not existing:
+            raise HTTPException(status_code=404, detail="Behaviour rule not found.")
+
+        conn.execute(
+            text(
+                f"""
+                UPDATE behaviour_rules
+                SET {", ".join(updates)}
+                WHERE id = {rule_expr} AND agent_id = {agent_expr}
+                """
+            ),
+            params,
+        )
+        row = conn.execute(
+            text(
+                f"SELECT id, agent_id, name, rule_spec, source, status, created_at FROM behaviour_rules WHERE id = {rule_expr}"
+            ),
+            {"rule_id": rule_id},
+        ).mappings().one()
+
+    return BehaviourRuleResponse(
+        id=str(row["id"]),
+        agent_id=str(row["agent_id"]),
+        name=row["name"],
+        rule_spec=_parse_json(row["rule_spec"], {}),
+        source=row["source"],
+        status=row["status"],
+        created_at=str(row["created_at"]) if row["created_at"] is not None else None,
+    )
