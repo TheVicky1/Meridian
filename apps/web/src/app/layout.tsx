@@ -7,9 +7,9 @@ export const metadata: Metadata = {
   description:
     "Detect silent AI provider drift, fingerprint agent actions, run write-safe replays, and protect production traffic.",
   icons: {
-    icon: "/meridian-logo.png",
-    shortcut: "/meridian-logo.png",
-    apple: "/meridian-logo.png",
+    icon: "/favicon.png",
+    shortcut: "/favicon.png",
+    apple: "/favicon.png",
   },
 };
 
