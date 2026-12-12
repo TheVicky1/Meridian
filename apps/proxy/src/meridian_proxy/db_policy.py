@@ -175,6 +175,7 @@ class PostgresExchangeSink:
         )
         expires_at = datetime.now(timezone.utc) + timedelta(days=self._default_retention_days)
         is_pg = self._engine.dialect.name == "postgresql"
+        expires_val: datetime | str = expires_at if is_pg else expires_at.isoformat()
         id_expr = "CAST(:id AS uuid)" if is_pg else ":id"
         ag_expr = "CAST(:agent_id AS uuid)" if is_pg else ":agent_id"
         snap_expr = "CAST(:snap AS jsonb)" if is_pg else ":snap"
@@ -194,7 +195,7 @@ class PostgresExchangeSink:
                     "ext_id": ext_id,
                     "snap": exchange.stack_snapshot.model_dump_json(),
                     "cassette": cassette.model_dump_json(),
-                    "expires_at": expires_at,
+                    "expires_at": expires_val,
                 },
             )
 

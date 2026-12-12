@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import time
 from typing import Callable
+from uuid import uuid4
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -46,12 +47,15 @@ def create_app(
 
     @app.middleware("http")
     async def structured_request_logger(request: Request, call_next: Callable) -> Response:
+        request_id = request.headers.get("x-request-id") or str(uuid4())
         start_ns = time.perf_counter_ns()
         response = await call_next(request)
+        response.headers["X-Request-Id"] = request_id
         duration_ms = round((time.perf_counter_ns() - start_ns) / 1_000_000.0, 2)
         logger.info(
             "http_request",
             extra={
+                "request_id": request_id,
                 "method": request.method,
                 "path": request.url.path,
                 "status_code": response.status_code,

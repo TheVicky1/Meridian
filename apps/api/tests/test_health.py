@@ -23,6 +23,7 @@ async def test_health_returns_200_when_db_connected() -> None:
         resp = await client.get("/health")
 
     assert resp.status_code == 200
+    assert "x-request-id" in resp.headers
     assert resp.json() == {
         "status": "ok",
         "service": "meridian-api",

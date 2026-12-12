@@ -17,6 +17,8 @@ class JsonLogFormatter(logging.Formatter):
             "logger": record.name,
             "message": record.getMessage(),
         }
+        if hasattr(record, "request_id"):
+            payload["request_id"] = record.request_id
         if hasattr(record, "method"):
             payload["method"] = record.method
         if hasattr(record, "path"):
