@@ -21,6 +21,11 @@ export const metadata: Metadata = {
   title: "Meridian — The black box recorder for AI agents",
   description:
     "Change one URL. Know the hour your agent's behaviour shifts, why it shifted, and whether it is safe to ship.",
+  icons: {
+    icon: "/favicon.png",
+    shortcut: "/favicon.png",
+    apple: "/favicon.png",
+  },
 };
 
 export default function RootLayout({
