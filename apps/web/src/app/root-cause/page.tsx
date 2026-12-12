@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Calendar, Download, FileSearch, GitBranch } from "lucide-react";
 
 import {
-  getEvidencePackUrl,
+  downloadEvidencePack,
   listAgents,
   listAgentAlarms,
   SEEDED_AGENT,
@@ -29,6 +29,7 @@ export default function RootCausePage() {
   const [alarms, setAlarms] = useState<DriftAlarm[]>(SEEDED_ALARMS);
   const [bisect, setBisect] = useState<BisectResponse>(SEEDED_BISECT);
   const [running, setRunning] = useState(false);
+  const [exportMsg, setExportMsg] = useState<string | null>(null);
 
   useEffect(() => {
     void (async () => {
@@ -45,10 +46,12 @@ export default function RootCausePage() {
     })();
   }, [selectedAgentId]);
 
+  const activeAgent = agents.find((a) => a.id === selectedAgentId) ?? SEEDED_AGENT;
   const activeAlarm = alarms[0] ?? SEEDED_ALARMS[0];
 
   const handleRunBisect = async () => {
     setRunning(true);
+    setExportMsg(null);
     try {
       const res = await triggerStackBisect(selectedAgentId, {
         alarm_id: activeAlarm.id,
@@ -56,12 +59,24 @@ export default function RootCausePage() {
         candidate_snapshot: { reasoning_effort: "medium", model_id: "claude-sonnet-4-6" },
       });
       setBisect(res);
+    } catch (err) {
+      setExportMsg(err instanceof Error ? err.message : "Failed to run Stack Bisect.");
     } finally {
       setRunning(false);
     }
   };
 
+  const handleExportEvidence = async () => {
+    await downloadEvidencePack(activeAlarm, activeAgent.name);
+    setExportMsg(`Downloaded meridian-evidence-pack-${activeAlarm.id}.json`);
+  };
+
   const totalScore = bisect.dimensions.reduce((acc, d) => acc + d.blame_score, 0) || 1;
+  const topDim = bisect.dimensions.reduce(
+    (best, d) => (d.blame_score > best.blame_score ? d : best),
+    bisect.dimensions[0]
+  );
+  const topPct = topDim ? Math.round((topDim.blame_score / totalScore) * 100) : 91;
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
@@ -98,16 +113,22 @@ export default function RootCausePage() {
             <GitBranch className="h-3.5 w-3.5" />
             {running ? "Bisecting..." : "Run Stack Bisect"}
           </button>
-          <a
-            href={getEvidencePackUrl(activeAlarm.id)}
-            download={`meridian-evidence-pack-${activeAlarm.id}.json`}
+          <button
+            type="button"
+            onClick={handleExportEvidence}
             className="inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold text-black"
             style={{ backgroundColor: "var(--accent)" }}
           >
             <Download className="h-3.5 w-3.5" /> Export Evidence Pack
-          </a>
+          </button>
         </div>
       </div>
+
+      {exportMsg && (
+        <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 font-mono text-xs text-emerald-300">
+          {exportMsg}
+        </div>
+      )}
 
       {/* Stack Bisect Attribution Bar */}
       <section
@@ -182,12 +203,15 @@ export default function RootCausePage() {
           <h2 className="text-base font-semibold">Plain-English Provider Evidence Report</h2>
           <p className="rounded-lg border p-3.5 text-sm leading-relaxed" style={{ borderColor: "var(--border)" }}>
             Since {new Date(activeAlarm.started_at).toLocaleDateString()}, your agent{" "}
-            <span className="font-mono font-semibold">code-fixer-v2</span> experienced a{" "}
+            <span className="font-mono font-semibold">{activeAgent.name}</span> experienced a{" "}
             <span className="font-semibold text-rose-400">{activeAlarm.confidence_pct.toFixed(1)}% confidence</span>{" "}
-            behavioural shift: files read before editing dropped 6.6 → 2.0 and thinking length fell 70%.
-            Stack Bisect attributes <span className="font-mono font-semibold">91%</span> of the variance to
-            provider-side <span className="font-mono">reasoning_effort</span> shifting from{" "}
-            <span className="font-mono">high → medium</span>, not your code or prompts.
+            behavioural shift:{" "}
+            {typeof activeAlarm.radar_diff?.summary === "string"
+              ? activeAlarm.radar_diff.summary
+              : "files read before editing dropped 6.6 -> 2.0 and thinking length fell 70%"}
+            . Stack Bisect attributes <span className="font-mono font-semibold">{topPct}%</span> of the variance to{" "}
+            <span className="font-mono">{bisect.primary_cause}</span> ({topDim?.detail || "high -> medium"}), not
+            unrelated code.
           </p>
         </section>
       </div>

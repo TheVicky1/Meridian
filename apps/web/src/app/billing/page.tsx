@@ -234,8 +234,13 @@ export default function BillingAndCompliancePage() {
                   <button
                     type="button"
                     onClick={async () => {
-                      const res = await createBillingCheckout(currentAgent.org_id, "pro");
-                      setStatusMsg(`Stripe Checkout ready: ${res.checkout_url}`);
+                      try {
+                        const res = await createBillingCheckout(currentAgent.org_id, "pro");
+                        window.open(res.checkout_url, "_blank", "noopener,noreferrer");
+                        setStatusMsg(`Stripe Checkout opened: ${res.checkout_url}`);
+                      } catch (err) {
+                        setStatusMsg(err instanceof Error ? err.message : "Failed to start checkout.");
+                      }
                     }}
                     className="inline-flex w-full items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold text-black"
                     style={{ backgroundColor: "var(--accent)" }}
@@ -243,12 +248,29 @@ export default function BillingAndCompliancePage() {
                     <CreditCard className="h-3.5 w-3.5" /> Upgrade to Pro
                   </button>
                 )}
+                {p.id === "enterprise" && !isCurrent && (
+                  <a
+                    href="mailto:founders@meridian.dev?subject=Meridian%20Enterprise%20Inquiry"
+                    onClick={() =>
+                      setStatusMsg("Enterprise inquiry ready: founders@meridian.dev (VPC / SSO / Attack Lab)")
+                    }
+                    className="inline-flex w-full items-center justify-center rounded-md border px-3 py-1.5 font-mono text-xs hover:border-amber-400"
+                    style={{ borderColor: "var(--border)" }}
+                  >
+                    Contact Sales
+                  </a>
+                )}
                 {isCurrent && (
                   <button
                     type="button"
                     onClick={async () => {
-                      const res = await createBillingPortal(currentAgent.org_id);
-                      setStatusMsg(`Stripe Customer Portal: ${res.portal_url}`);
+                      try {
+                        const res = await createBillingPortal(currentAgent.org_id);
+                        window.open(res.portal_url, "_blank", "noopener,noreferrer");
+                        setStatusMsg(`Stripe Customer Portal opened: ${res.portal_url}`);
+                      } catch (err) {
+                        setStatusMsg(err instanceof Error ? err.message : "Failed to open billing portal.");
+                      }
                     }}
                     className="w-full rounded-md border px-3 py-1.5 font-mono text-xs hover:bg-white/5"
                     style={{ borderColor: "var(--border)" }}

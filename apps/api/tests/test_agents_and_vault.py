@@ -167,3 +167,9 @@ async def test_agent_registration_entitlement_gate_and_vault(tmp_path) -> None:
         assert imp.status_code == 201
         assert imp.json()["external_session_id"] == "lf_trace_99"
         assert imp.json()["step_count"] == 2
+
+        # 5. List agents without org_id (used by apps/web dashboard)
+        ag_list = await client.get("/v1/agents")
+        assert ag_list.status_code == 200
+        assert len(ag_list.json()) == 1
+        assert ag_list.json()[0]["name"] == "refund-bot"
