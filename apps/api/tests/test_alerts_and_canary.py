@@ -242,3 +242,48 @@ async def test_canary_run_enforces_daily_spend_cap(tmp_path) -> None:
             json={"estimated_cost_usd": 0.06},
         )
         assert r2.status_code == 429
+
+
+@pytest.mark.asyncio
+async def test_ssrf_url_blocked_and_dispatch_isolates_failures(tmp_path) -> None:
+    engine, _, agent_id, alarm_id = _setup_alerts_db(tmp_path, plan="pro")
+
+    def flaky_handler(request: httpx.Request) -> httpx.Response:
+        if "broken.example.com" in str(request.url):
+            raise httpx.ConnectError("connection refused", request=request)
+        return httpx.Response(200, json={"ok": True})
+
+    app = create_app(config=ApiConfig(), engine=engine)
+    app.state.alert_transport = httpx.MockTransport(flaky_handler)
+
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://api.local"
+    ) as client:
+        for bad_url in [
+            "http://169.254.169.254/latest/meta-data",
+            "http://127.0.0.1:8080/hook",
+            "http://localhost:5432/hook",
+            "ftp://example.com/hook",
+        ]:
+            bad_res = await client.post(
+                f"/v1/agents/{agent_id}/alerts/channels",
+                json={"channel_type": "webhook", "target_url": bad_url},
+            )
+            assert bad_res.status_code == 422
+
+        # Register 1 failing and 1 healthy channel
+        await client.post(
+            f"/v1/agents/{agent_id}/alerts/channels",
+            json={"channel_type": "webhook", "target_url": "https://broken.example.com/hook"},
+        )
+        await client.post(
+            f"/v1/agents/{agent_id}/alerts/channels",
+            json={"channel_type": "slack", "target_url": "https://hooks.slack.com/services/T1/B1/X1"},
+        )
+
+        res = await client.post(f"/v1/agents/{agent_id}/alarms/{alarm_id}/dispatch")
+        assert res.status_code == 200
+        deliveries = res.json()["deliveries"]
+        assert len(deliveries) == 2
+        assert any(d["delivered"] is False and "error" in d for d in deliveries)
+        assert any(d["delivered"] is True and d["channel_type"] == "slack" for d in deliveries)

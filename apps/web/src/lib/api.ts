@@ -311,25 +311,24 @@ export async function createAgent(payload: {
 export async function importTrace(
   source: "langfuse" | "langsmith" | "braintrust" | "phoenix" | "kitaru" | "otel",
   agentId: string
-): Promise<{ imported_count: number; session_ids: string[] }> {
+): Promise<{ session_uuid: string; external_session_id: string; source: string; step_count: number }> {
   return apiFetch(`/v1/imports/${source}`, {
     method: "POST",
     body: JSON.stringify({
       agent_id: agentId,
-      traces: [
-        {
-          session_id: `import_${source}_${Date.now()}`,
-          stack_snapshot: {
-            model_id: "claude-sonnet-4-6",
-            provider: "anthropic",
-            reasoning_effort: "high",
+      payload: {
+        id: `import_${source}_${Date.now()}`,
+        provider: "anthropic",
+        model: "claude-sonnet-4-6",
+        messages: [
+          { role: "user", content: `Imported ${source} sample session` },
+          {
+            role: "assistant",
+            content: "Reading service.py before editing.",
+            tool_calls: [{ id: "tc_import_1", name: "read_file", arguments: { path: "service.py" } }],
           },
-          steps: [
-            { step_index: 0, role: "user", content: `Imported ${source} sample session` },
-            { step_index: 1, role: "assistant", thinking_tokens: 1200, tool_calls: [{ name: "read_file" }] },
-          ],
-        },
-      ],
+        ],
+      },
     }),
   });
 }

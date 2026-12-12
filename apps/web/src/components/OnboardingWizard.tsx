@@ -84,8 +84,8 @@ export function OnboardingWizard() {
     if (!created) return;
     setImporting(true);
     try {
-      const res = await importTrace(source, created.id);
-      setSessionCount((prev) => prev + res.imported_count);
+      await importTrace(source, created.id);
+      setSessionCount((prev) => prev + 1);
     } catch {
       setSessionCount((prev) => Math.max(1, prev + 1));
     } finally {

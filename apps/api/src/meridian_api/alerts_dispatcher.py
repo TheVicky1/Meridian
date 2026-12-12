@@ -4,13 +4,32 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import ipaddress
 import json
 from dataclasses import dataclass
 from typing import Any, Literal
+from urllib.parse import urlparse
 
 import httpx
 
 ChannelType = Literal["slack", "pagerduty", "linear", "jira", "email", "webhook"]
+
+
+def validate_webhook_url(url: str) -> str:
+    """Validate that an alert target_url is public HTTP(S) and not an internal/SSRF target."""
+    parsed = urlparse(url.strip())
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc or not parsed.hostname:
+        raise ValueError("target_url must be a valid http:// or https:// URL.")
+    host = parsed.hostname.lower()
+    if host in {"localhost", "localhost.localdomain"} or host.endswith(".local") or host.endswith(".internal"):
+        raise ValueError("target_url cannot point to a local or internal hostname.")
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return url.strip()
+    if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_reserved or ip.is_unspecified:
+        raise ValueError("target_url cannot target private, loopback, or link-local IP addresses.")
+    return url.strip()
 
 
 @dataclass(frozen=True)
@@ -163,10 +182,18 @@ async def dispatch_to_channel(
     if isinstance(signing_secret, str) and signing_secret:
         headers["X-Meridian-Signature"] = sign_webhook_payload(raw_body, signing_secret)
 
-    async with httpx.AsyncClient(transport=transport, timeout=10.0) as client:
-        resp = await client.post(target_url, content=raw_body, headers=headers)
+    try:
+        async with httpx.AsyncClient(transport=transport, timeout=10.0) as client:
+            resp = await client.post(target_url, content=raw_body, headers=headers)
+            return {
+                "channel_type": channel_type,
+                "status_code": resp.status_code,
+                "delivered": 200 <= resp.status_code < 300,
+            }
+    except httpx.HTTPError as exc:
         return {
             "channel_type": channel_type,
-            "status_code": resp.status_code,
-            "delivered": 200 <= resp.status_code < 300,
+            "status_code": None,
+            "delivered": False,
+            "error": str(exc),
         }
