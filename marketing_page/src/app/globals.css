@@ -816,288 +816,505 @@ section[tabindex="-1"]:focus {
 }
 
 /* ───────────── Figure 1 (SPEC §3.7) ───────────── */
-/* thinking_effort: square segmented control (radius 0: it is not a CTA). */
-.effort-toggle {
-  display: inline-flex;
-  border: 1px solid var(--color-paper);
-}
-.effort-option {
-  height: 36px;
-  padding: 0 16px;
-  font-size: 14px;
-  color: var(--color-paper);
-  transition:
-    background-color 300ms var(--ease-out),
-    color 300ms var(--ease-out);
-}
-.effort-option + .effort-option {
-  border-left: 1px solid var(--color-paper);
-}
-.effort-option:hover:not([data-on]) {
-  background: var(--color-surface);
-}
-.effort-option[data-on] {
-  background: var(--color-paper);
-  color: var(--color-night);
-}
+/* Orchestration: everything keys off .figure-root[data-effort]. Going to medium
+   staggers (tapes → counters → dumbbell → verdict); going back is quick. */
 
-/* Radar marks (dataviz ruling, night: baseline identity = dashed signal stroke). */
-.radar-legend {
+/* The switch: `thinking_effort = "high" | "medium"`, a sliding thumb under the value. */
+.effort-line {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 24px;
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--color-fog);
-}
-.radar-legend li {
-  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 8px 0;
+  font-size: 20px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
 }
-.radar-frame {
+@media (min-width: 768px) {
+  .effort-line {
+    font-size: 30px;
+  }
+}
+.effort-switch {
   position: relative;
-  width: 100%;
-  max-width: 660px;
-  margin: 16px auto 0;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border: 1px solid var(--color-rule-night);
+  border-radius: 6px;
+  background: var(--color-surface);
 }
-.radar-ring {
-  fill: none;
-  stroke: var(--color-rule-night);
-  stroke-width: 1px;
-  vector-effect: non-scaling-stroke;
-}
-.radar-baseline-fill {
-  fill: var(--color-signal);
-  fill-opacity: 0.05;
-  stroke: none;
-}
-.radar-baseline-stroke {
-  fill: none;
-  stroke: var(--color-signal);
-  stroke-width: 1.5px;
-  stroke-dasharray: 4 3;
-  vector-effect: non-scaling-stroke;
-}
-.radar-current {
-  fill: var(--color-paper);
-  fill-opacity: 0.08;
-  stroke: var(--color-paper);
-  stroke-width: 1.75px;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
+.effort-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: 4px;
+  background: var(--color-signal);
   transition:
-    stroke 0.8s var(--ease-out),
-    fill 0.8s var(--ease-out),
-    fill-opacity 0.8s var(--ease-out);
+    transform 0.45s var(--ease-out),
+    background-color 0.45s var(--ease-out);
 }
-.radar-current[data-effort="medium"] {
-  fill: var(--color-drift);
-  fill-opacity: 0.1;
-  stroke: var(--color-drift);
+.effort-switch[data-value="medium"] .effort-thumb {
+  transform: translateX(100%);
+  background: var(--color-drift);
 }
-/* Vertex overlay: zero-size anchors positioned in %, marks sized in CSS px. */
-.radar-vertex {
-  position: absolute;
-  width: 0;
-  height: 0;
+.effort-opt {
+  position: relative;
+  min-width: 9ch;
+  padding: 6px 0.9ch;
+  border-radius: 4px;
+  color: var(--color-fog);
+  cursor: pointer;
+  transition: color 0.45s var(--ease-out);
 }
-/* Flagged vertex: 8px drift dot with a 2px night ring. */
-.radar-flag {
-  position: absolute;
-  left: -4px;
-  top: -4px;
+.effort-opt:hover:not([data-on]) {
+  color: var(--color-paper);
+}
+.effort-opt[data-on] {
+  color: var(--color-night);
+}
+.effort-opt:focus-visible {
+  outline-offset: 2px;
+}
+
+/* Action tapes: one fluid grid column per call, identical for both rows. */
+.tape-label {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+@media (min-width: 768px) {
+  .tape-label {
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 2px;
+  }
+}
+.tape-now-label {
+  color: var(--color-paper);
+  transition: color 0.5s var(--ease-out) 0.3s;
+}
+.tape-now-calls {
+  color: var(--color-fog);
+  transition: color 0.5s var(--ease-out) 0.3s;
+}
+.figure-root[data-effort="medium"] .tape-now-label,
+.figure-root[data-effort="medium"] .tape-now-calls {
+  color: var(--color-drift);
+}
+.tape {
+  --t-gap: 2px;
+  --t-read: 18px;
+  --t-check: 7px;
+  --t-edit: 34px;
+  --t-test: 26px;
+  display: grid;
+  column-gap: var(--t-gap);
+  align-items: end;
+  height: var(--t-edit);
+}
+@media (min-width: 768px) {
+  .tape {
+    --t-gap: 4px;
+    --t-read: 28px;
+    --t-check: 10px;
+    --t-edit: 52px;
+    --t-test: 40px;
+  }
+}
+.tape-glyph {
+  display: block;
+  border-radius: 2px;
+  transform-origin: bottom;
+  transition:
+    background-color 0.4s var(--ease-out),
+    border-color 0.4s var(--ease-out),
+    opacity 0.4s var(--ease-out);
+}
+.tape-glyph[data-kind="read"] {
+  height: var(--t-read);
+}
+.tape-glyph[data-kind="check"] {
+  height: var(--t-check);
+  border-radius: 1px;
+}
+.tape-glyph[data-kind="edit"] {
+  height: var(--t-edit);
+}
+.tape-glyph[data-kind="test"] {
+  height: var(--t-test);
+  border: 1.5px solid;
+}
+/* Baseline: signal tones. */
+.tape[data-row="base"] .tape-glyph[data-kind="read"] {
+  background: color-mix(in srgb, var(--color-signal) 78%, var(--color-night));
+}
+.tape[data-row="base"] .tape-glyph[data-kind="check"],
+.tape[data-row="base"] .tape-glyph[data-kind="edit"] {
+  background: var(--color-signal);
+}
+.tape[data-row="base"] .tape-glyph[data-kind="test"] {
+  border-color: var(--color-signal);
+}
+/* Now: paper tones. */
+.tape[data-row="now"] .tape-glyph[data-kind="read"] {
+  background: color-mix(in srgb, var(--color-paper) 82%, var(--color-night));
+}
+.tape[data-row="now"] .tape-glyph[data-kind="check"],
+.tape[data-row="now"] .tape-glyph[data-kind="edit"] {
+  background: var(--color-paper);
+}
+.tape[data-row="now"] .tape-glyph[data-kind="test"] {
+  border-color: var(--color-paper);
+}
+/* Medium: calls no longer made become faint drift ghosts in place. */
+.figure-root[data-effort="medium"] .tape-glyph[data-drop] {
+  background: transparent;
+  border: 1px dashed var(--color-drift);
+  opacity: 0.85;
+}
+/* Rebuild: the Now tape redraws left to right on every flip (two names so it restarts). */
+.figure-root[data-flip="a"] .tape[data-row="now"] .tape-glyph {
+  animation: tape-build-a 0.42s var(--ease-out) both;
+  animation-delay: calc(var(--i) * 16ms);
+}
+.figure-root[data-flip="b"] .tape[data-row="now"] .tape-glyph {
+  animation: tape-build-b 0.42s var(--ease-out) both;
+  animation-delay: calc(var(--i) * 9ms);
+}
+@keyframes tape-build-a {
+  from {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+}
+@keyframes tape-build-b {
+  from {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+}
+/* Legend keys, fixed size. */
+.tape-key {
+  display: block;
+  width: 8px;
+  border-radius: 1.5px;
+}
+.tape-key[data-kind="read"] {
+  height: 14px;
+  background: color-mix(in srgb, var(--color-paper) 70%, var(--color-night));
+}
+.tape-key[data-kind="check"] {
+  height: 6px;
+  background: var(--color-paper);
+}
+.tape-key[data-kind="edit"] {
+  height: 22px;
+  background: var(--color-paper);
+}
+.tape-key[data-kind="test"] {
+  height: 18px;
+  border: 1.5px solid var(--color-paper);
+}
+.tape-key[data-ghost] {
+  background: transparent;
+  border: 1px dashed var(--color-drift);
+}
+
+/* Big number: 6.6 → 2.0, counted by rAF. */
+.big-figure {
+  display: flex;
+  align-items: baseline;
+  font-size: 64px;
+  font-weight: 500;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 1024px) {
+  .big-figure {
+    font-size: 88px;
+  }
+}
+.big-arrow {
+  margin: 0 0.2em;
+  font-size: 0.45em;
+  color: var(--color-fog);
+  transform: translateY(-0.35em);
+}
+.big-now {
+  display: inline-block;
+  min-width: 1.9ch;
+  color: var(--color-paper);
+  transition: color 0.6s var(--ease-out) 0.2s;
+}
+.figure-root[data-effort="medium"] .big-now {
+  color: var(--color-drift);
+}
+
+/* Dumbbell. Phones: label + delta on one line, track below; md+: one line. */
+.db-key-tick {
+  width: 2px;
+  height: 12px;
+  background: var(--color-signal);
+}
+.db-key-dot {
   width: 8px;
   height: 8px;
   border-radius: 999px;
+  background: var(--color-paper);
+  transition: background-color 0.4s var(--ease-out);
+}
+.db-key-dot[data-effort="medium"] {
   background: var(--color-drift);
-  box-shadow: 0 0 0 2px var(--color-night);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.4s var(--ease-out);
 }
-.radar-flag[data-on] {
-  opacity: 1;
-  transition-delay: 0.5s;
+.db-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "label delta" "track track";
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 2px;
+  padding: 6px 0;
 }
-.radar-hover {
-  position: absolute;
-  left: -6px;
-  top: -6px;
-  width: 12px;
-  height: 12px;
-  border-radius: 999px;
-  border: 1.5px solid var(--color-paper);
-  opacity: 0;
-  pointer-events: none;
+@media (min-width: 768px) {
+  .db-row {
+    grid-template-columns: 11.5em 1fr 3.6em;
+    grid-template-areas: "label track delta";
+    height: 40px;
+    padding: 0;
+  }
 }
-.radar-hover[data-on] {
-  opacity: 1;
+.db-row[data-gap] {
+  margin-top: 12px;
+  padding-top: 18px;
+  border-top: 1px solid var(--color-rule-night);
 }
-.radar-label {
-  position: absolute;
-  width: max-content;
-  max-width: 9.5em;
-  font-size: 13px;
-  line-height: 1.3;
-  color: var(--color-fog);
-  pointer-events: none;
+@media (min-width: 768px) {
+  .db-row[data-gap] {
+    height: 58px;
+    padding-top: 18px;
+  }
+}
+.db-label {
+  grid-area: label;
+  font-size: 14px;
+  color: var(--color-paper);
+  white-space: nowrap;
   transition: color 0.4s var(--ease-out);
 }
-.radar-label[data-flagged] {
-  color: var(--color-drift);
-}
-.radar-shift {
+.db-mark {
+  display: inline-block;
+  margin-left: 6px;
   font-size: 9px;
   vertical-align: 1px;
+  opacity: 0;
+  transition: opacity 0.4s var(--ease-out);
 }
-@media (max-width: 639.98px) {
-  .radar-label {
-    max-width: 6.6em;
-    font-size: 12px;
-  }
+.db-delta {
+  grid-area: delta;
+  font-size: 13px;
+  text-align: right;
+  color: var(--color-fog);
+  transition: color 0.4s var(--ease-out);
 }
-/* ≥24px hit target per vertex (md+); focus ring is a circle around the vertex. */
-.radar-hit {
+.db-row:not([data-flagged]) .db-label {
+  color: color-mix(in srgb, var(--color-paper) 72%, var(--color-night));
+}
+.figure-root[data-effort="medium"] .db-row:not([data-flagged]) .db-label {
+  color: var(--color-fog);
+}
+.db-row[data-flagged] .db-label,
+.db-row[data-flagged] .db-delta {
+  color: var(--color-drift);
+}
+.db-row[data-flagged] .db-mark {
+  opacity: 1;
+}
+.db-track {
+  grid-area: track;
+  position: relative;
+  height: 20px;
+}
+.db-axis {
   position: absolute;
-  left: -14px;
-  top: -14px;
-  width: 28px;
-  height: 28px;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--color-rule-night);
+}
+.db-tick {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: calc(var(--base) * 100%);
+  width: 2px;
+  margin-left: -1px;
+  background: var(--color-signal);
+}
+.db-line {
+  position: absolute;
+  top: calc(50% - 1px);
+  height: 2px;
+  left: calc(var(--now) * 100%);
+  width: calc((var(--base) - var(--now)) * 100%);
+  background: var(--color-fog);
+}
+.db-dot {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--now) * 100%);
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
   border-radius: 999px;
+  background: var(--color-paper);
+  box-shadow: 0 0 0 2px var(--color-night);
+}
+.db-dot[data-on] {
+  box-shadow:
+    0 0 0 2px var(--color-night),
+    0 0 0 3.5px var(--color-paper);
+}
+.figure-root[data-effort="medium"] .db-row:not([data-flagged]) .db-dot {
+  background: var(--color-fog);
+}
+.db-row[data-flagged] .db-dot,
+.db-row[data-flagged] .db-line {
+  background: var(--color-drift);
+}
+.db-line,
+.db-dot {
+  transition:
+    left 0.8s var(--ease-out),
+    width 0.8s var(--ease-out),
+    background-color 0.4s var(--ease-out);
+}
+.figure-root[data-effort="medium"] .db-line,
+.figure-root[data-effort="medium"] .db-dot,
+.figure-root[data-effort="medium"] .db-label,
+.figure-root[data-effort="medium"] .db-delta,
+.figure-root[data-effort="medium"] .db-mark {
+  transition-delay: calc(350ms + var(--r) * 55ms);
+}
+/* ≥24px row target (md+); phones read the values from the visible deltas and the table. */
+.db-hit {
+  position: absolute;
+  inset: 0;
+  display: none;
   cursor: default;
 }
-.radar-hit:focus-visible {
-  outline-offset: -4px;
-}
-/* Phones: vertices sit ~15px apart, too close for distinct 24px targets; the
-   visually hidden data table is the equivalent there. */
-@media (max-width: 767.98px) {
-  .radar-hit {
-    display: none;
+@media (min-width: 768px) {
+  .db-hit {
+    display: block;
   }
 }
-.radar-tip {
+.db-row[data-gap] .db-hit {
+  top: 18px;
+}
+.db-hit:focus-visible {
+  outline-offset: 0;
+}
+.db-tip {
   position: absolute;
-  bottom: 18px;
+  bottom: calc(50% + 12px);
+  left: calc(var(--now) * 100%);
   z-index: 2;
   width: max-content;
   max-width: 240px;
   padding: 8px 10px;
+  transform: translateX(-50%);
   background: var(--color-surface);
   border: 1px solid var(--color-rule-night);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
   font-size: 13px;
   line-height: 1.4;
-  text-align: left;
   pointer-events: none;
 }
-.radar-tip[data-below] {
-  top: 18px;
-  bottom: auto;
-}
-.radar-tip[data-side="center"] {
-  left: 0;
-  transform: translateX(-50%);
-}
-.radar-tip[data-side="right"] {
-  left: -10px;
-}
-.radar-tip[data-side="left"] {
-  right: -10px;
-}
 
-/* Readout */
-.figure-verdict {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
+/* Verdict: both states share one grid cell (no layout shift), cross-fading. */
+.verdict-stack {
+  display: grid;
 }
-.figure-verdict-mark {
-  align-self: center;
-  width: 12px;
-  height: 12px;
-  background: var(--color-paper);
-  transition: background-color 0.4s var(--ease-out), box-shadow 0.4s var(--ease-out);
-}
-.figure-verdict-text {
-  font-size: 24px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  color: var(--color-paper);
-  transition: color 0.4s var(--ease-out);
-}
-.figure-verdict[data-effort="medium"] .figure-verdict-mark {
-  background: var(--color-drift);
-  box-shadow: none;
-}
-.figure-verdict[data-effort="medium"] .figure-verdict-text {
-  color: var(--color-drift);
-}
-
-/* Stack bisect: grows from 0 width over 0.6s on `medium`. */
-.bisect {
+.verdict-state {
+  grid-area: 1 / 1;
   opacity: 0;
   visibility: hidden;
   transition:
     opacity 0.3s var(--ease-out),
     visibility 0s linear 0.3s;
 }
-.bisect[data-shown] {
+.verdict-state[data-shown] {
   opacity: 1;
   visibility: visible;
-  transition: opacity 0.2s var(--ease-out);
+  transition: opacity 0.5s var(--ease-out);
 }
-.bisect-bar {
+.figure-root[data-effort="medium"] .verdict-state:not([data-shown]) {
+  transition-delay: 0.6s, 0.9s;
+}
+.figure-root[data-effort="medium"] .verdict-state[data-shown] {
+  transition-delay: 0.9s;
+}
+.verdict-status {
   display: flex;
-  gap: 2px;
-  height: 20px;
-  clip-path: inset(0 100% 0 0);
-  transition: clip-path 0.6s var(--ease-out);
-}
-.bisect[data-shown] .bisect-bar {
-  clip-path: inset(0 0 0 0);
-}
-.bisect-seg {
-  flex-basis: 0;
-  min-width: 2px;
-}
-.bisect-seg:first-child {
-  border-radius: 4px 0 0 4px;
-}
-.bisect-seg:last-child {
-  border-radius: 0 4px 4px 0;
-}
-.bisect-labels {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin-top: 12px;
-  font-size: 13px;
-  line-height: 20px;
+  align-items: center;
+  gap: 12px;
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
   color: var(--color-paper);
 }
-.bisect-labels li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.verdict-mark {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  background: var(--color-fog);
 }
-.bisect-swatch {
-  width: 8px;
-  height: 8px;
+.verdict-status[data-effort="medium"] {
+  color: var(--color-drift);
 }
-/* Radius scale: the plot (and its HTML overlay) shrinks on phones to leave room for labels. */
-.radar-frame {
-  --rk: 1;
+.verdict-status[data-effort="medium"] .verdict-mark {
+  background: var(--color-drift);
 }
-.radar-plot {
-  transform: scale(var(--rk));
+.attr-bar {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  background: var(--color-rule-night);
 }
-@media (max-width: 639.98px) {
-  .radar-frame {
-    --rk: 0.78;
+.attr-bar[data-shown] {
+  background: transparent;
+}
+.attr-seg {
+  flex-basis: 0;
+  min-width: 3px;
+  visibility: hidden;
+}
+.attr-bar[data-shown] .attr-seg {
+  visibility: visible;
+}
+.figure-root[data-effort="medium"] .attr-bar[data-shown] {
+  clip-path: inset(0 100% 0 0);
+  animation: attr-grow 0.7s var(--ease-out) 1.1s forwards;
+}
+@keyframes attr-grow {
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .figure-root *,
+  .figure-root *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+  .figure-root[data-effort="medium"] .attr-bar[data-shown] {
+    clip-path: none;
   }
 }
 

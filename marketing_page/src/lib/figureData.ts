@@ -2,7 +2,7 @@
 
 export type Effort = "high" | "medium";
 
-export type RadarAxis = {
+export type BehaviourAxis = {
   label: string;
   /** Numeric values used for normalisation. */
   high: number;
@@ -14,7 +14,7 @@ export type RadarAxis = {
   flagged: boolean;
 };
 
-export const AXES: RadarAxis[] = [
+export const AXES: BehaviourAxis[] = [
   { label: "Files read per edit", high: 6.6, medium: 2.0, highText: "6.6", mediumText: "2.0", flagged: true },
   { label: "Thinking length", high: 1800, medium: 540, highText: "1,800 tokens", mediumText: "540 tokens", flagged: true },
   { label: "Tests run before done", high: 1.0, medium: 0.4, highText: "1.0", mediumText: "0.4", flagged: true },
@@ -26,9 +26,28 @@ export const AXES: RadarAxis[] = [
 ];
 
 export const VERDICT: Record<Effort, { text: string; stats: string }> = {
-  high: { text: "Within noise floor", stats: "e-value 1.1" },
+  high: { text: "No drift", stats: "within noise floor · e-value 1.1" },
   medium: { text: "Drift detected", stats: "99.2% confidence · e-value 27.4" },
 };
+
+/** The task both runs perform. */
+export const TASK = "Fix auth bug #142";
+
+/**
+ * One cycle per edit of the illustrative "same task, two runs" tape (high effort):
+ * `reads` files read before the edit, and whether the medium run still kept that
+ * cycle's check and test. Reads 33/5 = 6.6 per edit (medium keeps 2 → 2.0);
+ * tests kept 2/5 = 0.4; checks kept 3/5 ≈ 0.55.
+ */
+export const CYCLES: readonly { reads: number; keepCheck: boolean; keepTest: boolean }[] = [
+  { reads: 7, keepCheck: true, keepTest: true },
+  { reads: 7, keepCheck: true, keepTest: false },
+  { reads: 6, keepCheck: false, keepTest: true },
+  { reads: 7, keepCheck: true, keepTest: false },
+  { reads: 6, keepCheck: false, keepTest: false },
+];
+/** Reads per edit the medium run keeps. */
+export const MEDIUM_READS = 2;
 
 /** Stack-bisect attribution on `medium`, percent. */
 export const BISECT = [

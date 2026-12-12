@@ -4,14 +4,12 @@ import type { Effort } from "@/lib/figureData";
 
 const OPTIONS: Effort[] = ["high", "medium"];
 
-/** Segmented `thinking_effort` control with radio-group semantics (arrows, Home/End). */
-export default function EffortToggle({
-  value,
-  onChange,
-}: {
-  value: Effort;
-  onChange: (v: Effort) => void;
-}) {
+/**
+ * The section's control: a config line, `thinking_effort = "high"`, whose value is a
+ * two-option radio group (arrows, Home/End). A thumb slides under the chosen value:
+ * signal on the baseline value, drift on the changed one.
+ */
+export default function EffortSwitch({ value, onChange }: { value: Effort; onChange: (v: Effort) => void }) {
   const labelId = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -31,11 +29,15 @@ export default function EffortToggle({
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <span id={labelId} className="font-mono text-[13px] text-fog">
+    <div className="effort-line font-mono">
+      <span id={labelId} className="text-paper">
         thinking_effort
       </span>
-      <div role="radiogroup" aria-labelledby={labelId} className="effort-toggle">
+      <span className="mx-[0.6ch] text-fog" aria-hidden>
+        =
+      </span>
+      <div role="radiogroup" aria-labelledby={labelId} className="effort-switch" data-value={value}>
+        <span className="effort-thumb" aria-hidden />
         {OPTIONS.map((o, i) => {
           const on = o === value;
           return (
@@ -51,9 +53,10 @@ export default function EffortToggle({
               data-on={on || undefined}
               onClick={() => onChange(o)}
               onKeyDown={(e) => onKeyDown(e, i)}
-              className="effort-option font-mono"
+              aria-label={o}
+              className="effort-opt"
             >
-              {o}
+              &ldquo;{o}&rdquo;
             </button>
           );
         })}
