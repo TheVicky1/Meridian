@@ -57,6 +57,21 @@ class DriftAlarmResponse(BaseModel):
     started_at: str
 
 
+class UpdateAlarmStatusRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal["open", "acknowledged", "resolved"]
+
+
+class DeprecationItem(BaseModel):
+    model_id: str
+    provider: str
+    retirement_date: str
+    recommended_replacement: str
+    affected_sessions: int
+    severity: Literal["warning", "critical"]
+
+
 class CanaryRunRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -282,6 +297,122 @@ def list_agent_alarms(agent_id: str, request: Request) -> list[DriftAlarmRespons
             started_at=str(r["started_at"]),
         )
         for r in rows
+    ]
+
+
+@router.patch("/alarms/{alarm_id}", response_model=DriftAlarmResponse)
+def update_alarm_status(
+    agent_id: str,
+    alarm_id: str,
+    payload: UpdateAlarmStatusRequest,
+    request: Request,
+) -> DriftAlarmResponse:
+    """Acknowledge or resolve a drift alarm."""
+    engine: Engine = request.app.state.engine
+    is_pg = _is_pg(engine)
+    agent_expr = "CAST(:agent_id AS uuid)" if is_pg else ":agent_id"
+    alarm_expr = "CAST(:alarm_id AS uuid)" if is_pg else ":alarm_id"
+
+    with engine.begin() as conn:
+        _get_agent_with_plan(conn, agent_id, is_pg)
+        exists = conn.execute(
+            text(f"SELECT 1 FROM drift_alarms WHERE id = {alarm_expr} AND agent_id = {agent_expr}"),
+            {"alarm_id": alarm_id, "agent_id": agent_id},
+        ).scalar()
+        if not exists:
+            raise HTTPException(status_code=404, detail="Drift alarm not found.")
+
+        conn.execute(
+            text(
+                f"UPDATE drift_alarms SET status = :status WHERE id = {alarm_expr} AND agent_id = {agent_expr}"
+            ),
+            {"status": payload.status, "alarm_id": alarm_id, "agent_id": agent_id},
+        )
+        r = conn.execute(
+            text(
+                f"""
+                SELECT id, agent_id, severity, confidence_pct, p_value, e_value,
+                       radar_diff, bisect_attribution, evidence_pack, status, started_at
+                FROM drift_alarms
+                WHERE id = {alarm_expr}
+                """
+            ),
+            {"alarm_id": alarm_id},
+        ).mappings().one()
+
+    return DriftAlarmResponse(
+        id=str(r["id"]),
+        agent_id=str(r["agent_id"]),
+        severity=r["severity"],
+        confidence_pct=float(r["confidence_pct"]),
+        p_value=float(r["p_value"]),
+        e_value=float(r["e_value"]),
+        radar_diff=_parse_json(r["radar_diff"], {}),
+        bisect_attribution=_parse_json(r["bisect_attribution"], None),
+        evidence_pack=_parse_json(r["evidence_pack"], {}),
+        status=r["status"],
+        started_at=str(r["started_at"]),
+    )
+
+
+_KNOWN_DEPRECATIONS: list[dict[str, str]] = [
+    {
+        "model_id": "gpt-4o",
+        "provider": "openai",
+        "retirement_date": "2026-01-14",
+        "recommended_replacement": "gpt-5.2",
+        "severity": "critical",
+    },
+    {
+        "model_id": "gpt-4.1",
+        "provider": "openai",
+        "retirement_date": "2026-01-14",
+        "recommended_replacement": "gpt-5.2",
+        "severity": "critical",
+    },
+    {
+        "model_id": "claude-opus-4-5",
+        "provider": "anthropic",
+        "retirement_date": "2026-01-22",
+        "recommended_replacement": "claude-sonnet-4-6",
+        "severity": "warning",
+    },
+]
+
+
+@router.get("/deprecations", response_model=list[DeprecationItem])
+def get_agent_deprecations(agent_id: str, request: Request) -> list[DeprecationItem]:
+    """Return retiring models cross-referenced against the agent's recorded sessions."""
+    engine: Engine = request.app.state.engine
+    is_pg = _is_pg(engine)
+    agent_expr = "CAST(:agent_id AS uuid)" if is_pg else ":agent_id"
+    model_counts: dict[str, int] = {}
+
+    with engine.connect() as conn:
+        _get_agent_with_plan(conn, agent_id, is_pg)
+        try:
+            rows = conn.execute(
+                text(f"SELECT stack_snapshot FROM sessions WHERE agent_id = {agent_expr}"),
+                {"agent_id": agent_id},
+            ).mappings().all()
+            for r in rows:
+                snap = _parse_json(r["stack_snapshot"], {})
+                mid = str(snap.get("model_id") or "")
+                if mid:
+                    model_counts[mid] = model_counts.get(mid, 0) + 1
+        except Exception:
+            model_counts = {}
+
+    return [
+        DeprecationItem(
+            model_id=item["model_id"],
+            provider=item["provider"],
+            retirement_date=item["retirement_date"],
+            recommended_replacement=item["recommended_replacement"],
+            affected_sessions=model_counts.get(item["model_id"], 0),
+            severity=item["severity"],  # type: ignore[arg-type]
+        )
+        for item in _KNOWN_DEPRECATIONS
     ]
 
 
