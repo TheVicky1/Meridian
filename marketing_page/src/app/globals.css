@@ -55,6 +55,7 @@ body {
   font-weight: 500;
   border-radius: 999px;
 }
+
 .skip-link:focus {
   top: 12px;
 }
@@ -64,6 +65,7 @@ body {
     opacity 0.8s var(--ease-out),
     filter 0.8s var(--ease-out);
 }
+
 /* Visible by default; hidden only once JS has marked the document (see layout). */
 .js .reveal-heading:not(.is-revealed) {
   opacity: 0;
@@ -71,6 +73,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {
@@ -78,6 +81,7 @@ body {
     transition: none !important;
     scroll-behavior: auto !important;
   }
+
   .js .reveal-heading:not(.is-revealed) {
     opacity: 1;
     filter: none;
@@ -88,12 +92,14 @@ body {
 section[id] {
   scroll-margin-top: 64px;
 }
+
 /* Sections receive focus after nav jumps; the jump itself is the cue. */
 section[tabindex="-1"]:focus {
   outline: none;
 }
 
 @layer components {
+
   /* ───────────── Navbar (SPEC §3.1) ───────────── */
   .nav {
     --nav-bg: rgba(5, 5, 5, 0.62);
@@ -107,9 +113,11 @@ section[tabindex="-1"]:focus {
     color: var(--nav-fg);
     transition: color 300ms var(--ease-out);
   }
+
   .nav[data-open] {
     --nav-bg: var(--color-night);
   }
+
   .nav-glass {
     position: absolute;
     inset: 0;
@@ -125,6 +133,71 @@ section[tabindex="-1"]:focus {
     border-radius: 4px;
   }
 
+  .nav-mascot-notch {
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    transform: translateX(-50%);
+    width: 280px;
+    height: 16px;
+    align-items: flex-start;
+    justify-content: center;
+    color: var(--nav-fg);
+    pointer-events: auto;
+    z-index: 3;
+  }
+
+  .nav-mascot-notch-bg {
+    position: absolute;
+    inset: 0;
+    fill: var(--nav-bg);
+    transition: fill 300ms var(--ease-out);
+  }
+
+  /* Progressive bottom-edge optical blur band across the viewport */
+  .bottom-blur {
+    position: fixed;
+    inset: auto 0 0 0;
+    height: 88px;
+    z-index: 40;
+    pointer-events: none;
+  }
+
+  .bottom-blur-layer {
+    position: absolute;
+    inset: 0;
+  }
+
+  .bottom-blur-soft {
+    -webkit-backdrop-filter: blur(5px) saturate(115%);
+    backdrop-filter: blur(5px) saturate(115%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.55) 45%, #000 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.55) 45%, #000 100%);
+  }
+
+  .bottom-blur-deep {
+    -webkit-backdrop-filter: blur(14px) saturate(125%);
+    backdrop-filter: blur(14px) saturate(125%);
+    background: linear-gradient(to bottom,
+        transparent 0%,
+        color-mix(in srgb, var(--color-night) 12%, transparent) 55%,
+        color-mix(in srgb, var(--color-night) 28%, transparent) 100%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 28%, rgba(0, 0, 0, 0.7) 68%, #000 100%);
+    mask-image: linear-gradient(to bottom, transparent 28%, rgba(0, 0, 0, 0.7) 68%, #000 100%);
+  }
+
+  /* Hide native browser scrollbar while preserving full scroll interaction */
+  html,
+  body {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    display: none;
+  }
+
   .nav-link {
     position: relative;
     display: inline-block;
@@ -135,27 +208,13 @@ section[tabindex="-1"]:focus {
     color: color-mix(in srgb, var(--nav-fg) 70%, transparent);
     transition: color 300ms var(--ease-out);
   }
-  .nav-link::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 2px;
-    height: 1px;
-    background: currentColor;
-    transform: scaleX(0);
-    transform-origin: right;
-    transition: transform 400ms var(--ease-out);
-  }
+
+
   .nav-link:hover,
   .nav-link[data-active] {
     color: var(--nav-fg);
   }
-  .nav-link:hover::after,
-  .nav-link[data-active]::after {
-    transform: scaleX(1);
-    transform-origin: left;
-  }
+
 
   .nav-icon {
     align-items: center;
@@ -163,6 +222,7 @@ section[tabindex="-1"]:focus {
     color: color-mix(in srgb, var(--nav-fg) 70%, transparent);
     transition: color 300ms var(--ease-out);
   }
+
   .nav-icon:hover {
     color: var(--nav-fg);
   }
@@ -179,6 +239,7 @@ section[tabindex="-1"]:focus {
     white-space: nowrap;
     transition: filter 300ms var(--ease-out);
   }
+
   .nav-cta:hover {
     filter: brightness(0.95);
   }
@@ -190,6 +251,7 @@ section[tabindex="-1"]:focus {
     margin-right: -10px;
     border-radius: 999px;
   }
+
   .nav-menu-button span {
     position: absolute;
     left: 11px;
@@ -198,15 +260,19 @@ section[tabindex="-1"]:focus {
     background: currentColor;
     transition: transform 300ms var(--ease-out);
   }
+
   .nav-menu-button span:first-child {
     top: 16px;
   }
+
   .nav-menu-button span:last-child {
     top: 22.5px;
   }
+
   .nav-menu-button[aria-expanded="true"] span:first-child {
     transform: translateY(3.25px) rotate(45deg);
   }
+
   .nav-menu-button[aria-expanded="true"] span:last-child {
     transform: translateY(-3.25px) rotate(-45deg);
   }
@@ -218,6 +284,7 @@ section[tabindex="-1"]:focus {
     height: 12px;
     pointer-events: none;
   }
+
   .ruler-hairline {
     position: absolute;
     inset: auto 0 0 0;
@@ -225,6 +292,28 @@ section[tabindex="-1"]:focus {
     background: var(--nav-rule);
     transition: background-color 300ms var(--ease-out);
   }
+
+  @media (min-width: 1024px) {
+
+    .ruler-hairline,
+    .ruler-span {
+      -webkit-mask-image: linear-gradient(to right,
+          #000 0,
+          #000 calc(50% - 140px),
+          transparent calc(50% - 140px),
+          transparent calc(50% + 140px),
+          #000 calc(50% + 140px),
+          #000 100%);
+      mask-image: linear-gradient(to right,
+          #000 0,
+          #000 calc(50% - 140px),
+          transparent calc(50% - 140px),
+          transparent calc(50% + 140px),
+          #000 calc(50% + 140px),
+          #000 100%);
+    }
+  }
+
   .ruler-line {
     position: absolute;
     inset: auto 0 0 0;
@@ -233,6 +322,7 @@ section[tabindex="-1"]:focus {
     transform-origin: left;
     transform: scaleX(0);
   }
+
   .ruler-span {
     position: absolute;
     bottom: 0;
@@ -243,6 +333,13 @@ section[tabindex="-1"]:focus {
       left 500ms var(--ease-out),
       width 500ms var(--ease-out);
   }
+
+  .ruler-tick,
+  .ruler-needle,
+  .ruler-span {
+    display: none;
+  }
+
   .ruler-tick {
     position: absolute;
     bottom: 0;
@@ -250,6 +347,7 @@ section[tabindex="-1"]:focus {
     margin-left: -0.5px;
     background: var(--nav-muted);
   }
+
   .ruler-tick {
     height: 5px;
     transform-origin: bottom;
@@ -257,10 +355,12 @@ section[tabindex="-1"]:focus {
       height 300ms var(--ease-out),
       background-color 300ms var(--ease-out);
   }
+
   .ruler-tick[data-active] {
     height: 7px;
     background: var(--nav-fg);
   }
+
   .ruler-needle {
     position: absolute;
     left: 0;
@@ -270,11 +370,13 @@ section[tabindex="-1"]:focus {
     margin-left: -1px;
     will-change: transform;
   }
+
   .ruler-needle-mark {
     position: absolute;
     inset: 0;
     background: var(--color-signal);
   }
+
   .ruler-label {
     position: absolute;
     left: 9px;
@@ -288,11 +390,13 @@ section[tabindex="-1"]:focus {
     white-space: nowrap;
     transition: color 300ms var(--ease-out);
   }
+
   .ruler-needle[data-flip="true"] .ruler-label {
     left: auto;
     right: 9px;
   }
-  .ruler-label > span {
+
+  .ruler-label>span {
     position: absolute;
     left: 0;
     bottom: 0;
@@ -302,11 +406,13 @@ section[tabindex="-1"]:focus {
       opacity 300ms var(--ease-out),
       filter 300ms var(--ease-out);
   }
-  .ruler-needle[data-flip="true"] .ruler-label > span {
+
+  .ruler-needle[data-flip="true"] .ruler-label>span {
     left: auto;
     right: 0;
   }
-  .ruler-label > span[data-active] {
+
+  .ruler-label>span[data-active] {
     opacity: 1;
     filter: none;
   }
@@ -324,11 +430,13 @@ section[tabindex="-1"]:focus {
       opacity 300ms var(--ease-out),
       visibility 0s linear 300ms;
   }
+
   .mobile-menu[data-open] {
     opacity: 1;
     visibility: visible;
     transition: opacity 300ms var(--ease-out);
   }
+
   .mobile-menu li {
     border-bottom: 1px solid var(--color-rule-night);
     opacity: 0;
@@ -337,10 +445,12 @@ section[tabindex="-1"]:focus {
       opacity 400ms var(--ease-rise),
       transform 400ms var(--ease-rise);
   }
+
   .mobile-menu[data-open] li {
     opacity: 1;
     transform: none;
   }
+
   .mobile-menu li a {
     display: block;
     padding: 14px 0;
@@ -358,20 +468,25 @@ section[tabindex="-1"]:focus {
     radial-gradient(115% 70% at 0% 100%, rgba(5, 5, 5, 0.94) 0%, rgba(5, 5, 5, 0.78) 32%, rgba(5, 5, 5, 0) 66%),
     linear-gradient(to top, rgba(5, 5, 5, 0.55), rgba(5, 5, 5, 0) 28%);
 }
+
 /* Sub + CTAs arrive with the headline (2.0–2.6s). Visible when motion is off. */
 .hero-rise {
   animation: hero-rise 0.6s var(--ease-out) 2s both;
 }
+
 .hero-rise-late {
   animation-delay: 2.1s;
   animation-duration: 0.5s;
 }
+
 .hero-coalesce {
   animation: hero-coalesce 2.8s var(--ease-out) 0.55s both;
 }
+
 .hero-cta-coalesce {
   animation: hero-rise 0.9s var(--ease-out) 2.5s both;
 }
+
 @keyframes hero-coalesce {
   0% {
     opacity: 0;
@@ -390,33 +505,24 @@ section[tabindex="-1"]:focus {
     transform: scale(1);
   }
 }
+
 @keyframes hero-rise {
   from {
     opacity: 0;
     filter: blur(8px);
   }
+
   to {
     opacity: 1;
     filter: blur(0);
   }
 }
+
 .drift-chip {
-  background: rgba(5, 5, 5, 0.68);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  background: rgba(5, 5, 5, 0.62);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   will-change: transform, opacity;
-}
-.hero-bullet {
-  opacity: 0;
-  filter: blur(6px);
-  margin-top: -26px;
-  transition:
-    opacity 0.65s var(--ease-out),
-    filter 0.65s var(--ease-out);
-}
-.hero-bullet[data-on] {
-  opacity: 1;
-  filter: none;
 }
 
 /* ───────────── Thesis (SPEC §3.3) ───────────── */
@@ -430,6 +536,7 @@ section[tabindex="-1"]:focus {
   --g-test: 24px;
   --g-stroke: 1px;
 }
+
 @media (min-width: 768px) {
   .thesis-glyphs {
     --g-w: 12px;
@@ -440,9 +547,11 @@ section[tabindex="-1"]:focus {
     --g-stroke: 1.5px;
   }
 }
+
 .thesis-glyphs {
   height: var(--g-edit);
 }
+
 .thesis-slot {
   display: flex;
   align-items: flex-end;
@@ -454,14 +563,17 @@ section[tabindex="-1"]:focus {
     margin-right 0.6s var(--ease-out),
     opacity 0.6s var(--ease-out);
 }
+
 .thesis-slot:last-child {
   margin-right: 0;
 }
+
 .thesis-slot[data-gone] {
   width: 0;
   margin-right: 0;
   opacity: 0;
 }
+
 .thesis-glyph {
   display: block;
   flex: none;
@@ -472,26 +584,32 @@ section[tabindex="-1"]:focus {
     border-color 0.6s var(--ease-out),
     box-shadow 0.6s var(--ease-out);
 }
+
 .thesis-glyph[data-kind="read"] {
   height: var(--g-read);
   background: var(--color-paper);
 }
+
 .thesis-glyph[data-kind="edit"] {
   height: var(--g-edit);
   background: var(--color-signal);
 }
+
 .thesis-glyph[data-kind="test"] {
   height: var(--g-test);
   border: var(--g-stroke) solid var(--color-paper);
 }
+
 .thesis-glyph[data-drifted][data-kind="read"],
 .thesis-glyph[data-drifted][data-kind="edit"] {
   background: var(--color-drift);
   box-shadow: none;
 }
+
 .thesis-glyph[data-drifted][data-kind="test"] {
   border-color: var(--color-drift);
 }
+
 .thesis-note {
   opacity: 0;
   transform: translateX(-6px);
@@ -499,6 +617,7 @@ section[tabindex="-1"]:focus {
     opacity 0.5s var(--ease-out) 0.4s,
     transform 0.5s var(--ease-out) 0.4s;
 }
+
 .thesis-note[data-shown] {
   opacity: 1;
   transform: none;
@@ -508,9 +627,11 @@ section[tabindex="-1"]:focus {
 .seismo-dot {
   fill: var(--color-signal);
 }
+
 .seismo-marker[data-emphasis] .seismo-dot {
   fill: var(--color-drift);
 }
+
 .seismo-event,
 .seismo-leader {
   stroke: var(--color-fog);
@@ -520,13 +641,16 @@ section[tabindex="-1"]:focus {
     stroke 0.3s var(--ease-out),
     stroke-opacity 0.3s var(--ease-out);
 }
+
 .seismo-beam {
   opacity: 0;
   transition: opacity 0.6s var(--ease-out);
 }
+
 .seismo-marker[data-on] .seismo-beam {
   opacity: 1;
 }
+
 .seismo-ring {
   fill: none;
   stroke: var(--color-signal);
@@ -536,24 +660,30 @@ section[tabindex="-1"]:focus {
   transform-origin: center;
   pointer-events: none;
 }
+
 .seismo-marker[data-emphasis] .seismo-ring {
   stroke: var(--color-drift);
 }
+
 .seismo-marker[data-on] .seismo-ring-1 {
   animation: seismo-pulse 2.6s var(--ease-out) infinite;
 }
+
 .seismo-marker[data-on] .seismo-ring-2 {
   animation: seismo-pulse 2.6s var(--ease-out) 1.3s infinite;
 }
+
 @keyframes seismo-pulse {
   0% {
     transform: scale(0.7);
     opacity: 0.75;
   }
+
   70% {
     transform: scale(3.4);
     opacity: 0;
   }
+
   100% {
     transform: scale(3.4);
     opacity: 0;
@@ -566,13 +696,16 @@ section[tabindex="-1"]:focus {
   transform: scale(0);
   transition: transform 0.45s var(--ease-out);
 }
+
 .seismo-marker .seismo-event,
 .seismo-leader {
   opacity: 0;
 }
+
 .seismo-marker[data-on] .seismo-dot {
   transform: scale(1);
 }
+
 .seismo-marker[data-on] .seismo-event,
 .seismo-leader[data-on] {
   opacity: 1;
@@ -583,17 +716,21 @@ section[tabindex="-1"]:focus {
   opacity: 0.3;
   transition: opacity 0.25s var(--ease-out);
 }
+
 [data-hovering] .seismo-leader[data-on]:not([data-active]) {
   opacity: 0.2;
 }
+
 .seismo-marker[data-active] .seismo-dot {
   transform: scale(1.45);
 }
+
 .seismo-marker[data-active] .seismo-event,
 .seismo-leader[data-active] {
   stroke: var(--color-signal);
   stroke-opacity: 0.95;
 }
+
 .seismo-marker[data-emphasis][data-active] .seismo-event,
 .seismo-leader[data-emphasis][data-active] {
   stroke: var(--color-drift);
@@ -605,17 +742,21 @@ section[tabindex="-1"]:focus {
   transition: opacity 0.25s var(--ease-out);
   pointer-events: none;
 }
+
 .seismo-playhead[data-active] {
   opacity: 1;
 }
+
 .seismo-playhead-line {
   stroke: var(--color-signal);
   stroke-opacity: 0.35;
 }
+
 .seismo-playhead-halo {
   fill: var(--color-signal);
   fill-opacity: 0.22;
 }
+
 .seismo-playhead-dot {
   fill: var(--color-paper);
   stroke: var(--color-signal);
@@ -631,16 +772,19 @@ section[tabindex="-1"]:focus {
     background-color 0.3s var(--ease-out),
     border-color 0.3s var(--ease-out);
 }
+
 .js .seismo-card:not([data-on]) {
   opacity: 0;
   transform: translateY(16px);
   filter: blur(4px);
 }
+
 .seismo-card[data-on] {
   opacity: 1;
   transform: none;
   filter: none;
 }
+
 .seismo-card-bar {
   position: absolute;
   inset: -1px 0 auto 0;
@@ -650,15 +794,19 @@ section[tabindex="-1"]:focus {
   transform-origin: left;
   transition: transform 0.6s var(--ease-out) 0.1s;
 }
+
 .seismo-card[data-emphasis] .seismo-card-bar {
   background: var(--color-drift);
 }
+
 .seismo-card[data-on] .seismo-card-bar {
   transform: scaleX(1);
 }
+
 .seismo-card[data-active] {
   border-color: color-mix(in srgb, var(--color-signal) 45%, var(--color-rule-night));
 }
+
 .seismo-card[data-emphasis][data-active] {
   border-color: color-mix(in srgb, var(--color-drift) 55%, var(--color-rule-night));
 }
@@ -669,10 +817,12 @@ section[tabindex="-1"]:focus {
     opacity 0.6s var(--ease-out) var(--figure-delay, 0ms),
     transform 0.6s var(--ease-out) var(--figure-delay, 0ms);
 }
+
 .js .evidence-figures:not([data-shown]) .evidence-figure {
   opacity: 0;
   transform: translateY(14px);
 }
+
 .evidence-figures[data-shown] .evidence-figure {
   opacity: 1;
   transform: none;
@@ -696,35 +846,44 @@ section[tabindex="-1"]:focus {
 .monitor-live {
   animation: monitor-live 1.6s ease-in-out infinite;
 }
+
 .monitor-live[data-paused] {
   animation-play-state: paused;
 }
+
 @keyframes monitor-live {
+
   0%,
   100% {
     opacity: 1;
   }
+
   50% {
     opacity: 0.25;
   }
 }
+
 /* Five rows stay readable; only the exiting sixth fades under the mask. */
 .monitor-log {
   -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 20px), transparent 100%);
   mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 20px), transparent 100%);
 }
+
 .monitor-row {
   transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.1, 1);
   will-change: transform;
 }
+
 .monitor-row-in {
   animation: monitor-row-in 0.7s cubic-bezier(0.2, 0.7, 0.1, 1) both;
 }
+
 @keyframes monitor-row-in {
   from {
     opacity: 0;
     transform: translateY(14px);
   }
+
   to {
     opacity: 1;
     transform: none;
@@ -738,6 +897,7 @@ section[tabindex="-1"]:focus {
 .layers-thumb :where(path, line, polyline, polygon, circle, rect, ellipse) {
   vector-effect: non-scaling-stroke;
 }
+
 .layers-stack .layers-leader path {
   vector-effect: none;
 }
@@ -746,6 +906,7 @@ section[tabindex="-1"]:focus {
 .layers-rig {
   padding: 0 20px;
 }
+
 .layers-stack {
   display: block;
   width: min(64vw, 260px);
@@ -753,14 +914,17 @@ section[tabindex="-1"]:focus {
   margin: 56px auto 0;
   overflow: visible;
 }
+
 .layers-leader {
   display: none;
 }
+
 .layers-callouts {
   max-width: 560px;
   margin: 48px auto 0;
   border-top: 1px solid var(--color-rule-night);
 }
+
 .layers-callout {
   display: flex;
   align-items: center;
@@ -768,6 +932,7 @@ section[tabindex="-1"]:focus {
   padding: 20px 0;
   border-bottom: 1px solid var(--color-rule-night);
 }
+
 .layers-thumb {
   flex: none;
   width: 104px;
@@ -776,10 +941,12 @@ section[tabindex="-1"]:focus {
 }
 
 @media (min-width: 1024px) {
+
   /* ~320vh in all with the heading; the stage pins for one small-viewport height (100svh) of it. */
   .layers-track {
     height: 300vh;
   }
+
   .layers-stage {
     position: sticky;
     top: 0;
@@ -787,6 +954,7 @@ section[tabindex="-1"]:focus {
     height: 100svh;
     overflow: hidden;
   }
+
   .layers-rig {
     /* px per drawing unit: the separated stack fills ~78% of the stage, and
        leaves room for a callout column either side. */
@@ -795,6 +963,7 @@ section[tabindex="-1"]:focus {
     inset: 64px 0 0 0;
     padding: 0;
   }
+
   .layers-stack {
     position: absolute;
     left: 50%;
@@ -804,9 +973,11 @@ section[tabindex="-1"]:focus {
     margin: 0;
     transform: translate(-50%, -50%);
   }
+
   .layers-leader {
     display: inline;
   }
+
   .layers-callouts {
     position: absolute;
     inset: 0;
@@ -814,6 +985,7 @@ section[tabindex="-1"]:focus {
     margin: 0;
     border: 0;
   }
+
   .layers-callout {
     position: absolute;
     top: 50%;
@@ -826,16 +998,20 @@ section[tabindex="-1"]:focus {
     transform: translateY(calc(var(--k) * var(--y, 0) - 12px));
     will-change: transform, opacity;
   }
+
   .layers-callout[data-side="left"] {
     right: calc(50% + var(--k) * var(--reach) + 14px);
     text-align: right;
   }
+
   .layers-callout[data-side="left"] h3 {
     justify-content: flex-end;
   }
+
   .layers-callout[data-side="right"] {
     left: calc(50% + var(--k) * var(--reach) + 14px);
   }
+
   .layers-thumb {
     display: none;
   }
@@ -846,511 +1022,339 @@ section[tabindex="-1"]:focus {
   .layers-track {
     height: auto;
   }
+
   .layers-stage {
     position: relative;
   }
 }
 
 /* ───────────── Figure 1 (SPEC §3.7) ───────────── */
-/* Orchestration: everything keys off .figure-root[data-effort]. Going to medium
-   staggers (tapes → counters → dumbbell → verdict); going back is quick. */
+/* thinking_effort: square segmented control (radius 0: it is not a CTA). */
+.effort-toggle {
+  display: inline-flex;
+  border: 1px solid var(--color-paper);
+}
 
-/* The switch: `thinking_effort = "high" | "medium"`, a sliding thumb under the value. */
-.effort-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 0;
-  font-size: 20px;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
+.effort-option {
+  height: 36px;
+  padding: 0 16px;
+  font-size: 14px;
+  color: var(--color-paper);
+  transition:
+    background-color 300ms var(--ease-out),
+    color 300ms var(--ease-out);
 }
-@media (min-width: 768px) {
-  .effort-line {
-    font-size: 30px;
-  }
+
+.effort-option+.effort-option {
+  border-left: 1px solid var(--color-paper);
 }
-.effort-switch {
-  position: relative;
-  display: inline-grid;
-  grid-template-columns: 1fr 1fr;
-  padding: 3px;
-  border: 1px solid var(--color-rule-night);
-  border-radius: 6px;
+
+.effort-option:hover:not([data-on]) {
   background: var(--color-surface);
 }
-.effort-thumb {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 3px;
-  width: calc(50% - 3px);
-  border-radius: 4px;
-  background: var(--color-signal);
-  transition:
-    transform 0.45s var(--ease-out),
-    background-color 0.45s var(--ease-out);
-}
-.effort-switch[data-value="medium"] .effort-thumb {
-  transform: translateX(100%);
-  background: var(--color-drift);
-}
-.effort-opt {
-  position: relative;
-  min-width: 9ch;
-  padding: 6px 0.9ch;
-  border-radius: 4px;
-  color: var(--color-fog);
-  cursor: pointer;
-  transition: color 0.45s var(--ease-out);
-}
-.effort-opt:hover:not([data-on]) {
-  color: var(--color-paper);
-}
-.effort-opt[data-on] {
+
+.effort-option[data-on] {
+  background: var(--color-paper);
   color: var(--color-night);
 }
-.effort-opt:focus-visible {
-  outline-offset: 2px;
+
+/* Radar marks (dataviz ruling, night: baseline identity = dashed signal stroke). */
+.radar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--color-fog);
 }
 
-/* Action tapes: one fluid grid column per call, identical for both rows. */
-.tape-label {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
+.radar-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
-@media (min-width: 768px) {
-  .tape-label {
-    flex-direction: column;
-    justify-content: flex-end;
-    gap: 2px;
-  }
+
+.radar-frame {
+  position: relative;
+  width: 100%;
+  max-width: 660px;
+  margin: 16px auto 0;
 }
-.tape-now-label {
-  color: var(--color-paper);
-  transition: color 0.5s var(--ease-out) 0.3s;
+
+.radar-ring {
+  fill: none;
+  stroke: var(--color-rule-night);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
 }
-.tape-now-calls {
-  color: var(--color-fog);
-  transition: color 0.5s var(--ease-out) 0.3s;
+
+.radar-baseline-fill {
+  fill: var(--color-signal);
+  fill-opacity: 0.05;
+  stroke: none;
 }
-.figure-root[data-effort="medium"] .tape-now-label,
-.figure-root[data-effort="medium"] .tape-now-calls {
-  color: var(--color-drift);
+
+.radar-baseline-stroke {
+  fill: none;
+  stroke: var(--color-signal);
+  stroke-width: 1.5px;
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
 }
-.tape {
-  --t-gap: 2px;
-  --t-read: 18px;
-  --t-check: 7px;
-  --t-edit: 34px;
-  --t-test: 26px;
-  display: grid;
-  column-gap: var(--t-gap);
-  align-items: end;
-  height: var(--t-edit);
-}
-@media (min-width: 768px) {
-  .tape {
-    --t-gap: 4px;
-    --t-read: 28px;
-    --t-check: 10px;
-    --t-edit: 52px;
-    --t-test: 40px;
-  }
-}
-.tape-glyph {
-  display: block;
-  border-radius: 2px;
-  transform-origin: bottom;
+
+.radar-current {
+  fill: var(--color-paper);
+  fill-opacity: 0.08;
+  stroke: var(--color-paper);
+  stroke-width: 1.75px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
   transition:
-    background-color 0.4s var(--ease-out),
-    border-color 0.4s var(--ease-out),
-    opacity 0.4s var(--ease-out);
-}
-.tape-glyph[data-kind="read"] {
-  height: var(--t-read);
-}
-.tape-glyph[data-kind="check"] {
-  height: var(--t-check);
-  border-radius: 1px;
-}
-.tape-glyph[data-kind="edit"] {
-  height: var(--t-edit);
-}
-.tape-glyph[data-kind="test"] {
-  height: var(--t-test);
-  border: 1.5px solid;
-}
-/* Baseline: signal tones. */
-.tape[data-row="base"] .tape-glyph[data-kind="read"] {
-  background: color-mix(in srgb, var(--color-signal) 78%, var(--color-night));
-}
-.tape[data-row="base"] .tape-glyph[data-kind="check"],
-.tape[data-row="base"] .tape-glyph[data-kind="edit"] {
-  background: var(--color-signal);
-}
-.tape[data-row="base"] .tape-glyph[data-kind="test"] {
-  border-color: var(--color-signal);
-}
-/* Now: paper tones. */
-.tape[data-row="now"] .tape-glyph[data-kind="read"] {
-  background: color-mix(in srgb, var(--color-paper) 82%, var(--color-night));
-}
-.tape[data-row="now"] .tape-glyph[data-kind="check"],
-.tape[data-row="now"] .tape-glyph[data-kind="edit"] {
-  background: var(--color-paper);
-}
-.tape[data-row="now"] .tape-glyph[data-kind="test"] {
-  border-color: var(--color-paper);
-}
-/* Medium: calls no longer made become faint drift ghosts in place. */
-.figure-root[data-effort="medium"] .tape-glyph[data-drop] {
-  background: transparent;
-  border: 1px dashed var(--color-drift);
-  opacity: 0.85;
-}
-/* Rebuild: the Now tape redraws left to right on every flip (two names so it restarts). */
-.figure-root[data-flip="a"] .tape[data-row="now"] .tape-glyph {
-  animation: tape-build-a 0.42s var(--ease-out) both;
-  animation-delay: calc(var(--i) * 16ms);
-}
-.figure-root[data-flip="b"] .tape[data-row="now"] .tape-glyph {
-  animation: tape-build-b 0.42s var(--ease-out) both;
-  animation-delay: calc(var(--i) * 9ms);
-}
-@keyframes tape-build-a {
-  from {
-    transform: scaleY(0);
-    opacity: 0;
-  }
-}
-@keyframes tape-build-b {
-  from {
-    transform: scaleY(0);
-    opacity: 0;
-  }
-}
-/* Legend keys, fixed size. */
-.tape-key {
-  display: block;
-  width: 8px;
-  border-radius: 1.5px;
-}
-.tape-key[data-kind="read"] {
-  height: 14px;
-  background: color-mix(in srgb, var(--color-paper) 70%, var(--color-night));
-}
-.tape-key[data-kind="check"] {
-  height: 6px;
-  background: var(--color-paper);
-}
-.tape-key[data-kind="edit"] {
-  height: 22px;
-  background: var(--color-paper);
-}
-.tape-key[data-kind="test"] {
-  height: 18px;
-  border: 1.5px solid var(--color-paper);
-}
-.tape-key[data-ghost] {
-  background: transparent;
-  border: 1px dashed var(--color-drift);
+    stroke 0.8s var(--ease-out),
+    fill 0.8s var(--ease-out),
+    fill-opacity 0.8s var(--ease-out);
 }
 
-/* Big number: 6.6 → 2.0, counted by rAF. */
-.big-figure {
-  display: flex;
-  align-items: baseline;
-  font-size: 64px;
-  font-weight: 500;
-  line-height: 0.95;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-}
-@media (min-width: 1024px) {
-  .big-figure {
-    font-size: 88px;
-  }
-}
-.big-arrow {
-  margin: 0 0.2em;
-  font-size: 0.45em;
-  color: var(--color-fog);
-  transform: translateY(-0.35em);
-}
-.big-now {
-  display: inline-block;
-  min-width: 1.9ch;
-  color: var(--color-paper);
-  transition: color 0.6s var(--ease-out) 0.2s;
-}
-.figure-root[data-effort="medium"] .big-now {
-  color: var(--color-drift);
+.radar-current[data-effort="medium"] {
+  fill: var(--color-drift);
+  fill-opacity: 0.1;
+  stroke: var(--color-drift);
 }
 
-/* Dumbbell. Phones: label + delta on one line, track below; md+: one line. */
-.db-key-tick {
-  width: 2px;
-  height: 12px;
-  background: var(--color-signal);
+/* Vertex overlay: zero-size anchors positioned in %, marks sized in CSS px. */
+.radar-vertex {
+  position: absolute;
+  width: 0;
+  height: 0;
 }
-.db-key-dot {
+
+/* Flagged vertex: 8px drift dot with a 2px night ring. */
+.radar-flag {
+  position: absolute;
+  left: -4px;
+  top: -4px;
   width: 8px;
   height: 8px;
   border-radius: 999px;
-  background: var(--color-paper);
-  transition: background-color 0.4s var(--ease-out);
-}
-.db-key-dot[data-effort="medium"] {
   background: var(--color-drift);
-}
-.db-row {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-areas: "label delta" "track track";
-  align-items: center;
-  column-gap: 16px;
-  row-gap: 2px;
-  padding: 6px 0;
-}
-@media (min-width: 768px) {
-  .db-row {
-    grid-template-columns: 11.5em 1fr 3.6em;
-    grid-template-areas: "label track delta";
-    height: 40px;
-    padding: 0;
-  }
-}
-.db-row[data-gap] {
-  margin-top: 12px;
-  padding-top: 18px;
-  border-top: 1px solid var(--color-rule-night);
-}
-@media (min-width: 768px) {
-  .db-row[data-gap] {
-    height: 58px;
-    padding-top: 18px;
-  }
-}
-.db-label {
-  grid-area: label;
-  font-size: 14px;
-  color: var(--color-paper);
-  white-space: nowrap;
-  transition: color 0.4s var(--ease-out);
-}
-.db-mark {
-  display: inline-block;
-  margin-left: 6px;
-  font-size: 9px;
-  vertical-align: 1px;
+  box-shadow: 0 0 0 2px var(--color-night);
   opacity: 0;
+  pointer-events: none;
   transition: opacity 0.4s var(--ease-out);
 }
-.db-delta {
-  grid-area: delta;
-  font-size: 13px;
-  text-align: right;
-  color: var(--color-fog);
-  transition: color 0.4s var(--ease-out);
+
+.radar-flag[data-on] {
+  opacity: 1;
+  transition-delay: 0.5s;
 }
-.db-row:not([data-flagged]) .db-label {
-  color: color-mix(in srgb, var(--color-paper) 72%, var(--color-night));
+
+.radar-hover {
+  position: absolute;
+  left: -6px;
+  top: -6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--color-paper);
+  opacity: 0;
+  pointer-events: none;
 }
-.figure-root[data-effort="medium"] .db-row:not([data-flagged]) .db-label {
-  color: var(--color-fog);
-}
-.db-row[data-flagged] .db-label,
-.db-row[data-flagged] .db-delta {
-  color: var(--color-drift);
-}
-.db-row[data-flagged] .db-mark {
+
+.radar-hover[data-on] {
   opacity: 1;
 }
-.db-track {
-  grid-area: track;
-  position: relative;
-  height: 20px;
-}
-.db-axis {
+
+.radar-label {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 1px;
-  background: var(--color-rule-night);
+  width: max-content;
+  max-width: 9.5em;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--color-fog);
+  pointer-events: none;
+  transition: color 0.4s var(--ease-out);
 }
-.db-tick {
-  position: absolute;
-  top: 2px;
-  bottom: 2px;
-  left: calc(var(--base) * 100%);
-  width: 2px;
-  margin-left: -1px;
-  background: var(--color-signal);
+
+.radar-label[data-flagged] {
+  color: var(--color-drift);
 }
-.db-line {
-  position: absolute;
-  top: calc(50% - 1px);
-  height: 2px;
-  left: calc(var(--now) * 100%);
-  width: calc((var(--base) - var(--now)) * 100%);
-  background: var(--color-fog);
+
+.radar-shift {
+  font-size: 9px;
+  vertical-align: 1px;
 }
-.db-dot {
-  position: absolute;
-  top: 50%;
-  left: calc(var(--now) * 100%);
-  width: 10px;
-  height: 10px;
-  margin: -5px 0 0 -5px;
-  border-radius: 999px;
-  background: var(--color-paper);
-  box-shadow: 0 0 0 2px var(--color-night);
-}
-.db-dot[data-on] {
-  box-shadow:
-    0 0 0 2px var(--color-night),
-    0 0 0 3.5px var(--color-paper);
-}
-.figure-root[data-effort="medium"] .db-row:not([data-flagged]) .db-dot {
-  background: var(--color-fog);
-}
-.db-row[data-flagged] .db-dot,
-.db-row[data-flagged] .db-line {
-  background: var(--color-drift);
-}
-.db-line,
-.db-dot {
-  transition:
-    left 0.8s var(--ease-out),
-    width 0.8s var(--ease-out),
-    background-color 0.4s var(--ease-out);
-}
-.figure-root[data-effort="medium"] .db-line,
-.figure-root[data-effort="medium"] .db-dot,
-.figure-root[data-effort="medium"] .db-label,
-.figure-root[data-effort="medium"] .db-delta,
-.figure-root[data-effort="medium"] .db-mark {
-  transition-delay: calc(350ms + var(--r) * 55ms);
-}
-/* ≥24px row target (md+); phones read the values from the visible deltas and the table. */
-.db-hit {
-  position: absolute;
-  inset: 0;
-  display: none;
-  cursor: default;
-}
-@media (min-width: 768px) {
-  .db-hit {
-    display: block;
+
+@media (max-width: 639.98px) {
+  .radar-label {
+    max-width: 6.6em;
+    font-size: 12px;
   }
 }
-.db-row[data-gap] .db-hit {
-  top: 18px;
-}
-.db-hit:focus-visible {
-  outline-offset: 0;
-}
-.db-tip {
+
+/* ≥24px hit target per vertex (md+); focus ring is a circle around the vertex. */
+.radar-hit {
   position: absolute;
-  bottom: calc(50% + 12px);
-  left: calc(var(--now) * 100%);
+  left: -14px;
+  top: -14px;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  cursor: default;
+}
+
+.radar-hit:focus-visible {
+  outline-offset: -4px;
+}
+
+/* Phones: vertices sit ~15px apart, too close for distinct 24px targets; the
+   visually hidden data table is the equivalent there. */
+@media (max-width: 767.98px) {
+  .radar-hit {
+    display: none;
+  }
+}
+
+.radar-tip {
+  position: absolute;
+  bottom: 18px;
   z-index: 2;
   width: max-content;
   max-width: 240px;
   padding: 8px 10px;
-  transform: translateX(-50%);
   background: var(--color-surface);
   border: 1px solid var(--color-rule-night);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
   font-size: 13px;
   line-height: 1.4;
+  text-align: left;
   pointer-events: none;
 }
 
-/* Verdict: both states share one grid cell (no layout shift), cross-fading. */
-.verdict-stack {
-  display: grid;
+.radar-tip[data-below] {
+  top: 18px;
+  bottom: auto;
 }
-.verdict-state {
-  grid-area: 1 / 1;
+
+.radar-tip[data-side="center"] {
+  left: 0;
+  transform: translateX(-50%);
+}
+
+.radar-tip[data-side="right"] {
+  left: -10px;
+}
+
+.radar-tip[data-side="left"] {
+  right: -10px;
+}
+
+/* Readout */
+.figure-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.figure-verdict-mark {
+  align-self: center;
+  width: 12px;
+  height: 12px;
+  background: var(--color-paper);
+  transition: background-color 0.4s var(--ease-out), box-shadow 0.4s var(--ease-out);
+}
+
+.figure-verdict-text {
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--color-paper);
+  transition: color 0.4s var(--ease-out);
+}
+
+.figure-verdict[data-effort="medium"] .figure-verdict-mark {
+  background: var(--color-drift);
+  box-shadow: none;
+}
+
+.figure-verdict[data-effort="medium"] .figure-verdict-text {
+  color: var(--color-drift);
+}
+
+/* Stack bisect: grows from 0 width over 0.6s on `medium`. */
+.bisect {
   opacity: 0;
   visibility: hidden;
   transition:
     opacity 0.3s var(--ease-out),
     visibility 0s linear 0.3s;
 }
-.verdict-state[data-shown] {
+
+.bisect[data-shown] {
   opacity: 1;
   visibility: visible;
-  transition: opacity 0.5s var(--ease-out);
-}
-.figure-root[data-effort="medium"] .verdict-state:not([data-shown]) {
-  transition-delay: 0.6s, 0.9s;
-}
-.figure-root[data-effort="medium"] .verdict-state[data-shown] {
-  transition-delay: 0.9s;
-}
-.verdict-status {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 28px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  color: var(--color-paper);
-}
-.verdict-mark {
-  width: 12px;
-  height: 12px;
-  flex: none;
-  background: var(--color-fog);
-}
-.verdict-status[data-effort="medium"] {
-  color: var(--color-drift);
-}
-.verdict-status[data-effort="medium"] .verdict-mark {
-  background: var(--color-drift);
-}
-.attr-bar {
-  display: flex;
-  gap: 2px;
-  height: 14px;
-  background: var(--color-rule-night);
-}
-.attr-bar[data-shown] {
-  background: transparent;
-}
-.attr-seg {
-  flex-basis: 0;
-  min-width: 3px;
-  visibility: hidden;
-}
-.attr-bar[data-shown] .attr-seg {
-  visibility: visible;
-}
-.figure-root[data-effort="medium"] .attr-bar[data-shown] {
-  clip-path: inset(0 100% 0 0);
-  animation: attr-grow 0.7s var(--ease-out) 1.1s forwards;
-}
-@keyframes attr-grow {
-  to {
-    clip-path: inset(0 0 0 0);
-  }
+  transition: opacity 0.2s var(--ease-out);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .figure-root *,
-  .figure-root *::before {
-    animation: none !important;
-    transition: none !important;
-  }
-  .figure-root[data-effort="medium"] .attr-bar[data-shown] {
-    clip-path: none;
+.bisect-bar {
+  display: flex;
+  gap: 2px;
+  height: 20px;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.6s var(--ease-out);
+}
+
+.bisect[data-shown] .bisect-bar {
+  clip-path: inset(0 0 0 0);
+}
+
+.bisect-seg {
+  flex-basis: 0;
+  min-width: 2px;
+}
+
+.bisect-seg:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.bisect-seg:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.bisect-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--color-paper);
+}
+
+.bisect-labels li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bisect-swatch {
+  width: 8px;
+  height: 8px;
+}
+
+/* Radius scale: the plot (and its HTML overlay) shrinks on phones to leave room for labels. */
+.radar-frame {
+  --rk: 1;
+}
+
+.radar-plot {
+  transform: scale(var(--rk));
+}
+
+@media (max-width: 639.98px) {
+  .radar-frame {
+    --rk: 0.78;
   }
 }
 
@@ -1364,6 +1368,7 @@ section[tabindex="-1"]:focus {
   color: var(--color-fog);
   transition: color 300ms var(--ease-out);
 }
+
 .diff-tab::after {
   content: "";
   position: absolute;
@@ -1375,16 +1380,20 @@ section[tabindex="-1"]:focus {
   transform: scaleX(0);
   transition: transform 400ms var(--ease-out);
 }
+
 .diff-tab:hover,
 .diff-tab[data-on] {
   color: var(--color-paper);
 }
+
 .diff-tab[data-on]::after {
   transform: scaleX(1);
 }
+
 .diff-tab:focus-visible {
   outline-offset: -2px;
 }
+
 /* Diff line: marker column + value; the value wraps anywhere on phones. */
 .diff-line {
   display: grid;
@@ -1392,12 +1401,14 @@ section[tabindex="-1"]:focus {
   white-space: pre-wrap;
   word-break: break-all;
 }
+
 @media (min-width: 768px) {
   .diff-line {
     white-space: pre;
     word-break: normal;
   }
 }
+
 /* The changed portion of the + line: a signal underline. */
 .diff-changed {
   text-decoration: underline;
@@ -1415,11 +1426,13 @@ section[tabindex="-1"]:focus {
   height: 3px;
   background: var(--color-signal);
 }
+
 .price-feature {
   display: flex;
   align-items: baseline;
   gap: 12px;
 }
+
 .price-feature::before {
   content: "";
   flex: none;
@@ -1438,50 +1451,62 @@ section[tabindex="-1"]:focus {
     margin-right: 0;
     opacity: 0;
   }
+
   [data-drift-row] .thesis-glyph[data-kind="read"],
   [data-drift-row] .thesis-glyph[data-kind="edit"] {
     background: var(--color-drift);
     box-shadow: none;
   }
+
   [data-drift-row] .thesis-glyph[data-kind="test"] {
     border-color: var(--color-drift);
   }
+
   .thesis-note {
     opacity: 1;
     transform: none;
   }
+
   .seismo-marker .seismo-dot {
     transform: scale(1);
   }
+
   .seismo-marker .seismo-event,
   .seismo-leader,
   .seismo-marker .seismo-beam {
     opacity: 1;
   }
+
   .seismo-card,
   .evidence-figure {
     opacity: 1 !important;
     transform: none !important;
     filter: none !important;
   }
+
   .seismo-card-bar {
     transform: scaleX(1) !important;
   }
+
   .scrub-statement [data-word] {
     color: var(--color-paper);
   }
 }
+
 html:not(.js) .seismo-marker .seismo-dot {
   transform: scale(1);
 }
+
 html:not(.js) .seismo-marker .seismo-event,
 html:not(.js) .seismo-leader,
 html:not(.js) .seismo-marker .seismo-beam {
   opacity: 1;
 }
+
 html:not(.js) .seismo-card-bar {
   transform: scaleX(1);
 }
+
 html:not(.js) .scrub-statement [data-word] {
   color: var(--color-paper);
 }

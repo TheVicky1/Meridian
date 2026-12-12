@@ -7,6 +7,7 @@
   --text: #f5f4ef;
   --muted: #a1a1aa;
   --accent: #f5e614;
+  --accent-fg: #f5e614;
 }
 
 html.light {
@@ -16,6 +17,7 @@ html.light {
   --text: #0a0a0a;
   --muted: #52525b;
   --accent: #f5e614;
+  --accent-fg: #92400e;
 }
 
 body {

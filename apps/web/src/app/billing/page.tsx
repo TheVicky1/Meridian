@@ -17,6 +17,7 @@ import {
   createBillingPortal,
   getMigrationCertificate,
   getOrgEntitlements,
+  issueMigrationCertificate,
   listAgents,
   listAuditLogs,
   listProviderKeys,
@@ -91,6 +92,12 @@ export default function BillingAndCompliancePage() {
   const currentAgent = agents.find((a) => a.id === selectedAgentId) ?? SEEDED_AGENT;
 
   useEffect(() => {
+    setCbEnabled(currentAgent.circuit_breaker_enabled);
+    setCbState(currentAgent.circuit_breaker_state);
+    setCanaryPct(currentAgent.canary_rollout_pct);
+  }, [currentAgent]);
+
+  useEffect(() => {
     void (async () => {
       const [ent, mc, logs, pKeys] = await Promise.all([
         getOrgEntitlements(currentAgent.org_id),
@@ -147,6 +154,19 @@ export default function BillingAndCompliancePage() {
     }
   };
 
+  const handleIssueCertificate = async () => {
+    try {
+      const issued = await issueMigrationCertificate(selectedAgentId, {
+        source_model: cert.source_model,
+        target_model: cert.target_model,
+      });
+      setCert(issued);
+      setStatusMsg(`Migration Certificate issued (${issued.verdict}: ${issued.source_model} -> ${issued.target_model}).`);
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : "Failed to issue Migration Certificate.");
+    }
+  };
+
   const handleExportAudit = (format: "json" | "csv") => {
     const content =
       format === "json"
@@ -170,7 +190,7 @@ export default function BillingAndCompliancePage() {
     <div className="mx-auto max-w-7xl space-y-6">
       <div className="flex flex-col justify-between gap-4 border-b pb-5 sm:flex-row sm:items-end" style={{ borderColor: "var(--border)" }}>
         <div>
-          <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--accent)" }}>
+          <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--accent-fg)" }}>
             Layer 5 · Billing, Protection & EU AI Act Compliance
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight">
@@ -234,8 +254,13 @@ export default function BillingAndCompliancePage() {
                   <button
                     type="button"
                     onClick={async () => {
-                      const res = await createBillingCheckout(currentAgent.org_id, "pro");
-                      setStatusMsg(`Stripe Checkout ready: ${res.checkout_url}`);
+                      try {
+                        const res = await createBillingCheckout(currentAgent.org_id, "pro");
+                        window.open(res.checkout_url, "_blank", "noopener,noreferrer");
+                        setStatusMsg(`Stripe Checkout opened: ${res.checkout_url}`);
+                      } catch (err) {
+                        setStatusMsg(err instanceof Error ? err.message : "Failed to start checkout.");
+                      }
                     }}
                     className="inline-flex w-full items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold text-black"
                     style={{ backgroundColor: "var(--accent)" }}
@@ -243,12 +268,29 @@ export default function BillingAndCompliancePage() {
                     <CreditCard className="h-3.5 w-3.5" /> Upgrade to Pro
                   </button>
                 )}
+                {p.id === "enterprise" && !isCurrent && (
+                  <a
+                    href="mailto:founders@meridian.dev?subject=Meridian%20Enterprise%20Inquiry"
+                    onClick={() =>
+                      setStatusMsg("Enterprise inquiry ready: founders@meridian.dev (VPC / SSO / Attack Lab)")
+                    }
+                    className="inline-flex w-full items-center justify-center rounded-md border px-3 py-1.5 font-mono text-xs hover:border-amber-400"
+                    style={{ borderColor: "var(--border)" }}
+                  >
+                    Contact Sales
+                  </a>
+                )}
                 {isCurrent && (
                   <button
                     type="button"
                     onClick={async () => {
-                      const res = await createBillingPortal(currentAgent.org_id);
-                      setStatusMsg(`Stripe Customer Portal: ${res.portal_url}`);
+                      try {
+                        const res = await createBillingPortal(currentAgent.org_id);
+                        window.open(res.portal_url, "_blank", "noopener,noreferrer");
+                        setStatusMsg(`Stripe Customer Portal opened: ${res.portal_url}`);
+                      } catch (err) {
+                        setStatusMsg(err instanceof Error ? err.message : "Failed to open billing portal.");
+                      }
                     }}
                     className="w-full rounded-md border px-3 py-1.5 font-mono text-xs hover:bg-white/5"
                     style={{ borderColor: "var(--border)" }}
@@ -270,7 +312,7 @@ export default function BillingAndCompliancePage() {
         >
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-base font-semibold">
-              <Shield className="h-4 w-4" style={{ color: "var(--accent)" }} />
+              <Shield className="h-4 w-4" style={{ color: "var(--accent-fg)" }} />
               Layer 5 Circuit Breaker & Canary Rollout
             </h2>
             <span className="rounded bg-white/10 px-2 py-0.5 font-mono text-xs">{cbState}</span>
@@ -333,7 +375,7 @@ export default function BillingAndCompliancePage() {
           style={{ borderColor: "var(--border)", backgroundColor: "var(--surface)" }}
         >
           <h2 className="flex items-center gap-2 text-base font-semibold">
-            <KeyRound className="h-4 w-4" style={{ color: "var(--accent)" }} />
+            <KeyRound className="h-4 w-4" style={{ color: "var(--accent-fg)" }} />
             AES-256-GCM BYOK Vault (Background Canaries & Replay)
           </h2>
           <form onSubmit={handleSaveKey} className="grid gap-2 sm:grid-cols-3">
@@ -383,7 +425,7 @@ export default function BillingAndCompliancePage() {
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Award className="h-5 w-5" style={{ color: "var(--accent)" }} />
+            <Award className="h-5 w-5" style={{ color: "var(--accent-fg)" }} />
             <h2 className="text-base font-semibold">
               Migration Certificate: {cert.source_model} → {cert.target_model}
             </h2>
@@ -396,6 +438,14 @@ export default function BillingAndCompliancePage() {
             >
               {cert.verdict}
             </span>
+            <button
+              type="button"
+              onClick={handleIssueCertificate}
+              className="rounded-md px-3 py-1 text-xs font-semibold text-black"
+              style={{ backgroundColor: "var(--accent)" }}
+            >
+              Issue Certificate
+            </button>
             <button
               type="button"
               onClick={() => window.print()}

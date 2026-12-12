@@ -37,6 +37,7 @@ export default function FlightRecorderPage() {
   const [goldenOnly, setGoldenOnly] = useState(false);
   const [query, setQuery] = useState("");
   const [fromFallback, setFromFallback] = useState(false);
+  const [loadingDetail, setLoadingDetail] = useState(false);
 
   useEffect(() => {
     void (async () => {
@@ -60,11 +61,25 @@ export default function FlightRecorderPage() {
   }, [selectedAgentId, goldenOnly]);
 
   useEffect(() => {
-    if (!selectedId) return;
+    if (!selectedId) {
+      setDetail(null);
+      return;
+    }
+    let active = true;
+    setLoadingDetail(true);
     void (async () => {
-      const d = await getSessionDetail(selectedId);
-      setDetail(d);
+      try {
+        const d = await getSessionDetail(selectedId);
+        if (active) setDetail(d);
+      } catch {
+        if (active) setDetail(null);
+      } finally {
+        if (active) setLoadingDetail(false);
+      }
     })();
+    return () => {
+      active = false;
+    };
   }, [selectedId]);
 
   const filtered = useMemo(() => {
@@ -107,7 +122,7 @@ export default function FlightRecorderPage() {
     <div className="mx-auto max-w-7xl space-y-6">
       <div className="flex flex-col justify-between gap-4 border-b pb-5 sm:flex-row sm:items-end" style={{ borderColor: "var(--border)" }}>
         <div>
-          <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--accent)" }}>
+          <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--accent-fg)" }}>
             Layer 0 · Flight Recorder
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight">
@@ -224,7 +239,15 @@ export default function FlightRecorderPage() {
           className="space-y-5 rounded-xl border p-5 lg:col-span-7"
           style={{ borderColor: "var(--border)", backgroundColor: "var(--surface)" }}
         >
-          {detail ? (
+          {loadingDetail ? (
+            <p className="p-6 text-center font-mono text-xs" style={{ color: "var(--muted)" }}>
+              Loading OpenCassette v1.0 trace...
+            </p>
+          ) : filtered.length === 0 ? (
+            <p className="p-6 text-center text-sm" style={{ color: "var(--muted)" }}>
+              No sessions match the current filter. Clear the search query to inspect recorded cassettes.
+            </p>
+          ) : detail ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4" style={{ borderColor: "var(--border)" }}>
                 <div>
@@ -302,7 +325,7 @@ export default function FlightRecorderPage() {
                             key={tc.id || `${step.step_index}-${i}`}
                             className="flex items-center gap-2 rounded bg-black/25 px-2.5 py-1.5 font-mono text-xs"
                           >
-                            <Terminal className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--accent)" }} />
+                            <Terminal className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--accent-fg)" }} />
                             <span className="font-semibold">{tc.name}</span>
                             <span className="truncate" style={{ color: "var(--muted)" }}>
                               {JSON.stringify(tc.arguments || {})}

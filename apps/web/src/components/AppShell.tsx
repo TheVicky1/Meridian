@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   Activity,
   AlertTriangle,
@@ -9,7 +10,6 @@ import {
   FileSearch,
   FlaskConical,
   Globe,
-  HelpCircle,
   LayoutDashboard,
   Menu,
   Moon,
@@ -17,6 +17,7 @@ import {
   Sun,
   X,
 } from "lucide-react";
+import { getCurrentRole, setCurrentRole, type MeridianRole } from "@/lib/api";
 
 const NAV_ITEMS = [
   { href: "/", label: "Overview", icon: LayoutDashboard },
@@ -30,9 +31,18 @@ const NAV_ITEMS = [
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [lightMode, setLightMode] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [role, setRole] = useState<MeridianRole>("Engineer");
+
+  useEffect(() => {
+    setRole(getCurrentRole());
+    if (typeof window !== "undefined") {
+      setLightMode(window.localStorage.getItem("meridian_theme") === "light");
+    }
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -42,6 +52,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     } else {
       root.classList.add("dark");
       root.classList.remove("light");
+    }
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("meridian_theme", lightMode ? "light" : "dark");
     }
   }, [lightMode]);
 
@@ -109,19 +122,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className="ml-auto rounded px-1.5 py-0.5 text-[10px] font-mono uppercase text-black"
                 style={{ backgroundColor: "var(--accent)" }}
               >
-                v0.1
+                v1.0
               </span>
             </Link>
 
             <nav className="space-y-1">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
+                const active = pathname === item.href;
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
                     onClick={() => setMobileOpen(false)}
-                    className="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-white/5"
+                    aria-current={active ? "page" : undefined}
+                    className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                      active ? "border font-semibold" : "opacity-80 hover:opacity-100"
+                    }`}
+                    style={
+                      active
+                        ? { borderColor: "var(--border)", backgroundColor: "var(--bg)", color: "var(--accent-fg)" }
+                        : undefined
+                    }
                   >
                     <Icon className="h-4 w-4 opacity-80" />
                     <span>{item.label}</span>
@@ -132,7 +154,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div
-            className="mt-6 flex items-center justify-between border-t pt-4"
+            className="mt-6 flex items-center justify-between gap-2 border-t pt-4"
             style={{ borderColor: "var(--border)" }}
           >
             <button
@@ -145,16 +167,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span>{lightMode ? "Dark" : "Cream"}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setShortcutsOpen(true)}
-              className="flex items-center gap-1 rounded border px-2.5 py-1.5 text-xs font-mono"
+            <select
+              aria-label="RBAC Role"
+              value={role}
+              onChange={(e) => {
+                const next = e.target.value as MeridianRole;
+                setRole(next);
+                setCurrentRole(next);
+              }}
+              className="rounded border bg-transparent px-2 py-1.5 font-mono text-[11px] outline-none"
               style={{ borderColor: "var(--border)" }}
-              title="Keyboard shortcuts (?)"
+              title="Active RBAC Role"
             >
-              <HelpCircle className="h-3.5 w-3.5" />
-              <span>?</span>
-            </button>
+              <option value="Engineer" className="bg-neutral-900 text-white">Engineer</option>
+              <option value="Security Admin" className="bg-neutral-900 text-white">Security Admin</option>
+              <option value="Viewer" className="bg-neutral-900 text-white">Viewer</option>
+            </select>
           </div>
         </div>
       </aside>

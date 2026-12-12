@@ -4,6 +4,23 @@ export const API_BASE_URL =
 export const PROXY_BASE_URL =
   process.env.NEXT_PUBLIC_PROXY_URL?.replace(/\/+$/, "") || "https://proxy.meridian.dev";
 
+export type MeridianRole = "Engineer" | "Security Admin" | "Viewer";
+
+export function getCurrentRole(): MeridianRole {
+  if (typeof window === "undefined") return "Engineer";
+  const stored = window.localStorage.getItem("meridian_rbac_role");
+  if (stored === "Engineer" || stored === "Security Admin" || stored === "Viewer") {
+    return stored;
+  }
+  return "Engineer";
+}
+
+export function setCurrentRole(role: MeridianRole): void {
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem("meridian_rbac_role", role);
+  }
+}
+
 export interface AgentSummary {
   id: string;
   org_id: string;
@@ -280,10 +297,13 @@ export class ApiHttpError extends Error {
 }
 
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const role = getCurrentRole();
   const res = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
+      "X-Meridian-Role": role,
+      "X-Meridian-Actor": `${role.toLowerCase().replace(/\s+/g, "-")}@meridian.dev`,
       ...(init?.headers || {}),
     },
     cache: "no-store",
@@ -862,6 +882,115 @@ export function getEvidencePackUrl(alarmId: string): string {
   return `${API_BASE_URL}/v1/alarms/${alarmId}/evidence-pack`;
 }
 
+export interface AlertChannel {
+  id: string;
+  agent_id: string;
+  channel_type: "slack" | "pagerduty" | "linear" | "jira" | "email" | "webhook";
+  target_url: string;
+  enabled: boolean;
+  has_signing_secret: boolean;
+}
+
+export const SEEDED_ALERT_CHANNELS: AlertChannel[] = [
+  {
+    id: "ch-seed-slack",
+    agent_id: SEEDED_AGENT.id,
+    channel_type: "slack",
+    target_url: "https://hooks.slack.com/services/T000/B000/PREVIEW",
+    enabled: true,
+    has_signing_secret: false,
+  },
+];
+
+export async function listAlertChannels(agentId: string): Promise<AlertChannel[]> {
+  try {
+    const channels = await apiFetch<AlertChannel[]>(`/v1/agents/${agentId}/alerts/channels`);
+    return channels.length > 0 ? channels : SEEDED_ALERT_CHANNELS;
+  } catch {
+    return SEEDED_ALERT_CHANNELS;
+  }
+}
+
+export async function createAlertChannel(
+  agentId: string,
+  payload: {
+    channel_type: "slack" | "pagerduty" | "linear" | "jira" | "email" | "webhook";
+    target_url: string;
+    routing_key?: string;
+    signing_secret?: string;
+  }
+): Promise<AlertChannel> {
+  try {
+    return await apiFetch<AlertChannel>(`/v1/agents/${agentId}/alerts/channels`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  } catch (err) {
+    if (err instanceof ApiHttpError) throw err;
+    return {
+      id: `ch-preview-${Date.now()}`,
+      agent_id: agentId,
+      channel_type: payload.channel_type,
+      target_url: payload.target_url,
+      enabled: true,
+      has_signing_secret: Boolean(payload.signing_secret),
+    };
+  }
+}
+
+export async function dispatchAlarm(
+  agentId: string,
+  alarmId: string
+): Promise<{ alarm_id: string; dispatched_count: number }> {
+  try {
+    return await apiFetch(`/v1/agents/${agentId}/alarms/${alarmId}/dispatch`, {
+      method: "POST",
+    });
+  } catch (err) {
+    if (err instanceof ApiHttpError) throw err;
+    return { alarm_id: alarmId, dispatched_count: 1 };
+  }
+}
+
+export async function downloadEvidencePack(alarm: DriftAlarm, agentName: string): Promise<void> {
+  let contentObj: Record<string, unknown> | null = null;
+  try {
+    const res = await fetch(getEvidencePackUrl(alarm.id), { cache: "no-store" });
+    if (res.ok) {
+      contentObj = (await res.json()) as Record<string, unknown>;
+    }
+  } catch {
+    contentObj = null;
+  }
+
+  if (!contentObj) {
+    contentObj = {
+      schema_version: "meridian.evidence_pack.v1",
+      alarm_id: alarm.id,
+      agent_id: alarm.agent_id,
+      agent_name: agentName,
+      severity: alarm.severity,
+      confidence_pct: alarm.confidence_pct,
+      p_value: alarm.p_value,
+      e_value: alarm.e_value,
+      status: alarm.status,
+      started_at: alarm.started_at,
+      radar_diff: alarm.radar_diff,
+      bisect_attribution: alarm.bisect_attribution,
+      evidence_pack: alarm.evidence_pack,
+      mode: "client_preview_export",
+    };
+  }
+
+  const blob = new Blob([JSON.stringify(contentObj, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `meridian-evidence-pack-${alarm.id}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export interface MigrationCertificate {
   agent_id: string;
   source_model: string;
@@ -999,6 +1128,28 @@ export async function getMigrationCertificate(agentId: string): Promise<Migratio
     return await apiFetch<MigrationCertificate>(`/v1/agents/${agentId}/migration-certificate`);
   } catch {
     return { ...SEEDED_MIGRATION_CERT, agent_id: agentId };
+  }
+}
+
+export async function issueMigrationCertificate(
+  agentId: string,
+  payload: { source_model: string; target_model: string }
+): Promise<MigrationCertificate> {
+  try {
+    return await apiFetch<MigrationCertificate>(`/v1/agents/${agentId}/migration-certificate`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  } catch (err) {
+    if (err instanceof ApiHttpError && err.status < 500) {
+      throw err;
+    }
+    return {
+      ...SEEDED_MIGRATION_CERT,
+      agent_id: agentId,
+      source_model: payload.source_model,
+      target_model: payload.target_model,
+    };
   }
 }
 

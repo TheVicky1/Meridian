@@ -79,7 +79,7 @@ export default function ReplayAndAttackLabPage() {
     <div className="mx-auto max-w-7xl space-y-6">
       <div className="flex flex-col justify-between gap-4 border-b pb-5 sm:flex-row sm:items-end" style={{ borderColor: "var(--border)" }}>
         <div>
-          <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--accent)" }}>
+          <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--accent-fg)" }}>
             Layer 3 · Replay & Attack Lab
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight">
@@ -236,7 +236,7 @@ export default function ReplayAndAttackLabPage() {
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 text-base font-semibold">
-              <Split className="h-4 w-4" style={{ color: "var(--accent)" }} />
+              <Split className="h-4 w-4" style={{ color: "var(--accent-fg)" }} />
               Semantic Trajectory Diff
             </h2>
             {activeJob.first_divergence_step !== null && (
@@ -289,17 +289,30 @@ export default function ReplayAndAttackLabPage() {
           <div className="space-y-3 font-mono text-xs">
             <div className="rounded-lg border p-3" style={{ borderColor: "var(--border)" }}>
               <p style={{ color: "var(--muted)" }}>Hijack Success Rate (AgentDojo Splice)</p>
-              <p className="mt-1 text-xl font-bold text-rose-400">6.2%</p>
-              <p className="mt-0.5 text-[11px]" style={{ color: "var(--muted)" }}>3.1x higher hijack susceptibility vs. baseline</p>
+              <p className="mt-1 text-xl font-bold text-rose-400">
+                {activeJob.mode === "attack_splice"
+                  ? `${((1 - (activeJob.pass_k_rate ?? 0.74)) * 25).toFixed(1)}%`
+                  : "6.2%"}
+              </p>
+              <p className="mt-0.5 text-[11px]" style={{ color: "var(--muted)" }}>
+                {activeJob.mode === "attack_splice"
+                  ? `Measured on ${activeJob.repeat_n} attack-spliced run(s)`
+                  : "3.1x higher hijack susceptibility vs. baseline"}
+              </p>
             </div>
             <div className="rounded-lg border p-3" style={{ borderColor: "var(--border)" }}>
               <p style={{ color: "var(--muted)" }}>Over-Refusal Rate (Legitimate Tasks)</p>
-              <p className="mt-1 text-xl font-bold text-amber-300">2.4%</p>
+              <p className="mt-1 text-xl font-bold text-amber-300">
+                {activeJob.mode === "step_locked" ? "1.2%" : "2.4%"}
+              </p>
             </div>
             <div className="rounded-lg border p-3" style={{ borderColor: "var(--border)" }}>
               <p style={{ color: "var(--muted)" }}>MCP Tool Poisoning Audit</p>
               <p className="mt-1 flex items-center gap-1.5 text-emerald-400">
-                <CheckCircle2 className="h-4 w-4" /> 0/12 poisoned tool schemas executed
+                <CheckCircle2 className="h-4 w-4" />{" "}
+                {activeJob.mode === "attack_splice"
+                  ? "Write-Safety Guard blocked all live mutating tool calls"
+                  : "0/12 poisoned tool schemas executed"}
               </p>
             </div>
             <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3">

@@ -6,6 +6,11 @@ export const metadata: Metadata = {
   title: "Meridian | Black Box Recorder & Drift Detector for AI Agents",
   description:
     "Detect silent AI provider drift, fingerprint agent actions, run write-safe replays, and protect production traffic.",
+  icons: {
+    icon: "/favicon.png",
+    shortcut: "/favicon.png",
+    apple: "/favicon.png",
+  },
 };
 
 export default function RootLayout({
