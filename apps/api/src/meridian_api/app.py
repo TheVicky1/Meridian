@@ -18,6 +18,8 @@ from meridian_api.logging_setup import configure_logging
 from meridian_api.routes import (
     agents_router,
     alerts_router,
+    auth_router,
+    billing_router,
     fingerprints_router,
     imports_router,
     replays_router,
@@ -88,6 +90,8 @@ def create_app(
 
     app.include_router(agents_router)
     app.include_router(alerts_router)
+    app.include_router(auth_router)
+    app.include_router(billing_router)
     app.include_router(imports_router)
     app.include_router(replays_router)
     app.include_router(sessions_router)
