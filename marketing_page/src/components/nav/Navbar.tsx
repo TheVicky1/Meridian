@@ -2,6 +2,7 @@
 import { type MouseEvent, useCallback, useRef, useState } from "react";
 import Container from "@/components/Container";
 import Logo from "@/components/Logo";
+import Mascot from "@/components/Mascot";
 import { getLenis, scrollToHash } from "@/components/SmoothScroll";
 import { APP_URL, GITHUB_URL } from "@/lib/config";
 import MeridianRuler from "./MeridianRuler";
@@ -43,47 +44,47 @@ export default function Navbar() {
           <a
             href="#main"
             onClick={toTop}
-            className="nav-logo col-span-6 justify-self-start md:col-span-3"
+            className="nav-logo col-span-6 justify-self-start lg:col-span-4"
             aria-label="Meridian, back to top"
           >
-            <Logo size={28} title="" />
+            <Logo size={26} title="" />
           </a>
 
-          <nav aria-label="Primary" className="col-span-6 hidden justify-center md:flex">
-            <ul className="flex items-center gap-8">
-              {NAV_LINKS.map((l) => (
-                <li key={l.label}>
-                  <a
-                    href={l.href}
-                    className="nav-link"
-                    data-active={(l.section && l.section === activeSection) || undefined}
-                    onClick={l.section ? onAnchorClick : undefined}
-                    {...(l.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                  >
-                    {l.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          <div className="col-span-6 flex items-center justify-end gap-5 lg:col-span-8">
+            <nav aria-label="Primary" className="hidden items-center lg:flex">
+              <ul className="flex items-center gap-6">
+                {NAV_LINKS.map((l) => (
+                  <li key={l.label}>
+                    <a
+                      href={l.href}
+                      className="nav-link"
+                      data-active={(l.section && l.section === activeSection) || undefined}
+                      onClick={l.section ? onAnchorClick : undefined}
+                      {...(l.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                    >
+                      {l.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
 
-          <div className="col-span-6 flex items-center justify-end gap-5 md:col-span-3">
             <a
               href={GITHUB_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="nav-icon hidden md:inline-flex"
+              className="nav-icon hidden lg:inline-flex"
               aria-label="Meridian on GitHub"
             >
               <GitHubIcon />
             </a>
-            <a href={APP_URL} className="nav-cta hidden md:inline-flex">
+            <a href={APP_URL} className="nav-cta hidden lg:inline-flex">
               Enter the Explorer
             </a>
             <button
               ref={menuButtonRef}
               type="button"
-              className="nav-menu-button md:hidden"
+              className="nav-menu-button lg:hidden"
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
@@ -94,6 +95,24 @@ export default function Navbar() {
             </button>
           </div>
         </Container>
+        <a
+          href="#main"
+          onClick={toTop}
+          className="nav-mascot-notch hidden lg:flex"
+          aria-label="Meridian mascot, back to top"
+        >
+          <svg
+            className="nav-mascot-notch-bg"
+            viewBox="0 0 128 24"
+            width="128"
+            height="24"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="M0 0 C28 0 36 22 64 22 C92 22 100 0 128 0 Z" />
+          </svg>
+          <Mascot size={28} title="" className="relative z-10 -mt-3 transition-transform duration-200 group-hover:scale-105" />
+        </a>
         <MeridianRuler onActiveChange={setActiveSection} />
       </header>
       <MobileMenu open={menuOpen} onClose={closeMenu} />
