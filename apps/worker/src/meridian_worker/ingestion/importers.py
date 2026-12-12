@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any, Literal
 
 from cassette_schema import (
@@ -111,23 +112,53 @@ def _safe_provider(raw: str) -> Provider:
     return Provider.OPENAI
 
 
+def _content_text(content: Any) -> str | None:
+    """Flatten multimodal content arrays ([{"type": "text", "text": ...}]) to plain text."""
+    if content is None or isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts = [
+            str(part.get("text", "")) if isinstance(part, dict) else str(part) for part in content
+        ]
+        return "\n".join(p for p in parts if p)
+    return str(content)
+
+
+def _tool_call(scrubber: SessionPiiScrubber, tc: dict[str, Any], fallback_id: str) -> ToolCall:
+    """Accept {name, arguments} and OpenAI's {type: "function", function: {name, arguments}}."""
+    fn = tc.get("function") if isinstance(tc.get("function"), dict) else {}
+    name = tc.get("name") or fn.get("name") or "unknown"
+    args: Any = tc.get("arguments", fn.get("arguments")) or {}
+    if isinstance(args, str):
+        try:
+            args = json.loads(args)
+        except ValueError:
+            args = {"_raw": args}
+    if not isinstance(args, dict):
+        args = {"_value": args}
+    return ToolCall(
+        id=str(tc.get("id") or fallback_id),
+        name=str(name),
+        arguments=scrubber.scrub_value(args),
+        is_mutating=tc.get("is_mutating"),
+    )
+
+
 def _normalize_generic_messages(
     scrubber: SessionPiiScrubber, raw_msgs: list[dict[str, Any]]
 ) -> list[Step]:
     steps: list[Step] = []
-    for idx, msg in enumerate(raw_msgs):
+    if not isinstance(raw_msgs, list):
+        raise ValueError("trace messages must be a list")
+    for idx, msg in enumerate(m for m in raw_msgs if isinstance(m, dict)):
         role_raw = str(msg.get("role", "user")).lower()
         role = StepRole(role_raw) if role_raw in StepRole._value2member_map_ else StepRole.USER
-        content = msg.get("content")
-        scrubbed_content = scrubber.scrub_text(str(content)) if content is not None else None
+        content = _content_text(msg.get("content"))
+        scrubbed_content = scrubber.scrub_text(content) if content is not None else None
         tcs = [
-            ToolCall(
-                id=str(tc.get("id", f"tc_{idx}_{i}")),
-                name=str(tc["name"]),
-                arguments=scrubber.scrub_value(tc.get("arguments") or {}),
-                is_mutating=tc.get("is_mutating"),
-            )
+            _tool_call(scrubber, tc, f"tc_{idx}_{i}")
             for i, tc in enumerate(msg.get("tool_calls") or [])
+            if isinstance(tc, dict)
         ]
         if role == StepRole.TOOL:
             steps.append(

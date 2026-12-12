@@ -1,8 +1,12 @@
 FROM python:3.12-slim AS builder
 WORKDIR /app
 COPY packages/cassette_schema /app/packages/cassette_schema
+COPY apps/worker /app/apps/worker
 COPY apps/api /app/apps/api
-RUN pip wheel --no-cache-dir --wheel-dir /wheels /app/packages/cassette_schema /app/apps/api
+# The worker package provides the PII-scrubbing trace importers used by
+# POST /v1/imports/{source}. Without it the API fell back to a parser that stored
+# imported traces unscrubbed.
+RUN pip wheel --no-cache-dir --wheel-dir /wheels /app/packages/cassette_schema /app/apps/worker /app/apps/api
 
 FROM python:3.12-slim
 WORKDIR /app
