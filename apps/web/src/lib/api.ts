@@ -1131,6 +1131,28 @@ export async function getMigrationCertificate(agentId: string): Promise<Migratio
   }
 }
 
+export async function issueMigrationCertificate(
+  agentId: string,
+  payload: { source_model: string; target_model: string }
+): Promise<MigrationCertificate> {
+  try {
+    return await apiFetch<MigrationCertificate>(`/v1/agents/${agentId}/migration-certificate`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  } catch (err) {
+    if (err instanceof ApiHttpError && err.status < 500) {
+      throw err;
+    }
+    return {
+      ...SEEDED_MIGRATION_CERT,
+      agent_id: agentId,
+      source_model: payload.source_model,
+      target_model: payload.target_model,
+    };
+  }
+}
+
 export async function updateCircuitBreaker(
   agentId: string,
   payload: {

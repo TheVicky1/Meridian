@@ -30,7 +30,7 @@ export default function WeatherPage() {
     <div className="mx-auto max-w-7xl space-y-8">
       <header className="flex flex-col justify-between gap-4 border-b pb-6 sm:flex-row sm:items-end" style={{ borderColor: "var(--border)" }}>
         <div>
-          <p className="flex items-center gap-1.5 font-mono text-xs uppercase tracking-widest" style={{ color: "var(--accent)" }}>
+          <p className="flex items-center gap-1.5 font-mono text-xs uppercase tracking-widest" style={{ color: "var(--accent-fg)" }}>
             <Globe className="h-3.5 w-3.5" /> Public Model Change Index · No Login Required
           </p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight">

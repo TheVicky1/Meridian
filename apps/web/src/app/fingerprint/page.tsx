@@ -47,6 +47,7 @@ export default function FingerprintPage() {
   const [newRuleName, setNewRuleName] = useState("");
   const [firstTool, setFirstTool] = useState("check_order");
   const [secondTool, setSecondTool] = useState("refund");
+  const [ruleError, setRuleError] = useState<string | null>(null);
 
   useEffect(() => {
     void (async () => {
@@ -92,26 +93,36 @@ export default function FingerprintPage() {
   }, [fp]);
 
   const handleRuleToggle = async (rule: BehaviourRule, nextStatus: "active" | "disabled") => {
-    const updated = await updateRuleStatus(selectedAgentId, rule.id, nextStatus);
-    setRules((prev) => prev.map((r) => (r.id === rule.id ? updated : r)));
+    setRuleError(null);
+    try {
+      const updated = await updateRuleStatus(selectedAgentId, rule.id, nextStatus);
+      setRules((prev) => prev.map((r) => (r.id === rule.id ? updated : r)));
+    } catch (err) {
+      setRuleError(err instanceof Error ? err.message : "Failed to update rule status.");
+    }
   };
 
   const handleCreateRule = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newRuleName.trim()) return;
-    const created = await createAgentRule(selectedAgentId, {
-      name: newRuleName.trim(),
-      rule_spec: { type: "precedes", first: firstTool.trim(), second: secondTool.trim() },
-    });
-    setRules((prev) => [created, ...prev]);
-    setNewRuleName("");
+    setRuleError(null);
+    try {
+      const created = await createAgentRule(selectedAgentId, {
+        name: newRuleName.trim(),
+        rule_spec: { type: "precedes", first: firstTool.trim(), second: secondTool.trim() },
+      });
+      setRules((prev) => [created, ...prev]);
+      setNewRuleName("");
+    } catch (err) {
+      setRuleError(err instanceof Error ? err.message : "Failed to create behaviour rule.");
+    }
   };
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <div className="flex flex-col justify-between gap-4 border-b pb-5 sm:flex-row sm:items-end" style={{ borderColor: "var(--border)" }}>
         <div>
-          <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--accent)" }}>
+          <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--accent-fg)" }}>
             Layer 1 · Behaviour Fingerprint
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight">
@@ -238,7 +249,7 @@ export default function FingerprintPage() {
         <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
           <div>
             <h2 className="flex items-center gap-2 text-base font-semibold">
-              <ShieldCheck className="h-4 w-4" style={{ color: "var(--accent)" }} />
+              <ShieldCheck className="h-4 w-4" style={{ color: "var(--accent-fg)" }} />
               Behaviour Rules (Manual & Auto-Mined)
             </h2>
             <p className="text-xs" style={{ color: "var(--muted)" }}>
@@ -246,6 +257,12 @@ export default function FingerprintPage() {
             </p>
           </div>
         </div>
+
+        {ruleError && (
+          <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 font-mono text-xs text-rose-400">
+            {ruleError}
+          </div>
+        )}
 
         <form onSubmit={handleCreateRule} className="grid gap-2 sm:grid-cols-4">
           <input
