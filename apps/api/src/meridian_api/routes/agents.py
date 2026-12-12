@@ -73,7 +73,11 @@ def create_agent(payload: CreateAgentRequest, request: Request) -> CreateAgentRe
 
     with engine.begin() as conn:
         org_row = conn.execute(
-            text(f"SELECT id, plan, max_agents FROM organizations WHERE id = {org_expr}"),
+            # FOR UPDATE serialises concurrent registrations so max_agents holds.
+            text(
+                f"SELECT id, plan, max_agents FROM organizations WHERE id = {org_expr}"
+                + (" FOR UPDATE" if is_pg else "")
+            ),
             {"org_id": payload.org_id},
         ).mappings().first()
         if not org_row:

@@ -21,8 +21,10 @@ def purge_expired_sessions(
     )
     total_deleted = 0
 
-    with engine.begin() as conn:
-        while True:
+    # One short transaction per batch: a large backlog must not become a single
+    # long-running transaction that holds locks and bloats WAL.
+    while True:
+        with engine.begin() as conn:
             result = conn.execute(
                 text(
                     """
@@ -37,9 +39,9 @@ def purge_expired_sessions(
                 ),
                 {"cutoff": cutoff, "batch_size": batch_size},
             )
-            deleted = result.rowcount or 0
-            total_deleted += deleted
-            if deleted < batch_size:
-                break
+        deleted = result.rowcount or 0
+        total_deleted += deleted
+        if deleted < batch_size:
+            break
 
     return total_deleted

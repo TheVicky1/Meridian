@@ -112,6 +112,7 @@ async def test_fail_open_when_sink_and_policy_fail() -> None:
 
 @pytest.mark.asyncio
 async def test_circuit_breaker_tripped_rewrites_route_and_model() -> None:
+    """Same-provider fallback: model + allow-listed base URL are rewritten."""
     seen_urls: list[str] = []
     seen_bodies: list[dict] = []
 
@@ -126,6 +127,47 @@ async def test_circuit_breaker_tripped_rewrites_route_and_model() -> None:
 
     upstream_client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
     app = create_app(
+        config=ProxyConfig(fallback_host_allowlist=("fallback.example.com",)),
+        http_client=upstream_client,
+        sink=InMemoryExchangeSink(),
+        policy_lookup=TrippedPolicyLookup(),
+    )
+
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://meridian.local"
+    ) as client:
+        resp = await client.post(
+            "/a/ag_1/openai/v1/chat/completions",
+            json={"model": "gpt-4.1", "messages": [{"role": "user", "content": "hi"}]},
+        )
+
+    await asyncio.sleep(0.05)
+    await upstream_client.aclose()
+
+    assert resp.status_code == 200
+    assert seen_urls[0] == "https://fallback.example.com/v1/chat/completions"
+    assert seen_bodies[0]["model"] == "gpt-4.1-fallback"
+
+
+@pytest.mark.asyncio
+async def test_circuit_breaker_cross_provider_fallback_never_leaks_key() -> None:
+    """A tripped breaker pointing Anthropic traffic at OpenAI must not send the
+    customer's Anthropic key to OpenAI; the request stays on the original provider."""
+    seen: list[tuple[str, str]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append((str(request.url), request.headers.get("x-api-key", "")))
+        return httpx.Response(
+            200,
+            json={"id": "msg_1", "model": "claude-sonnet-4-6", "content": [{"type": "text", "text": "OK"}], "usage": {"input_tokens": 1, "output_tokens": 1}},
+        )
+
+    upstream_client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    app = create_app(
+        config=ProxyConfig(
+            anthropic_base_url="https://mock-anthropic.local/v1",
+            fallback_host_allowlist=("fallback.example.com",),
+        ),
         http_client=upstream_client,
         sink=InMemoryExchangeSink(),
         policy_lookup=TrippedPolicyLookup(),
@@ -136,22 +178,15 @@ async def test_circuit_breaker_tripped_rewrites_route_and_model() -> None:
     ) as client:
         resp = await client.post(
             "/a/ag_1/anthropic/v1/messages",
-            json={
-                "model": "claude-sonnet-4-6",
-                "system": "Be concise.",
-                "thinking": {"type": "enabled", "effort": "high"},
-                "messages": [{"role": "user", "content": "hi"}],
-            },
+            headers={"x-api-key": "sk-ant-live-secret"},
+            json={"model": "claude-sonnet-4-6", "messages": [{"role": "user", "content": "hi"}]},
         )
 
-    await asyncio.sleep(0.05)
     await upstream_client.aclose()
 
     assert resp.status_code == 200
-    assert seen_urls[0] == "https://fallback.example.com/v1/chat/completions"
-    assert seen_bodies[0]["model"] == "gpt-4.1-fallback"
-    assert seen_bodies[0]["messages"][0] == {"role": "system", "content": "Be concise."}
-    assert "thinking" not in seen_bodies[0]
+    assert resp.json()["content"][0]["text"] == "OK"
+    assert seen == [("https://mock-anthropic.local/v1/messages", "sk-ant-live-secret")]
 
 
 @pytest.mark.asyncio

@@ -1,0 +1,16 @@
+# Override for the end-to-end smoke test (.github/workflows/e2e.yml):
+# points the proxy at the local fake provider (scripts/fake_provider.py) and makes
+# the worker loop run every few seconds instead of every few minutes.
+services:
+  proxy:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      MERIDIAN_OPENAI_UPSTREAM: http://host.docker.internal:19999/v1
+      MERIDIAN_ANTHROPIC_UPSTREAM: http://host.docker.internal:19999/v1
+      MERIDIAN_GEMINI_UPSTREAM: http://host.docker.internal:19999/v1beta
+  worker:
+    environment:
+      MERIDIAN_SESSION_IDLE_S: "5"
+      MERIDIAN_FINGERPRINT_INTERVAL_S: "5"
+      MERIDIAN_DRIFT_INTERVAL_S: "20"

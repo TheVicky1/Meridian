@@ -93,8 +93,14 @@ def _parse_json(value: Any, default: Any = None) -> Any:
     return default
 
 
-def _get_agent_and_org(conn: Any, agent_id: str, is_pg: bool) -> dict[str, Any]:
+def _get_agent_and_org(
+    conn: Any, agent_id: str, is_pg: bool, *, lock: bool = False
+) -> dict[str, Any]:
+    """Load the agent + org plan. With lock=True (PostgreSQL) the agent row is held
+    FOR UPDATE until commit, so concurrent requests cannot all pass a spend/limit check
+    that is read before the insert."""
     id_expr = "CAST(:agent_id AS uuid)" if is_pg else ":agent_id"
+    lock_clause = "FOR UPDATE OF a" if (lock and is_pg) else ""
     row = conn.execute(
         text(
             f"""
@@ -103,6 +109,7 @@ def _get_agent_and_org(conn: Any, agent_id: str, is_pg: bool) -> dict[str, Any]:
             FROM agents a
             JOIN organizations o ON o.id = a.org_id
             WHERE a.id = {id_expr}
+            {lock_clause}
             """
         ),
         {"agent_id": agent_id},
@@ -150,7 +157,7 @@ def create_replay_job(
     res_expr = "CAST(:results AS jsonb)" if is_pg else ":results"
 
     with engine.begin() as conn:
-        agent_row = _get_agent_and_org(conn, agent_id, is_pg)
+        agent_row = _get_agent_and_org(conn, agent_id, is_pg, lock=True)
         plan = str(agent_row["plan"])
         monthly_limit = int(agent_row["monthly_replay_limit"])
 
@@ -407,7 +414,7 @@ def trigger_stack_bisect(
     res_expr = "CAST(:results AS jsonb)" if is_pg else ":results"
 
     with engine.begin() as conn:
-        agent_row = _get_agent_and_org(conn, agent_id, is_pg)
+        agent_row = _get_agent_and_org(conn, agent_id, is_pg, lock=True)
         if str(agent_row["plan"]) == "free":
             raise HTTPException(
                 status_code=status.HTTP_402_PAYMENT_REQUIRED,
@@ -521,14 +528,16 @@ def download_evidence_pack(alarm_id: str, request: Request) -> Response:
     }
     canonical = json.dumps(pack_body, separators=(",", ":"), sort_keys=True).encode("utf-8")
     cfg = request.app.state.config
-    secret = cfg.evidence_signing_key or cfg.vault_master_key
+    # Same key (and same dev default) as the worker's generate_evidence_pack, so a pack
+    # verifies the same way whichever service signed it. Never reuse the vault key.
+    secret = cfg.evidence_signing_key
     if not secret:
         if cfg.is_production:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail="MERIDIAN_EVIDENCE_SIGNING_KEY must be configured in production.",
             )
-        secret = "meridian-dev-evidence-key"
+        secret = "meridian-dev-signing-key"
     signature = hmac.new(secret.encode("utf-8"), canonical, hashlib.sha256).hexdigest()
     pack_body["hmac_sha256"] = signature
 

@@ -11,9 +11,9 @@ from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.engine import Engine
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import DataError, IntegrityError, OperationalError
 
-from meridian_api.config import ApiConfig
+from meridian_api.config import ApiConfig, validate_production_config
 from meridian_api.db import check_db_health, create_db_engine
 from meridian_api.logging_setup import configure_logging
 from meridian_api.routes import (
@@ -40,6 +40,7 @@ def create_app(
     """Create Meridian Control Plane FastAPI app with injectable config and DB engine."""
     cfg = config or ApiConfig()
     configure_logging(cfg.log_level)
+    validate_production_config(cfg)
     db_engine = engine or create_db_engine(cfg.database_url)
 
     app = FastAPI(
@@ -86,6 +87,24 @@ def create_app(
         return JSONResponse(
             status_code=503,
             content={"detail": "Database unreachable. Start PostgreSQL or check DATABASE_URL."},
+        )
+
+    @app.exception_handler(DataError)
+    def handle_db_data_error(request: Request, exc: DataError) -> JSONResponse:
+        # e.g. a non-UUID path/body id cast to uuid on PostgreSQL. SQLite silently
+        # returns no row here, which is why tests saw 404 and production saw 500.
+        logger.info("invalid_db_input", extra={"path": request.url.path})
+        return JSONResponse(
+            status_code=422,
+            content={"detail": "Invalid identifier or value."},
+        )
+
+    @app.exception_handler(IntegrityError)
+    def handle_db_integrity_error(request: Request, exc: IntegrityError) -> JSONResponse:
+        logger.info("db_constraint_violation", extra={"path": request.url.path})
+        return JSONResponse(
+            status_code=409,
+            content={"detail": "Request conflicts with existing data or a database constraint."},
         )
 
     @app.get("/health")
