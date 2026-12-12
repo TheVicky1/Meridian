@@ -15,7 +15,10 @@ def purge_expired_sessions(
     batch_size: int = 500,
 ) -> int:
     """Delete expired sessions (cascading to fingerprints) in bounded batches."""
-    cutoff = as_of or datetime.now(timezone.utc)
+    cutoff_dt = as_of or datetime.now(timezone.utc)
+    cutoff: datetime | str = (
+        cutoff_dt if engine.dialect.name == "postgresql" else cutoff_dt.isoformat()
+    )
     total_deleted = 0
 
     with engine.begin() as conn:
