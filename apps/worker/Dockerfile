@@ -11,4 +11,7 @@ COPY --from=builder /wheels /wheels
 RUN pip install --no-cache-dir /wheels/*.whl && rm -rf /wheels \
     && useradd --create-home meridian
 USER meridian
+# The scheduler touches this file every 30 s; a stale file means the worker is wedged.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD python -c "import os,sys,time; sys.exit(0 if time.time()-os.path.getmtime('/tmp/meridian-worker-heartbeat') < 120 else 1)"
 CMD ["python", "-m", "meridian_worker"]
