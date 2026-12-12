@@ -27,6 +27,8 @@ AXES = [
 
 def vectors_to_matrix(vectors: list[ActionFingerprintVector]) -> np.ndarray:
     """Convert ActionFingerprintVector list into an (N, 8) float64 feature matrix."""
+    if not vectors:
+        return np.empty((0, len(AXES)), dtype=np.float64)
     return np.array(
         [
             [
@@ -81,7 +83,9 @@ def calibrate_noise_floor(
         return NoiseFloor(mean_distance=0.0, std_distance=0.0, p95_distance=0.0)
 
     distances: list[float] = []
-    mats = [vectors_to_matrix(run) for run in baseline_runs]
+    mats = [vectors_to_matrix(run) for run in baseline_runs if run]
+    if len(mats) < 2:
+        return NoiseFloor(mean_distance=0.0, std_distance=0.0, p95_distance=0.0)
     for i in range(len(mats)):
         for j in range(i + 1, len(mats)):
             distances.append(energy_distance(mats[i], mats[j]))
@@ -200,6 +204,28 @@ def detect_drift(
     n_permutations: int = 500,
 ) -> DriftVerdict:
     """Evaluate drift using Noise Floor + Twin-Sample Permutation + E-value + BH-FDR."""
+    if len(baseline) < 2 or len(current) < 2:
+        # Not enough data to say anything (e.g. a brand-new agent). Report "none"
+        # instead of crashing the scheduled job on an empty matrix.
+        return DriftVerdict(
+            drifted=False,
+            severity="none",
+            energy_stat=0.0,
+            p_value=1.0,
+            confidence_pct=0.0,
+            e_value=1.0,
+            drifted_axes=[],
+            radar_diff=Radar8Axis(
+                file_reads_per_edit=1.0,
+                thinking_length=1.0,
+                tests_run_before_done=1.0,
+                checks_before_write_actions=1.0,
+                steps_per_task=1.0,
+                cost_per_task=1.0,
+                refusal_rate=1.0,
+                latency=1.0,
+            ),
+        )
     radar = compute_radar_8_axis(current, baseline)
     stat, p_val, conf = twin_sample_permutation_test(
         baseline, current, n_permutations=n_permutations

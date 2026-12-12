@@ -22,6 +22,8 @@ services:
       dockerfile: infra/db/Dockerfile
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://meridian:meridian@postgres:5432/meridian}
+      # Local demo data. Set MERIDIAN_SEED=false for real deployments.
+      MERIDIAN_SEED: ${MERIDIAN_SEED:-true}
     depends_on:
       postgres:
         condition: service_healthy
@@ -57,6 +59,10 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://meridian:meridian@postgres:5432/meridian}
       MERIDIAN_EVIDENCE_SIGNING_KEY: ${MERIDIAN_EVIDENCE_SIGNING_KEY:-dev-evidence-signing-key-change-me}
+      MERIDIAN_ENV: ${MERIDIAN_ENV:-development}
+      MERIDIAN_SESSION_IDLE_S: ${MERIDIAN_SESSION_IDLE_S:-120}
+      MERIDIAN_FINGERPRINT_INTERVAL_S: ${MERIDIAN_FINGERPRINT_INTERVAL_S:-30}
+      MERIDIAN_DRIFT_INTERVAL_S: ${MERIDIAN_DRIFT_INTERVAL_S:-900}
     depends_on:
       migrate:
         condition: service_completed_successfully

@@ -114,7 +114,11 @@ def generate_evidence_pack(
     signing_secret: str | None = None,
 ) -> dict[str, Any]:
     """Build a portable, HMAC-signed Evidence Pack (F5, F6) for providers or auditors."""
-    secret = signing_secret or os.environ.get("MERIDIAN_EVIDENCE_SIGNING_KEY") or "meridian-dev-signing-key"
+    secret = signing_secret or os.environ.get("MERIDIAN_EVIDENCE_SIGNING_KEY")
+    if not secret:
+        if os.environ.get("MERIDIAN_ENV", "development").strip().lower() in {"production", "prod"}:
+            raise RuntimeError("MERIDIAN_EVIDENCE_SIGNING_KEY must be set in production.")
+        secret = "meridian-dev-signing-key"
     payload = {
         "evidence_version": "1.0",
         "agent_id": agent_id,
