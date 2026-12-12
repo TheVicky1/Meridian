@@ -69,7 +69,11 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://meridian:meridian@postgres:5432/meridian}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      # MERIDIAN_ENV=production makes the API refuse to start with placeholder secrets.
+      MERIDIAN_ENV: ${MERIDIAN_ENV:-development}
+      MERIDIAN_WEB_BASE_URL: ${MERIDIAN_WEB_BASE_URL:-http://localhost:3000}
       MERIDIAN_VAULT_MASTER_KEY: ${MERIDIAN_VAULT_MASTER_KEY:-dev-only-32-byte-base64-key-change-me}
+      MERIDIAN_EVIDENCE_SIGNING_KEY: ${MERIDIAN_EVIDENCE_SIGNING_KEY:-dev-evidence-signing-key-change-me}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
     ports:

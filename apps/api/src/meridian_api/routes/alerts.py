@@ -101,22 +101,11 @@ def _parse_json(value: Any, default: Any = None) -> Any:
 
 
 def _ensure_alert_channels_table(conn: Any, is_pg: bool) -> None:
+    # On PostgreSQL the table is created by Alembic revision 20261212_0002. Creating it
+    # at request time raced on concurrent first requests, needed CREATE privilege for
+    # the app role and broke `alembic downgrade`. SQLite (tests/local) still self-creates.
     if is_pg:
-        conn.execute(
-            text(
-                """
-                CREATE TABLE IF NOT EXISTS alert_channels (
-                    id UUID PRIMARY KEY,
-                    agent_id UUID NOT NULL REFERENCES agents(id) ON DELETE CASCADE,
-                    channel_type TEXT NOT NULL,
-                    target_url TEXT NOT NULL,
-                    config JSONB NOT NULL DEFAULT '{}'::jsonb,
-                    enabled BOOLEAN NOT NULL DEFAULT true,
-                    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-                )
-                """
-            )
-        )
+        return
     else:
         conn.execute(
             text(
@@ -135,8 +124,14 @@ def _ensure_alert_channels_table(conn: Any, is_pg: bool) -> None:
         )
 
 
-def _get_agent_with_plan(conn: Any, agent_id: str, is_pg: bool) -> dict[str, Any]:
+def _get_agent_with_plan(
+    conn: Any, agent_id: str, is_pg: bool, *, lock: bool = False
+) -> dict[str, Any]:
+    """Load the agent + org plan. With lock=True (PostgreSQL) the agent row is held
+    FOR UPDATE until commit, so concurrent requests cannot all pass a spend/limit check
+    that is read before the insert."""
     id_expr = "CAST(:agent_id AS uuid)" if is_pg else ":agent_id"
+    lock_clause = "FOR UPDATE OF a" if (lock and is_pg) else ""
     row = conn.execute(
         text(
             f"""
@@ -144,6 +139,7 @@ def _get_agent_with_plan(conn: Any, agent_id: str, is_pg: bool) -> dict[str, Any
             FROM agents a
             JOIN organizations o ON o.id = a.org_id
             WHERE a.id = {id_expr}
+            {lock_clause}
             """
         ),
         {"agent_id": agent_id},
@@ -424,9 +420,13 @@ async def dispatch_alarm_notifications(
     agent_id: str,
     alarm_id: str,
     request: Request,
-    web_base_url: str = DEFAULT_WEB_BASE_URL,
+    web_base_url: str | None = None,
 ) -> dict[str, Any]:
     """Dispatch a drift alarm to all enabled notification channels."""
+    # Evidence links in Slack/PagerDuty/webhooks always use the configured dashboard URL.
+    # A caller-supplied base URL would let anyone put a phishing link into customer alerts.
+    del web_base_url
+    web_base_url = request.app.state.config.web_base_url or DEFAULT_WEB_BASE_URL
     require_roles(request, ("Engineer", "Security Admin"))
     engine: Engine = request.app.state.engine
     is_pg = _is_pg(engine)
@@ -504,7 +504,7 @@ def trigger_workload_canary(
     ledger_expr = "CAST(:id AS uuid)" if is_pg else ":id"
 
     with engine.begin() as conn:
-        agent_row = _get_agent_with_plan(conn, agent_id, is_pg)
+        agent_row = _get_agent_with_plan(conn, agent_id, is_pg, lock=True)
         _require_paid_plan(str(agent_row["plan"]), "workload_canary")
 
         cap = float(agent_row["max_daily_canary_spend_usd"])
