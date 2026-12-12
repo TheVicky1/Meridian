@@ -17,13 +17,12 @@ export const LANE_PAD_Y = 18;
 /** Desktop gutter for the lane labels, px. */
 export const LABEL_GUTTER = 136;
 /** Scanner position as a fraction of canvas width (SPEC §3.5). */
-const SCANNER_AT = 0.62;
+export const SCANNER_AT = 0.62;
 
-const GREY = "#4A4944";
+const GREY = "#54534D";
 const PAPER = "#F5F4EF";
 const DRIFT = "#FF4A3D";
 const NIGHT: [number, number, number] = [5, 5, 5];
-const SIGNAL_RGB: [number, number, number] = [245, 230, 20];
 const DRIFT_RGB: [number, number, number] = [255, 74, 61];
 const PAPER_RGB: [number, number, number] = [245, 244, 239];
 
@@ -87,7 +86,6 @@ export default function LaneCanvas({
     if (!ctx) return;
 
     const schedule = buildSchedule();
-    const signalSprite = makeSprite(SIGNAL_RGB);
     const driftSprite = makeSprite(DRIFT_RGB);
     const paperSprite = makeSprite(PAPER_RGB);
     const wide = window.matchMedia("(min-width: 768px)");
@@ -101,8 +99,6 @@ export default function LaneCanvas({
     let sx = 0;
     const laneY = new Float32Array(6);
     const pulse = new Float32Array(6);
-    let scanGrad: CanvasGradient | null = null;
-    let haloGrad: CanvasGradient | null = null;
     let fadeR: CanvasGradient | null = null;
     let fadeL: CanvasGradient | null = null;
 
@@ -119,16 +115,6 @@ export default function LaneCanvas({
       const pitch = (h - 2 * LANE_PAD_Y) / lanes;
       for (let i = 0; i < lanes; i++) laneY[i] = Math.round(LANE_PAD_Y + pitch * (i + 0.5));
 
-      scanGrad = ctx.createLinearGradient(0, 0, 0, h);
-      scanGrad.addColorStop(0, rgba(SIGNAL_RGB, 0));
-      scanGrad.addColorStop(0.08, rgba(SIGNAL_RGB, 0.95));
-      scanGrad.addColorStop(0.92, rgba(SIGNAL_RGB, 0.95));
-      scanGrad.addColorStop(1, rgba(SIGNAL_RGB, 0));
-      haloGrad = ctx.createLinearGradient(0, 0, 0, h);
-      haloGrad.addColorStop(0, rgba(SIGNAL_RGB, 0));
-      haloGrad.addColorStop(0.12, rgba(SIGNAL_RGB, 0.1));
-      haloGrad.addColorStop(0.88, rgba(SIGNAL_RGB, 0.1));
-      haloGrad.addColorStop(1, rgba(SIGNAL_RGB, 0));
       // Right ~10% fades out; the left edge fades in from the label gutter.
       fadeR = ctx.createLinearGradient(w * 0.9, 0, w, 0);
       fadeR.addColorStop(0, rgba(NIGHT, 0));
@@ -183,9 +169,10 @@ export default function LaneCanvas({
           if (c !== style) {
             ctx.fillStyle = style = c;
           }
-          ctx.globalAlpha = measured && !R[j] ? 0.9 : 1;
-          const th = KIND_HEIGHT[v];
-          ctx.fillRect(x - TICK_WIDTH / 2, y - th / 2, TICK_WIDTH, th);
+          ctx.globalAlpha = measured && !R[j] ? 0.95 : 1;
+          const th = KIND_HEIGHT[v] * 1.28;
+          const tw = TICK_WIDTH * 1.2;
+          ctx.fillRect(x - tw / 2, y - th / 2, tw, th);
         }
 
         // Crossing activity → a short pulse on the scanner, brightest at a
@@ -233,32 +220,15 @@ export default function LaneCanvas({
       }
       if (gutter > 0) ctx.clearRect(0, 0, gutter, h);
 
-      // ───── the scanner (the meridian) ─────
-      if (haloGrad && scanGrad) {
-        ctx.globalCompositeOperation = "lighter";
-        ctx.strokeStyle = haloGrad;
-        ctx.lineCap = "butt";
-        ctx.beginPath();
-        ctx.moveTo(sx, 0);
-        ctx.lineTo(sx, h);
-        ctx.lineWidth = 9;
-        ctx.globalAlpha = 1;
-        ctx.stroke();
-        ctx.lineWidth = 3.5;
-        ctx.globalAlpha = 0.6;
-        ctx.stroke();
-        for (let l = 0; l < lanes; l++) {
-          const p = pulse[l];
-          if (p < 0.02) continue;
-          ctx.globalAlpha = p * 0.85;
-          ctx.drawImage(signalSprite, sx - 17, laneY[l] - 28, 34, 56);
-        }
-        ctx.globalCompositeOperation = "source-over";
-        ctx.globalAlpha = 1;
-        ctx.strokeStyle = scanGrad;
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
+      // ───── soft lane blooms behind the frosted scanner lens ─────
+      ctx.globalCompositeOperation = "lighter";
+      for (let l = 0; l < lanes; l++) {
+        const p = pulse[l];
+        ctx.globalAlpha = 0.18 + p * 0.72;
+        ctx.drawImage(paperSprite, sx - 22, laneY[l] - 28, 44, 56);
       }
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
 
       onClockRef.current(t);
     };

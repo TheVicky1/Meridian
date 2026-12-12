@@ -5,7 +5,7 @@ import PauseButton from "@/components/PauseButton";
 import RevealHeading from "@/components/RevealHeading";
 import Section from "@/components/Section";
 import FindingsLog, { type FindingsLogApi } from "@/components/monitor/FindingsLog";
-import LaneCanvas, { LABEL_GUTTER, LANE_PAD_Y } from "@/components/monitor/LaneCanvas";
+import LaneCanvas, { LABEL_GUTTER, LANE_PAD_Y, SCANNER_AT } from "@/components/monitor/LaneCanvas";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { LANES } from "@/lib/monitor";
 
@@ -32,6 +32,11 @@ export default function Monitor() {
               reducedMotion={reducedMotion}
               onClock={onClock}
               onRunning={setRunning}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-2 bottom-2 w-[24px] -translate-x-1/2 rounded-full border border-paper/20 bg-white/[0.04] shadow-[inset_0_0_12px_rgba(255,255,255,0.06)] backdrop-blur-[8px]"
+              style={{ left: `${SCANNER_AT * 100}%` }}
             />
             <ul
               aria-hidden="true"
