@@ -1,8 +1,15 @@
 """API route modules."""
 
 from meridian_api.routes.agents import router as agents_router
+from meridian_api.routes.alerts import router as alerts_router
 from meridian_api.routes.fingerprints import router as fingerprints_router
 from meridian_api.routes.imports import router as imports_router
 from meridian_api.routes.sessions import router as sessions_router
 
-__all__ = ["agents_router", "fingerprints_router", "imports_router", "sessions_router"]
+__all__ = [
+    "agents_router",
+    "alerts_router",
+    "fingerprints_router",
+    "imports_router",
+    "sessions_router",
+]
