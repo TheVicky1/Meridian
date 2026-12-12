@@ -173,3 +173,18 @@ async def test_agent_registration_entitlement_gate_and_vault(tmp_path) -> None:
         assert ag_list.status_code == 200
         assert len(ag_list.json()) == 1
         assert ag_list.json()[0]["name"] == "refund-bot"
+
+
+@pytest.mark.asyncio
+async def test_operational_error_returns_503_json() -> None:
+    """Unreachable database returns structured 503 JSON instead of raw 500 text."""
+    bad_engine = create_engine("sqlite+pysqlite:///Z:/nonexistent_dir_002/missing.db")
+    app = create_app(
+        config=ApiConfig(database_url="sqlite+pysqlite:///Z:/nonexistent_dir_002/missing.db"),
+        engine=bad_engine,
+    )
+    transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        res = await client.get("/v1/agents")
+        assert res.status_code == 503
+        assert "Database unreachable" in res.json()["detail"]

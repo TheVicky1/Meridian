@@ -82,7 +82,7 @@ export default function RootCausePage() {
     <div className="mx-auto max-w-7xl space-y-6">
       <div className="flex flex-col justify-between gap-4 border-b pb-5 sm:flex-row sm:items-end" style={{ borderColor: "var(--border)" }}>
         <div>
-          <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--accent)" }}>
+          <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--accent-fg)" }}>
             Layer 4 · Root Cause & Evidence Pack
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight">
@@ -137,7 +137,7 @@ export default function RootCausePage() {
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-base font-semibold">
-            <FileSearch className="h-4 w-4" style={{ color: "var(--accent)" }} />
+            <FileSearch className="h-4 w-4" style={{ color: "var(--accent-fg)" }} />
             Stack Bisect Attribution
           </h2>
           <span className="rounded bg-rose-500/20 px-2.5 py-0.5 font-mono text-xs text-rose-300">
@@ -184,7 +184,7 @@ export default function RootCausePage() {
           style={{ borderColor: "var(--border)", backgroundColor: "var(--surface)" }}
         >
           <h2 className="flex items-center gap-2 text-base font-semibold">
-            <Calendar className="h-4 w-4" style={{ color: "var(--accent)" }} />
+            <Calendar className="h-4 w-4" style={{ color: "var(--accent-fg)" }} />
             First-Bad-Date Marker
           </h2>
           <p className="font-mono text-2xl font-bold">

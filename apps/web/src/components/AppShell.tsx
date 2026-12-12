@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   Activity,
   AlertTriangle,
@@ -30,6 +31,7 @@ const NAV_ITEMS = [
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [lightMode, setLightMode] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -37,6 +39,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setRole(getCurrentRole());
+    if (typeof window !== "undefined") {
+      setLightMode(window.localStorage.getItem("meridian_theme") === "light");
+    }
   }, []);
 
   useEffect(() => {
@@ -47,6 +52,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     } else {
       root.classList.add("dark");
       root.classList.remove("light");
+    }
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("meridian_theme", lightMode ? "light" : "dark");
     }
   }, [lightMode]);
 
@@ -114,19 +122,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className="ml-auto rounded px-1.5 py-0.5 text-[10px] font-mono uppercase text-black"
                 style={{ backgroundColor: "var(--accent)" }}
               >
-                v0.1
+                v1.0
               </span>
             </Link>
 
             <nav className="space-y-1">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
+                const active = pathname === item.href;
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
                     onClick={() => setMobileOpen(false)}
-                    className="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-white/5"
+                    aria-current={active ? "page" : undefined}
+                    className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                      active ? "border font-semibold" : "opacity-80 hover:opacity-100"
+                    }`}
+                    style={
+                      active
+                        ? { borderColor: "var(--border)", backgroundColor: "var(--bg)", color: "var(--accent-fg)" }
+                        : undefined
+                    }
                   >
                     <Icon className="h-4 w-4 opacity-80" />
                     <span>{item.label}</span>

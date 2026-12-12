@@ -79,7 +79,7 @@ export default function ReplayAndAttackLabPage() {
     <div className="mx-auto max-w-7xl space-y-6">
       <div className="flex flex-col justify-between gap-4 border-b pb-5 sm:flex-row sm:items-end" style={{ borderColor: "var(--border)" }}>
         <div>
-          <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--accent)" }}>
+          <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--accent-fg)" }}>
             Layer 3 · Replay & Attack Lab
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight">
@@ -236,7 +236,7 @@ export default function ReplayAndAttackLabPage() {
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 text-base font-semibold">
-              <Split className="h-4 w-4" style={{ color: "var(--accent)" }} />
+              <Split className="h-4 w-4" style={{ color: "var(--accent-fg)" }} />
               Semantic Trajectory Diff
             </h2>
             {activeJob.first_divergence_step !== null && (

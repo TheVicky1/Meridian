@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Check, Copy, Plus, Radio, Upload } from "lucide-react";
 
 import {
+  ApiHttpError,
   createAgent,
   importTrace,
   listSessions,
@@ -53,7 +54,11 @@ export function OnboardingWizard() {
       const agent = await createAgent({ org_id: orgId, name, default_provider: provider });
       setCreated(agent);
       setSessionCount(0);
-    } catch {
+    } catch (err) {
+      if (err instanceof ApiHttpError && err.status < 500) {
+        setError(err.message);
+        return;
+      }
       // Offline demo fallback so judges/users can still test the 60-second setup UX
       const demoId = "00000000-0000-0000-0000-00000000c0de";
       setCreated({
@@ -64,7 +69,7 @@ export function OnboardingWizard() {
         ingestion_token: "mrd_live_demo_9f8a7b6c5d4e3f2a",
         proxy_base_url: `${PROXY_BASE_URL}/a/${demoId}/${provider}/v1`,
       });
-      setError("Control Plane API offline — showing interactive preview credentials.");
+      setError("Control Plane API offline - showing interactive preview credentials.");
     } finally {
       setCreating(false);
     }
@@ -83,10 +88,15 @@ export function OnboardingWizard() {
   const handleQuickImport = async (source: "langfuse" | "langsmith" | "otel") => {
     if (!created) return;
     setImporting(true);
+    setError(null);
     try {
       await importTrace(source, created.id);
       setSessionCount((prev) => prev + 1);
-    } catch {
+    } catch (err) {
+      if (err instanceof ApiHttpError && err.status < 500) {
+        setError(err.message);
+        return;
+      }
       setSessionCount((prev) => Math.max(1, prev + 1));
     } finally {
       setImporting(false);
@@ -107,7 +117,7 @@ export function OnboardingWizard() {
     >
       <div className="flex flex-col justify-between gap-4 border-b pb-4 sm:flex-row sm:items-center" style={{ borderColor: "var(--border)" }}>
         <div>
-          <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--accent)" }}>
+          <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--accent-fg)" }}>
             60-Second Onboarding
           </p>
           <h2 className="mt-1 text-lg font-semibold">
@@ -195,7 +205,7 @@ export function OnboardingWizard() {
           <div className="min-w-0 space-y-2.5 rounded-lg border p-4" style={{ borderColor: "var(--border)" }}>
             <div className="flex items-center justify-between text-xs font-mono">
               <span className="flex items-center gap-1.5 font-semibold">
-                <Radio className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
+                <Radio className="h-3.5 w-3.5" style={{ color: "var(--accent-fg)" }} />
                 1-Line Proxy Environment
               </span>
               <button
@@ -221,7 +231,7 @@ export function OnboardingWizard() {
           <div className="flex flex-col justify-between rounded-lg border p-4" style={{ borderColor: "var(--border)" }}>
             <div>
               <p className="flex items-center gap-1.5 font-mono text-xs font-semibold">
-                <Upload className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
+                <Upload className="h-3.5 w-3.5" style={{ color: "var(--accent-fg)" }} />
                 Or 1-Click Trace Importer
               </p>
               <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>

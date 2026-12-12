@@ -11,6 +11,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.engine import Engine
+from sqlalchemy.exc import OperationalError
 
 from meridian_api.config import ApiConfig
 from meridian_api.db import check_db_health, create_db_engine
@@ -43,7 +44,7 @@ def create_app(
 
     app = FastAPI(
         title="Meridian Control Plane API",
-        version="0.1.0",
+        version="1.0.0",
         description="Control Plane REST API for Meridian AI Agent Observability & Drift Detection.",
     )
     app.state.config = cfg
@@ -75,6 +76,17 @@ def create_app(
             },
         )
         return response
+
+    @app.exception_handler(OperationalError)
+    def handle_db_operational_error(request: Request, exc: OperationalError) -> JSONResponse:
+        logger.warning(
+            "database_unreachable",
+            extra={"path": request.url.path, "error": str(exc.orig or exc)},
+        )
+        return JSONResponse(
+            status_code=503,
+            content={"detail": "Database unreachable. Start PostgreSQL or check DATABASE_URL."},
+        )
 
     @app.get("/health")
     def health() -> Response:

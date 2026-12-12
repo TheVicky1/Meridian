@@ -131,7 +131,7 @@ export default function DriftAlarmsPage() {
     <div className="mx-auto max-w-7xl space-y-6">
       <div className="flex flex-col justify-between gap-4 border-b pb-5 sm:flex-row sm:items-end" style={{ borderColor: "var(--border)" }}>
         <div>
-          <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--accent)" }}>
+          <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--accent-fg)" }}>
             Layer 2 · Drift Alarm & Deprecation Radar
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight">
@@ -296,7 +296,7 @@ export default function DriftAlarmsPage() {
         style={{ borderColor: "var(--border)", backgroundColor: "var(--surface)" }}
       >
         <div className="flex items-center gap-2">
-          <Bell className="h-4 w-4" style={{ color: "var(--accent)" }} />
+          <Bell className="h-4 w-4" style={{ color: "var(--accent-fg)" }} />
           <h2 className="text-base font-semibold">Alert Notification Channels (SSRF-Protected)</h2>
         </div>
 
@@ -360,7 +360,7 @@ export default function DriftAlarmsPage() {
         style={{ borderColor: "var(--border)", backgroundColor: "var(--surface)" }}
       >
         <div className="mb-4 flex items-center gap-2">
-          <ShieldAlert className="h-4 w-4" style={{ color: "var(--accent)" }} />
+          <ShieldAlert className="h-4 w-4" style={{ color: "var(--accent-fg)" }} />
           <h2 className="text-base font-semibold">Deprecation Radar</h2>
         </div>
         <div className="overflow-x-auto">
