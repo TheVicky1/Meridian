@@ -11,7 +11,12 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 def _derive_aes_key(master_secret: str | None) -> bytes:
     """Derive a 32-byte AES-256 key from MERIDIAN_VAULT_MASTER_KEY."""
-    secret = master_secret or os.environ.get("MERIDIAN_VAULT_MASTER_KEY") or "meridian-dev-vault-key"
+    secret = master_secret or os.environ.get("MERIDIAN_VAULT_MASTER_KEY")
+    if not secret:
+        env = os.environ.get("MERIDIAN_ENV", "development").strip().lower()
+        if env in {"production", "prod"}:
+            raise RuntimeError("MERIDIAN_VAULT_MASTER_KEY must be set in production.")
+        secret = "meridian-dev-vault-key"
     return hashlib.sha256(secret.encode("utf-8")).digest()
 
 

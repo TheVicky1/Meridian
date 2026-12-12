@@ -24,6 +24,7 @@ export default function ReplayAndAttackLabPage() {
   const [systemPrompt, setSystemPrompt] = useState("Read relevant files thoroughly before editing.");
   const [repeatN, setRepeatN] = useState(5);
   const [running, setRunning] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [activeJob, setActiveJob] = useState<ReplayJob>(SEEDED_REPLAY_JOB);
   const [history, setHistory] = useState<ReplayJob[]>([SEEDED_REPLAY_JOB]);
 
@@ -49,6 +50,7 @@ export default function ReplayAndAttackLabPage() {
   const handleLaunch = async (e: React.FormEvent) => {
     e.preventDefault();
     setRunning(true);
+    setErrorMsg(null);
     try {
       const job = await createReplayJob(selectedAgentId, {
         mode,
@@ -62,6 +64,8 @@ export default function ReplayAndAttackLabPage() {
       });
       setActiveJob(job);
       setHistory((prev) => [job, ...prev]);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to launch replay.");
     } finally {
       setRunning(false);
     }
@@ -104,6 +108,11 @@ export default function ReplayAndAttackLabPage() {
       </div>
 
       {/* Launcher Form */}
+      {errorMsg && (
+        <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 font-mono text-xs text-rose-300">
+          {errorMsg}
+        </div>
+      )}
       <form
         onSubmit={handleLaunch}
         className="grid gap-3 rounded-xl border p-5 sm:grid-cols-2 lg:grid-cols-6"

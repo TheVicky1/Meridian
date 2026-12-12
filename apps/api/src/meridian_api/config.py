@@ -23,6 +23,12 @@ class ApiConfig:
         default_factory=lambda: _parse_cors_origins(os.environ.get("CORS_ORIGINS"))
     )
     vault_master_key: str | None = os.environ.get("MERIDIAN_VAULT_MASTER_KEY")
+    evidence_signing_key: str | None = os.environ.get("MERIDIAN_EVIDENCE_SIGNING_KEY")
     stripe_secret_key: str | None = os.environ.get("STRIPE_SECRET_KEY")
     stripe_webhook_secret: str | None = os.environ.get("STRIPE_WEBHOOK_SECRET")
+    environment: str = os.environ.get("MERIDIAN_ENV", "development")
     log_level: str = os.environ.get("LOG_LEVEL", "INFO")
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment.strip().lower() in {"production", "prod"}

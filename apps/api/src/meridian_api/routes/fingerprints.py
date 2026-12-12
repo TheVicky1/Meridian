@@ -11,6 +11,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
+from meridian_api.auth import require_roles
+
 router = APIRouter(prefix="/v1/agents/{agent_id}", tags=["fingerprint", "rules"])
 
 RADAR_AXES = (
@@ -239,6 +241,7 @@ def create_agent_rule(
     request: Request,
 ) -> BehaviourRuleResponse:
     """Create a manual behaviour rule (e.g. precedes, domain_allowlist, min_reads_before_edit)."""
+    require_roles(request, ("Engineer", "Security Admin"))
     rule_type = payload.rule_spec.get("type")
     if rule_type not in {"precedes", "domain_allowlist", "min_reads_before_edit"}:
         raise HTTPException(
@@ -295,6 +298,7 @@ def update_agent_rule(
     request: Request,
 ) -> BehaviourRuleResponse:
     """Approve (active), disable (disabled), or edit an existing behaviour rule."""
+    require_roles(request, ("Engineer", "Security Admin"))
     engine: Engine = request.app.state.engine
     is_pg = _is_pg(engine)
     agent_expr = "CAST(:agent_id AS uuid)" if is_pg else ":agent_id"

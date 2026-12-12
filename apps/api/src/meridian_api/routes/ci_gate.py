@@ -143,7 +143,7 @@ def run_statistical_ci_gate(payload: CiGateRequest, request: Request) -> JSONRes
     )
 
     return JSONResponse(
-        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY if regression else status.HTTP_200_OK,
+        status_code=422 if regression else status.HTTP_200_OK,
         content={
             "status": verdict,
             "agent_id": payload.agent_id,
