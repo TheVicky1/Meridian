@@ -42,6 +42,10 @@ class SessionPiiScrubber:
         idx = self._counters.get(kind, 0) + 1
         self._counters[kind] = idx
         token = f"<<{kind}_{idx}>>"
+        if kind == "EMAIL" and "@" in raw:
+            # Keep the domain: the mailbox is personal data, the domain is what
+            # domain_allowlist behaviour rules check (e.g. "only mail @corp.com").
+            token = f"{token}@{raw.rsplit('@', 1)[1].lower()}"
         self._map[raw] = token
         return token
 
