@@ -16,6 +16,7 @@ import {
   Sun,
   X,
 } from "lucide-react";
+import { getCurrentRole, setCurrentRole, type MeridianRole } from "@/lib/api";
 
 const NAV_ITEMS = [
   { href: "/", label: "Overview", icon: LayoutDashboard },
@@ -32,6 +33,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [lightMode, setLightMode] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [role, setRole] = useState<MeridianRole>("Engineer");
+
+  useEffect(() => {
+    setRole(getCurrentRole());
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -131,7 +137,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div
-            className="mt-6 flex items-center justify-between border-t pt-4"
+            className="mt-6 flex items-center justify-between gap-2 border-t pt-4"
             style={{ borderColor: "var(--border)" }}
           >
             <button
@@ -143,6 +149,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {lightMode ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
               <span>{lightMode ? "Dark" : "Cream"}</span>
             </button>
+
+            <select
+              aria-label="RBAC Role"
+              value={role}
+              onChange={(e) => {
+                const next = e.target.value as MeridianRole;
+                setRole(next);
+                setCurrentRole(next);
+              }}
+              className="rounded border bg-transparent px-2 py-1.5 font-mono text-[11px] outline-none"
+              style={{ borderColor: "var(--border)" }}
+              title="Active RBAC Role"
+            >
+              <option value="Engineer" className="bg-neutral-900 text-white">Engineer</option>
+              <option value="Security Admin" className="bg-neutral-900 text-white">Security Admin</option>
+              <option value="Viewer" className="bg-neutral-900 text-white">Viewer</option>
+            </select>
           </div>
         </div>
       </aside>

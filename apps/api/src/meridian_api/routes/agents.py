@@ -128,10 +128,12 @@ def create_agent(payload: CreateAgentRequest, request: Request) -> CreateAgentRe
 
 
 @router.get("", response_model=list[AgentSummary])
-def list_agents(org_id: str, request: Request) -> list[AgentSummary]:
-    """List all monitored agents belonging to an organization."""
+def list_agents(request: Request, org_id: str | None = None) -> list[AgentSummary]:
+    """List monitored agents, optionally filtered by org_id."""
     engine: Engine = request.app.state.engine
     org_expr = "CAST(:org_id AS uuid)" if _is_pg(engine) else ":org_id"
+    where_sql = f"WHERE org_id = {org_expr}" if org_id else ""
+    params = {"org_id": org_id} if org_id else {}
     with engine.connect() as conn:
         rows = conn.execute(
             text(
@@ -139,11 +141,11 @@ def list_agents(org_id: str, request: Request) -> list[AgentSummary]:
                 SELECT id, org_id, name, default_provider, circuit_breaker_enabled,
                        circuit_breaker_state, canary_rollout_pct, max_daily_canary_spend_usd
                 FROM agents
-                WHERE org_id = {org_expr}
+                {where_sql}
                 ORDER BY created_at DESC
                 """
             ),
-            {"org_id": org_id},
+            params,
         ).mappings().all()
 
     return [

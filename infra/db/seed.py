@@ -124,8 +124,8 @@ def seed() -> None:
     db_url = os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL)
     engine = create_engine(db_url)
 
-    org_id = str(uuid4())
-    agent_id = str(uuid4())
+    org_id = "00000000-0000-0000-0000-000000000001"
+    agent_id = "00000000-0000-0000-0000-00000000c0de"
     token_hash = hashlib.sha256(b"mrd_live_dev_seed_token").hexdigest()
     expires_at = datetime.now(timezone.utc) + timedelta(days=30)
 

@@ -160,6 +160,29 @@ async def stripe_webhook(request: Request) -> dict[str, Any]:
     }
 
 
+@router.get("/v1/orgs")
+def list_orgs(request: Request) -> list[dict[str, Any]]:
+    """List organizations for onboarding and workspace selection."""
+    engine: Engine = request.app.state.engine
+    with engine.connect() as conn:
+        rows = conn.execute(
+            text(
+                "SELECT id, name, plan, retention_days, max_agents, monthly_replay_limit FROM organizations ORDER BY created_at ASC"
+            )
+        ).mappings().all()
+    return [
+        {
+            "org_id": str(r["id"]),
+            "name": r["name"],
+            "plan": r["plan"],
+            "retention_days": int(r["retention_days"]),
+            "max_agents": int(r["max_agents"]),
+            "monthly_replay_limit": int(r["monthly_replay_limit"]),
+        }
+        for r in rows
+    ]
+
+
 @router.get("/v1/orgs/{org_id}/entitlements")
 def get_org_entitlements(org_id: str, request: Request) -> dict[str, Any]:
     """Return current plan and entitlement limits for an organization."""
