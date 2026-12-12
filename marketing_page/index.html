@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meridian | The Black Box Recorder &amp; Statistical Smoke Detector for AI Agents</title>
+  <meta
+    name="description"
+    content="Your agent changed. Your customers noticed first. Change one URL and get five layers of behavioural fingerprinting, calibrated drift alarms, write-safe replay, and root-cause proof."
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#top" class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">meridian</span>
+        <span class="brand-tag">detect · replay · prove</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#demo">Live Demo</a>
+        <a href="#layers">6 Layers</a>
+        <a href="#pricing">Pricing</a>
+        <a href="http://localhost:3000/weather" data-explorer-path="/weather">Weather Report</a>
+        <a href="http://localhost:3000" data-explorer-path="/" class="btn btn-primary btn-sm">
+          Enter the Explorer &rarr;
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- 1. Hero Section -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span class="pulse-dot"></span>
+            <span>NEUTRAL AI AGENT FLIGHT RECORDER · ZERO SDK LOCK-IN</span>
+          </div>
+          <h1>The black box recorder for the age of AI agents.</h1>
+          <p class="subheadline">
+            Your agent changed. Your customers noticed first. Change one URL and get five layers of protection.
+          </p>
+          <div class="cta-row">
+            <a href="http://localhost:3000" data-explorer-path="/" class="btn btn-primary">
+              Enter the Explorer &rarr;
+            </a>
+            <a href="http://localhost:3000/weather" data-explorer-path="/weather" class="btn btn-secondary">
+              View Live Weather Report
+            </a>
+          </div>
+          <p class="hero-footnote">
+            AMD needed 6,852 sessions and 3 weeks to prove a silent provider shift. Meridian catches it in minutes.
+          </p>
+        </div>
+
+        <!-- Animated ECG / Heartbeat Drift Line Card -->
+        <div class="ecg-card" aria-label="Live Behavioural Heartbeat Monitor">
+          <div class="ecg-header">
+            <span class="mono-label">LAYER 1 · BEHAVIOUR HEARTBEAT</span>
+            <span id="hero-ecg-badge" class="status-pill status-stable">CALIBRATED</span>
+          </div>
+          <svg class="ecg-svg" viewBox="0 0 420 120" role="img" aria-label="Animated ECG Drift Waveform">
+            <line x1="0" y1="60" x2="420" y2="60" stroke="#D6D3C9" stroke-dasharray="4 4" />
+            <path
+              id="ecg-path"
+              class="ecg-line"
+              d="M0,60 L75,60 L92,60 L102,22 L114,96 L126,38 L138,60 L215,60 L232,60 L242,22 L254,96 L266,38 L278,60 L420,60"
+              fill="none"
+              stroke="#0E8A16"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          <div class="ecg-footer">
+            <span>tool_order: stable</span>
+            <span>read_before_edit: 6.6</span>
+            <span>E-value: 1.1</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Interactive Clicker / Live Explorer Preview -->
+    <section id="demo" class="section border-top">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="mono-label">INTERACTIVE INCIDENT SIMULATOR · MARCH 2026</p>
+            <h2>Toggle <code>thinking_effort</code> and watch the 8-Axis Radar shift live</h2>
+          </div>
+          <div class="toggle-group" role="group" aria-label="Reasoning effort selector">
+            <button type="button" id="btn-effort-high" class="toggle-btn active">
+              thinking_effort: high (Baseline)
+            </button>
+            <button type="button" id="btn-effort-medium" class="toggle-btn">
+              thinking_effort: medium (Silent Drift)
+            </button>
+          </div>
+        </div>
+
+        <div class="demo-grid">
+          <!-- 8-Axis Radar SVG -->
+          <div class="card radar-card">
+            <div class="card-head">
+              <span class="mono-label">8-AXIS ACTION RADAR</span>
+              <span id="demo-status-pill" class="status-pill status-stable">GREEN · WITHIN NOISE FLOOR</span>
+            </div>
+            <div class="radar-wrap">
+              <svg id="radar-svg" viewBox="0 0 360 320" class="radar-svg" role="img" aria-label="8-Axis Behaviour Radar">
+                <!-- Grid rings & axes injected by app.js -->
+              </svg>
+            </div>
+            <div class="radar-legend">
+              <span><i class="swatch swatch-base"></i> Baseline (1.0)</span>
+              <span><i id="swatch-current" class="swatch swatch-good"></i> Current Workload</span>
+            </div>
+          </div>
+
+          <!-- Plain-English Evidence & Metrics -->
+          <div class="card metrics-card">
+            <div class="card-head">
+              <span class="mono-label">STATISTICAL VERDICT &amp; BISECT</span>
+              <span id="demo-confidence" class="mono-label">p = 0.4200 · E = 1.1</span>
+            </div>
+
+            <div class="metric-tiles">
+              <div class="tile">
+                <span class="tile-label">Files Read / Edit</span>
+                <strong id="metric-reads" class="tile-value">6.6</strong>
+              </div>
+              <div class="tile">
+                <span class="tile-label">Thinking Length</span>
+                <strong id="metric-thinking" class="tile-value">3,100 tok</strong>
+              </div>
+              <div class="tile">
+                <span class="tile-label">Pass^5 Reliability</span>
+                <strong id="metric-passk" class="tile-value">94%</strong>
+              </div>
+              <div class="tile">
+                <span class="tile-label">Primary Blame</span>
+                <strong id="metric-blame" class="tile-value">None</strong>
+              </div>
+            </div>
+
+            <div id="demo-callout" class="callout callout-good">
+              All 8 action axes are within the calibrated Noise Floor. 0 behaviour rule violations detected.
+            </div>
+
+            <div class="demo-actions">
+              <a href="http://localhost:3000/root-cause" data-explorer-path="/root-cause" class="btn btn-primary">
+                Enter the Explorer &rarr;
+              </a>
+              <a href="http://localhost:3000/fingerprint" data-explorer-path="/fingerprint" class="btn btn-secondary">
+                Inspect 8-Axis Diff
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Problem & Evidence Strip -->
+    <section class="section border-top band-dark">
+      <div class="container">
+        <p class="mono-label text-yellow">INDUSTRY EVIDENCE &amp; HISTORICAL INCIDENTS</p>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-num">45%</span>
+            <p>of engineering teams say an AI agent passed evals then failed in front of customers.</p>
+          </div>
+          <div class="stat-box">
+            <span class="stat-num">4%</span>
+            <p>trust automated evaluation on its own without continuous production monitoring.</p>
+          </div>
+          <div class="stat-box">
+            <span class="stat-num">81%</span>
+            <p>of enterprises run 3+ model families, requiring a neutral cross-provider check.</p>
+          </div>
+        </div>
+
+        <div class="incidents-grid">
+          <article class="incident">
+            <h3>1. Stanford / Berkeley Drift Study</h3>
+            <p>Documented major behavioural &amp; formatting regressions across silent GPT-4 updates.</p>
+          </article>
+          <article class="incident">
+            <h3>2. OpenAI Evals Shutdown (Nov 2026)</h3>
+            <p>Providers have a conflict of interest and will not page you on their own silent changes.</p>
+          </article>
+          <article class="incident">
+            <h3>3. Anthropic Mar–Apr 2026 Incidents</h3>
+            <p>Silent <code>thinking_effort</code> and harness regressions missed by internal provider tests.</p>
+          </article>
+          <article class="incident">
+            <h3>4. AMD Audit (6,852 Sessions)</h3>
+            <p>Mined 234,760 tool calls to prove file reads dropped 6.6 &rarr; 2.0, 21 days before postmortem.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. The 6-Layer Stack Overview (0-5) -->
+    <section id="layers" class="section border-top">
+      <div class="container">
+        <p class="mono-label">6 MODULAR LAYERS · ONE UNIFIED PLATFORM</p>
+        <h2>From 1-line capture to statistical proof and automatic failover</h2>
+        <div class="layers-grid">
+          <div class="card layer-card">
+            <span class="layer-num">LAYER 0</span>
+            <h3>Flight Recorder</h3>
+            <p>&lt;5ms fail-open HTTP/2 SSE proxy recording OpenCassette v1.0 sessions with consistent PII scrubbing.</p>
+          </div>
+          <div class="card layer-card layer-core">
+            <span class="layer-num">LAYER 1 · CORE</span>
+            <h3>Behaviour Fingerprint</h3>
+            <p>Measures deterministic actions (8-axis radar, Coding-Agent Pack, auto-mined rules) instead of noisy prose.</p>
+          </div>
+          <div class="card layer-card">
+            <span class="layer-num">LAYER 2</span>
+            <h3>Drift Alarm</h3>
+            <p>Noise Floor + Twin-Sample Energy Distance + Sequential E-values + Cross-Customer Drift Network.</p>
+          </div>
+          <div class="card layer-card">
+            <span class="layer-num">LAYER 3</span>
+            <h3>Replay &amp; Attack Lab</h3>
+            <p>5-Rung Mock Ladder with visible Fidelity Score, strict Write-Safety Guard, Pass^k, and MCP poisoning tests.</p>
+          </div>
+          <div class="card layer-card">
+            <span class="layer-num">LAYER 4</span>
+            <h3>Root Cause &amp; Evidence</h3>
+            <p>Stack Bisect (effort vs. model vs. prompt vs. tools) and HMAC-signed Evidence Packs for providers &amp; auditors.</p>
+          </div>
+          <div class="card layer-card">
+            <span class="layer-num">LAYER 5</span>
+            <h3>Auto-Protect &amp; CI Gate</h3>
+            <p>Circuit Breaker failover to backup routes, statistical PR gate (422 only on real drift), and EU AI Act audit logs.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 1-Line Integration Snippet -->
+    <section class="section border-top">
+      <div class="container snippet-box">
+        <div>
+          <p class="mono-label">60-SECOND INTEGRATION</p>
+          <h2>No SDK. No decorators. Change one base URL.</h2>
+          <p class="muted">
+            Works in Python, TypeScript, Go, or Rust for OpenAI, Anthropic, and Gemini APIs. Or import existing Langfuse, LangSmith, and OTel traces.
+          </p>
+        </div>
+        <div class="code-panel">
+          <div class="code-head">
+            <span>.env</span>
+            <button type="button" id="copy-snippet-btn" class="btn-copy">Copy snippet</button>
+          </div>
+          <pre id="proxy-snippet">OPENAI_BASE_URL=https://proxy.meridian.dev/a/code-fixer-v2/openai/v1
+ANTHROPIC_BASE_URL=https://proxy.meridian.dev/a/code-fixer-v2/anthropic/v1
+MERIDIAN_TOKEN=mrd_live_9f8a7b6c5d4e3f2a</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Pricing Section ($0 / $99 / Custom / Migration Audit) -->
+    <section id="pricing" class="section border-top">
+      <div class="container">
+        <p class="mono-label">BYOK PRICING · HIGH MARGINS, ZERO MARKUP ON YOUR TOKENS</p>
+        <h2>Start free on one agent. Upgrade when you ship to production.</h2>
+
+        <div class="pricing-grid">
+          <div class="card price-card">
+            <div>
+              <span class="mono-label">FREE</span>
+              <p class="price">$0<span>/mo</span></p>
+              <ul>
+                <li>1 monitored agent</li>
+                <li>7-day OpenCassette retention</li>
+                <li>Flight Recorder + 8-Axis Radar</li>
+                <li>0 replays / month</li>
+              </ul>
+            </div>
+            <a href="http://localhost:3000" data-explorer-path="/" class="btn btn-secondary btn-full">
+              Get Started
+            </a>
+          </div>
+
+          <div class="card price-card price-featured">
+            <div>
+              <span class="mono-label">PRO · MOST POPULAR</span>
+              <p class="price">$99<span>/mo</span></p>
+              <ul>
+                <li>5 monitored agents</li>
+                <li>30-day retention &amp; 500 replays/mo</li>
+                <li>24/7 Drift Alarm (Slack, PagerDuty, Webhooks)</li>
+                <li>Migration Certificates &amp; Stack Bisect</li>
+              </ul>
+            </div>
+            <a href="http://localhost:3000/billing" data-explorer-path="/billing" class="btn btn-primary btn-full">
+              Enter the Explorer &rarr;
+            </a>
+          </div>
+
+          <div class="card price-card">
+            <div>
+              <span class="mono-label">ENTERPRISE</span>
+              <p class="price">Custom</p>
+              <ul>
+                <li>Unlimited agents &amp; 365-day retention</li>
+                <li>Attack Lab &amp; Statistical CI Gate</li>
+                <li>Circuit Breaker &amp; Canary Rollout</li>
+                <li>VPC/Self-Host, SSO/RBAC &amp; EU AI Act Audit Trail</li>
+              </ul>
+            </div>
+            <a href="http://localhost:3000/billing" data-explorer-path="/billing" class="btn btn-secondary btn-full">
+              Contact Sales
+            </a>
+          </div>
+
+          <div class="card price-card">
+            <div>
+              <span class="mono-label">MIGRATION AUDIT</span>
+              <p class="price">$5k–$15k</p>
+              <ul>
+                <li>One-off model migration certification</li>
+                <li>Retiring GPT-4o / Opus 4.5 traffic audit</li>
+                <li>Pass^k, Safety &amp; Cost/Latency forecast</li>
+                <li>Signed Go / No-Go executive report</li>
+              </ul>
+            </div>
+            <a href="http://localhost:3000/billing" data-explorer-path="/billing" class="btn btn-secondary btn-full">
+              Book Audit
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 7. Footer -->
+  <footer class="footer border-top">
+    <div class="container footer-inner">
+      <div>
+        <p class="footer-tagline">Autonomy without a record is just hope.</p>
+        <p class="mono-label">detect · replay · prove · Proprietary &copy; 2026–2027 Meridian</p>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/TheVicky1/Meridian" target="_blank" rel="noreferrer">GitHub</a>
+        <a href="https://github.com/TheVicky1/Meridian/wiki" target="_blank" rel="noreferrer">Docs &amp; Wiki</a>
+        <a href="http://localhost:3000/weather" data-explorer-path="/weather">Weather Report</a>
+        <a href="http://localhost:3000" data-explorer-path="/">Meridian Explorer</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
