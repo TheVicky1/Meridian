@@ -1,0 +1,44 @@
+name: "Meridian Statistical CI Gate"
+description: "Blocks PRs only when an AI agent behaviour shift exceeds the calibrated Noise Floor and passes Twin-Sample statistical testing."
+branding:
+  icon: "shield"
+  color: "orange"
+
+inputs:
+  meridian-api-key:
+    description: "Meridian ingestion/API token"
+    required: true
+  agent-id:
+    description: "Meridian monitored agent UUID"
+    required: true
+  config-path:
+    description: "Path to candidate agent config JSON file"
+    required: false
+    default: ".meridian/agent.json"
+  meridian-url:
+    description: "Meridian Control Plane API base URL"
+    required: false
+    default: "https://api.meridian.dev"
+  github-token:
+    description: "GitHub token for posting/updating PR comments"
+    required: false
+    default: "${{ github.token }}"
+
+outputs:
+  verdict:
+    description: "PASS or REGRESSION_DETECTED"
+    value: ${{ steps.gate.outputs.verdict }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run Meridian Statistical CI Gate
+      id: gate
+      shell: bash
+      env:
+        MERIDIAN_API_KEY: ${{ inputs.meridian-api-key }}
+        MERIDIAN_AGENT_ID: ${{ inputs.agent-id }}
+        MERIDIAN_CONFIG_PATH: ${{ inputs.config-path }}
+        MERIDIAN_URL: ${{ inputs.meridian-url }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+      run: python3 "${{ github.action_path }}/gate.py"

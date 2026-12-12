@@ -20,6 +20,7 @@ from meridian_api.routes import (
     alerts_router,
     auth_router,
     billing_router,
+    ci_gate_router,
     fingerprints_router,
     imports_router,
     replays_router,
@@ -92,6 +93,7 @@ def create_app(
     app.include_router(alerts_router)
     app.include_router(auth_router)
     app.include_router(billing_router)
+    app.include_router(ci_gate_router)
     app.include_router(imports_router)
     app.include_router(replays_router)
     app.include_router(sessions_router)
