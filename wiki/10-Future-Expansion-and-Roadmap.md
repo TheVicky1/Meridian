@@ -1,10 +1,10 @@
 # Future Expansion & Roadmap
 
-> **Current Implementation Status:** **Vicky's entire core backend (`MRD-V01` - `MRD-V15`, `37/37` pytest passing)** is complete on `main` and waiting for **Abhinav's Control Plane, Web, Billing & Marketing queue (`#4` - `#17`)**.
+> **Current Implementation Status:** **Vicky (`TheVicky1`)** has completed the entire Core Engine (`MRD-V01` - `MRD-V15`) AND Control Plane, Web, Billing & CI Gate (`MRD-A01` - `MRD-A11`, Issues `#4` - `#14`, **`55/55` pytest passing** + `apps/web` build passing). Remaining queue: `#15` (`MRD-A12`), `#16` (`MRD-A14`), `#17` (`MRD-A13`).
 
 ---
 
-## 1. Immediate Post-Integration Milestones (After `#4` - `#17` Land)
+## 1. Immediate Post-Integration Milestones (After `#15` - `#17` Land)
 
 1. **Full-Stack `docker compose` Integration:** Wire `apps/api` -> `apps/worker` & `apps/proxy` end-to-end against live PostgreSQL 16, and connect real `httpx` OpenAI/Anthropic/Gemini callers using AES-256-GCM decrypted keys from `encrypted_provider_keys`.
 2. **Live Production Deployment & Public Weather Report:** Launch `marketing_page/` (`Enter the Explorer`), `apps/web` (`/weather`), `apps/api`, and `apps/proxy` with hourly public benchmark canaries tracking Claude, GPT, and Gemini.

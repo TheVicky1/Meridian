@@ -34,4 +34,4 @@
 ---
 
 ## 3. Ownership
-* **Owner:** **Abhinav** (zero overlap with Vicky's `apps/proxy`, `apps/worker`, `infra/db`, or `packages/cassette_schema`).
+* **Implementer:** **Vicky (`TheVicky1`)** (isolated inside `marketing_page/` with zero overlap with `apps/proxy`, `apps/worker`, `infra/db`, or `packages/cassette_schema`).

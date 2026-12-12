@@ -1,22 +1,22 @@
 # Meridian - Production Engineering Roadmap & Task Division
 
 > **Goal:** Build a fully functional, scalable, production-grade B2B SaaS (`Free $0 / Pro $99 / Enterprise Custom`) with zero shortcuts and zero merge conflicts.  
-> **Engineers:** **Vicky** (Data, Proxy, Intelligence & Execution Engine) & **Abhinav** (Control Plane API, Frontend, Integrations, Billing & Infra).  
-> **Current Status:** **Vicky's work (`MRD-V01` - `MRD-V15`, `37/37` tests passing) is 100% Done** and is waiting for **Abhinav's work (`#4` - `#17`)** to finish so we can proceed with full-stack E2E integration and launch.  
+> **Active Sole Implementer:** **Vicky (`TheVicky1`)** - Currently building and maintaining the entire stack end-to-end (Core Data/Proxy/Intelligence Engine + Control Plane API, Frontend, Billing, CI Gate & Infra). *(Note: Abhinav has not contributed any code yet; all completed `MRD-V*` and `MRD-A*` work to date is authored and shipped by Vicky.)*  
+> **Current Status:** **`MRD-V01` - `MRD-V15` and `MRD-A01` - `MRD-A11` (`#4` - `#14`) are Done & Verified** (`55/55` Python tests passing + `apps/web` lint, typecheck, and Next.js production build passing). Remaining queue: `#15` (`MRD-A12`), `#16` (`MRD-A14`), `#17` (`MRD-A13`).  
 > **Core References:** [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [README.md](README.md)
 
 ---
 
-## 1. Strict Merge-Conflict-Free Ownership Boundaries
+## 1. Module Ownership & Architectural Boundaries
 
-Vicky and Abhinav **never edit the same directories**. All cross-team communication happens strictly through **PostgreSQL tables** ([ARCHITECTURE.md §4](ARCHITECTURE.md#4-postgresql-schema-core-tables)), **Open Cassette v1.0** (`packages/cassette_schema`), and **REST/Job Contracts** ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-core-api-contracts)).
+Even while Vicky (`TheVicky1`) is implementing the full stack solo, the repository maintains strict directory boundaries so Control Plane, Web, and Infra code never collide with Core Proxy/Worker/DB contracts. All cross-layer communication happens strictly through **PostgreSQL tables** ([ARCHITECTURE.md §4](ARCHITECTURE.md#4-postgresql-schema-core-tables)), **Open Cassette v1.0** (`packages/cassette_schema`), and **REST/Job Contracts** ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-core-api-contracts)).
 
-| Engineer | Owned Directories (Exclusive Write Access) | Owned Layers & Systems |
-| :--- | :--- | :--- |
-| **Vicky** | `infra/db/`<br>`packages/cassette_schema/`<br>`apps/proxy/`<br>`apps/worker/` | **Layer 0** (Proxy, PII Scrubber, Stitcher, Importers, Golden Set)<br>**Layer 1** (Action Fingerprint, Coding-Agent Pack, Rules, Model ID Check)<br>**Layer 2** (Canaries, Noise Floor, Twin-Sample/E-value/FDR, Drift Network)<br>**Layer 3** (Replay Lab, 5-Rung Mock Ladder, Write Guard, Attack Lab)<br>**Layer 4** (Stack Bisect, Counterfactual Blame, Evidence Pack) |
-| **Abhinav** | `docker-compose.yml` & `.env.example`<br>`marketing_page/`<br>`apps/api/`<br>`apps/web/`<br>`.github/actions/meridian-gate/` | **Infra & Docker** (Compose, Dockerfiles, Self-host/VPC packaging)<br>**Marketing Page** (Public landing site, interactive clicker demo, *"Enter the Explorer"* redirect to `apps/web` - see [marketing_page/marketing_page.md](marketing_page/marketing_page.md))<br>**Control Plane API** (REST endpoints, KMS/AES-256 Vault API, Stripe Webhooks & Entitlements, Auth/RBAC/SSO, Audit Logs)<br>**Layer 5** (GitHub CI Gate, Migration Cert API, Alerting: Slack/PagerDuty/Linear)<br>**Frontend (`Next.js`)** (Dashboard, 8-Axis Radar Diff, Trajectory Diff, Replay/Attack UI, Public **Model Change Index / Weather Report**) |
+| Track | Directories | Systems & Layers | Current Implementer |
+| :--- | :--- | :--- | :--- |
+| **Core Engine** | `infra/db/`<br>`packages/cassette_schema/`<br>`apps/proxy/`<br>`apps/worker/` | **Layer 0** (Proxy, PII Scrubber, Stitcher, Importers, Golden Set)<br>**Layer 1** (Action Fingerprint, Coding-Agent Pack, Rules, Model ID Check)<br>**Layer 2** (Canaries, Noise Floor, Twin-Sample/E-value/FDR, Drift Network)<br>**Layer 3** (Replay Lab, 5-Rung Mock Ladder, Write Guard, Attack Lab)<br>**Layer 4** (Stack Bisect, Counterfactual Blame, Evidence Pack) | **Vicky (`TheVicky1`)** - Done |
+| **Control Plane, Web & Infra** | `docker-compose.yml` & `.env.example`<br>`marketing_page/`<br>`apps/api/`<br>`apps/web/`<br>`.github/actions/meridian-gate/` | **Infra & Docker** (Compose, Dockerfiles, Self-host/VPC packaging)<br>**Marketing Page** (Public landing site, interactive clicker demo, *"Enter the Explorer"* redirect to `apps/web` - see [marketing_page/marketing_page.md](marketing_page/marketing_page.md))<br>**Control Plane API** (REST endpoints, KMS/AES-256 Vault API, Stripe Webhooks & Entitlements, Auth/RBAC/SSO, Audit Logs)<br>**Layer 5** (GitHub CI Gate, Migration Cert API, Alerting: Slack/PagerDuty/Linear)<br>**Frontend (`Next.js`)** (Dashboard, 8-Axis Radar Diff, Trajectory Diff, Replay/Attack UI, Public **Model Change Index / Weather Report**) | **Vicky (`TheVicky1`)** - `#4` - `#14` Done (`#15` - `#17` Queued; Abhinav has 0 commits/work to date) |
 
-> **Shared-File Rule:** Only `ROADMAP.md` (for linking GitHub Issue numbers) is updated via quick PRs; `packages/cassette_schema` and `infra/db/migrations` are owned by Vicky and treated as **read-only contracts** by Abhinav.
+> **Shared-File Rule:** `packages/cassette_schema` and `infra/db/migrations` are treated as **read-only contracts** by `apps/api` and `apps/web`.
 
 ---
 
@@ -190,23 +190,43 @@ Use this exact convention when creating GitHub Issues and linking them back into
 2. **PR Rule:** Target `main` via Pull Request; CI checks must pass before merge (matching `main` branch protection).
 3. **Linked GitHub Issues Tracker** *(Update this table as you open issues on GitHub)*:
 
-| Task ID | Owner | GitHub Issue `#` | Status | Notes |
+| Task ID | Implementer | GitHub Issue `#` | Status | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| `MRD-V01` – `MRD-V02` | Vicky | *TBD* | `Done` | Phase 0: Cassette schema, Postgres 16 migrations & seed verified live |
-| `MRD-A01` – `MRD-A02` | Abhinav | `#4`, `#5` | `Done` | Phase 0: Docker Compose, `.env.example`, Dockerfiles, `apps/api` & `apps/web` shells |
-| `MRD-V03` – `MRD-V06` | Vicky | *TBD* | `Done` | Phase 1: Fail-open proxy, PII/stitcher, importers, Golden Set, Fingerprint & Rules |
-| `MRD-A03` | Abhinav | `#6` | `Done` | Phase 1: Agent registration, ingestion tokens, AES-256-GCM BYOK Vault API & trace importer endpoint |
-| `MRD-A04` | Abhinav | `#7` | `Done` | Phase 1: Sessions, 8-axis fingerprint & behaviour rules REST API |
-| `MRD-A05` | Abhinav | `#8` | `Done` | Phase 1: 60-Second Onboarding, Flight Recorder & 8-Axis Radar Dashboard |
-| `MRD-V07` – `MRD-V09` | Vicky | *TBD* | `Done` | Phase 2: Noise Floor, Canaries, Twin-Sample/E-value/BH-FDR, Watchers & Drift Network |
-| `MRD-A06` | Abhinav | `#9` | `Done` | Phase 2: Alerting pipeline (Slack, PagerDuty v2, Linear/Jira, HMAC webhooks & canary trigger) |
-| `MRD-A07` | Abhinav | `#10` | `Done` | Phase 2: Drift Alarm UI & Public AI Behaviour Weather Report (`/weather`) |
-| `MRD-V10` – `MRD-V12` | Vicky | *TBD* | `Done` | Phase 3: 5-Rung Mock Ladder, Write Guard, Replay Lab, Attack Lab, Stack Bisect & Evidence Pack |
-| `MRD-A08` | Abhinav | `#11` | `Done` | Phase 3: Replay Lab, Attack Lab, Stack Bisect & signed Evidence Pack REST API |
-| `MRD-A09` | Abhinav | `#12` | `Done` | Phase 3: Replay Lab, Semantic Trajectory Diff, Attack Lab & Evidence Viewer UI |
-| `MRD-V13` – `MRD-V14` | Vicky | *TBD* | `Done` | Phase 4: DB Policy Lookup, TTL Reaper, Migration Cert Scorer & OTel Exporter |
-| `MRD-A10` | Abhinav | `#13` | `Done` | Phase 4: Stripe billing (`$0/$99/Custom`), entitlements, RBAC/SSO & EU AI Act `audit_logs` |
-| `MRD-A11` | Abhinav | `#14` | `Done` | Phase 4: Statistical CI Gate GitHub Action (`.github/actions/meridian-gate/`) & Circuit Breaker API |
-| `MRD-A12` | Abhinav | `#15` | `Open (Queued)` | Phase 4: Compliance UI |
-| `MRD-A14` | Abhinav | `#16` | `Open (Queued)` | Phase 5: Public Marketing Landing Page (`marketing_page/`) & `Enter the Explorer` |
-| `MRD-V15` / `MRD-A13` | Both | `#17` (Abhinav) | `In Progress` (`V15 Done`, `A13 Open`) | Phase 5: Vicky proxy perf & March 2026 demo Done; Abhinav E2E & launch Open |
+| `MRD-V01` – `MRD-V02` | Vicky (`TheVicky1`) | *Core* | `Done` | Phase 0: Cassette schema, Postgres 16 migrations & seed verified live |
+| `MRD-A01` – `MRD-A02` | Vicky (`TheVicky1`) | `#4`, `#5` | `Done` | Phase 0: Docker Compose, `.env.example`, Dockerfiles, `apps/api` & `apps/web` shells |
+| `MRD-V03` – `MRD-V06` | Vicky (`TheVicky1`) | *Core* | `Done` | Phase 1: Fail-open proxy, PII/stitcher, importers, Golden Set, Fingerprint & Rules |
+| `MRD-A03` | Vicky (`TheVicky1`) | `#6` | `Done` | Phase 1: Agent registration, ingestion tokens, AES-256-GCM BYOK Vault API & trace importer endpoint |
+| `MRD-A04` | Vicky (`TheVicky1`) | `#7` | `Done` | Phase 1: Sessions, 8-axis fingerprint & behaviour rules REST API |
+| `MRD-A05` | Vicky (`TheVicky1`) | `#8` | `Done` | Phase 1: 60-Second Onboarding, Flight Recorder & 8-Axis Radar Dashboard |
+| `MRD-V07` – `MRD-V09` | Vicky (`TheVicky1`) | *Core* | `Done` | Phase 2: Noise Floor, Canaries, Twin-Sample/E-value/BH-FDR, Watchers & Drift Network |
+| `MRD-A06` | Vicky (`TheVicky1`) | `#9` | `Done` | Phase 2: Alerting pipeline (Slack, PagerDuty v2, Linear/Jira, HMAC webhooks & canary trigger) |
+| `MRD-A07` | Vicky (`TheVicky1`) | `#10` | `Done` | Phase 2: Drift Alarm UI & Public AI Behaviour Weather Report (`/weather`) |
+| `MRD-V10` – `MRD-V12` | Vicky (`TheVicky1`) | *Core* | `Done` | Phase 3: 5-Rung Mock Ladder, Write Guard, Replay Lab, Attack Lab, Stack Bisect & Evidence Pack |
+| `MRD-A08` | Vicky (`TheVicky1`) | `#11` | `Done` | Phase 3: Replay Lab, Attack Lab, Stack Bisect & signed Evidence Pack REST API |
+| `MRD-A09` | Vicky (`TheVicky1`) | `#12` | `Done` | Phase 3: Replay Lab, Semantic Trajectory Diff, Attack Lab & Evidence Viewer UI |
+| `MRD-V13` – `MRD-V14` | Vicky (`TheVicky1`) | *Core* | `Done` | Phase 4: DB Policy Lookup, TTL Reaper, Migration Cert Scorer & OTel Exporter |
+| `MRD-A10` | Vicky (`TheVicky1`) | `#13` | `Done` | Phase 4: Stripe billing (`$0/$99/Custom`), entitlements, RBAC/SSO & EU AI Act `audit_logs` |
+| `MRD-A11` | Vicky (`TheVicky1`) | `#14` | `Done` | Phase 4: Statistical CI Gate GitHub Action (`.github/actions/meridian-gate/`) & Circuit Breaker API |
+| `MRD-A12` | Vicky (`TheVicky1`) | `#15` | `Open (Queued)` | Phase 4: Compliance, Billing, Vault & Circuit Breaker UI |
+| `MRD-A14` | Vicky (`TheVicky1`) | `#16` | `Open (Queued)` | Phase 5: Public Marketing Landing Page (`marketing_page/`) & `Enter the Explorer` |
+| `MRD-V15` / `MRD-A13` | Vicky (`TheVicky1`) | `#17` | `In Progress` (`V15 Done`, `A13 Open`) | Phase 5: Proxy perf & March 2026 demo Done; E2E Playwright & launch Open |
+
+---
+
+## 4. Production Hardening & Resolved Bottlenecks
+
+During forensic audits across `apps/proxy`, `apps/worker`, `apps/api`, and `apps/web`, the following production bottlenecks and security risks were identified and fixed:
+
+1. **SSRF Protection on Alert Webhooks (`apps/api/alerts_dispatcher.py`, `routes/alerts.py`):**
+   * *Bottleneck:* User-supplied `target_url` values were accepted without scheme or IP validation, creating a Server-Side Request Forgery (SSRF) risk against cloud metadata (`169.254.169.254`) or internal services.
+   * *Fix:* Added `validate_webhook_url()` rejecting non-HTTP(S) schemes, `localhost` / `.local` / `.internal` hostnames, and private/loopback/link-local/multicast IPs (`422 Unprocessable Entity`).
+2. **Per-Channel Alert Failure Isolation (`apps/api/alerts_dispatcher.py`):**
+   * *Bottleneck:* An unreachable or timed-out customer webhook raised an unhandled `httpx.HTTPError`, aborting subsequent notifications in the same dispatch loop.
+   * *Fix:* Isolated `httpx.HTTPError` per channel so one failing webhook returns `delivered: false` with error details while Slack, PagerDuty, and healthy channels still succeed.
+3. **Frontend-to-API Trace Importer Contract Alignment (`apps/web/src/lib/api.ts`, `OnboardingWizard.tsx`):**
+   * *Bottleneck:* `OnboardingWizard` originally sent `{ agent_id, traces: [...] }`, which would fail with `422` against `ImportTraceRequest` (`extra="forbid"`, expecting `{ agent_id, payload }`).
+   * *Fix:* Aligned `importTrace()` and `OnboardingWizard` to the exact `POST /v1/imports/{source}` schema.
+4. **Plan Entitlements, Spend Caps & RBAC (`apps/api/routes/*.py`, `auth.py`, `billing.py`):**
+   * *Enforcement:* Free-tier orgs receive `402` on >1 agent, 24/7 alerting, replays, and CI Gate; Pro orgs receive `403` on Enterprise-only `attack_splice`; daily `max_daily_canary_spend_usd` returns `429` before spending; `Viewer` role receives `403` on mutating endpoints; Stripe webhooks require `Stripe-Signature` HMAC verification and log to immutable `audit_logs`.
+5. **Fail-Open Proxy & `<5ms` Latency (`apps/proxy/`):**
+   * *Guarantee:* Layer 5 routing (`SqlAlchemyPolicyLookup`) uses a TTL cache and fails open on DB/sink errors so upstream LLM responses always stream untouched.

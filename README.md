@@ -200,14 +200,14 @@ sequenceDiagram
   <h2>Current Work & Roadmap</h2>
 </div>
 
-### Repository & Team Ownership (2-Engineer Split, Zero Merge Conflicts)
+### Repository Architecture & Implementation Status
 
-Vicky's core data, proxy, statistical drift, replay, attack, root-cause, and migration engines (**Phases 0-5, `37/37` pytest passing**) are implemented on `main` and waiting for Abhinav's Control Plane, Dashboard, Billing, CI Gate, and Marketing tracks (queued in GitHub Issues `#4` - `#17`):
+All implemented modules across the Core Engine (`MRD-V01`–`MRD-V15`) and Control Plane, Web, Billing & CI Gate (`MRD-A01`–`MRD-A11`, Issues `#4`–`#14`) are built and maintained by **Vicky (`TheVicky1`)** (`55/55` Python pytest passing + `apps/web` lint, typecheck, and Next.js production build passing):
 
-| Engineer | Domain | Monorepo Scope | Status |
+| Track | Domain | Monorepo Scope | Implementer & Status |
 | :--- | :--- | :--- | :--- |
-| **Vicky** | **Layers 0-4 + Proxy Layer 5** | `infra/db/`, `packages/cassette_schema/`, `apps/proxy/`, `apps/worker/` (`ingestion`, `fingerprint`, `drift`, `replay`, `root_cause`) | `Phases 0-5 Done (37/37 tests)` |
-| **Abhinav** | **Control Plane, Web, Billing & Infra** | `docker-compose.yml`, [`marketing_page/`](marketing_page/marketing_page.md), `apps/api/`, `apps/web/`, `.github/actions/meridian-gate/` | `Queued (#4 - #17)` |
+| **Core Engine** | **Layers 0-4 + Proxy Layer 5** | `infra/db/`, `packages/cassette_schema/`, `apps/proxy/`, `apps/worker/` (`ingestion`, `fingerprint`, `drift`, `replay`, `root_cause`) | **Vicky (`TheVicky1`)** - `Phases 0-5 Done` |
+| **Control Plane, Web, Billing & CI** | **API, Dashboard, Billing & Action** | `docker-compose.yml`, [`marketing_page/`](marketing_page/marketing_page.md), `apps/api/`, `apps/web/`, `.github/actions/meridian-gate/` | **Vicky (`TheVicky1`)** - `#4 - #14 Done` (`#15 - #17 Queued`) |
 
 ### Target Key Parameters
 * **Proxy Overhead:** `< 5 ms` p99 (fail-open) · **Time-to-Detect:** `< 60 min` (vs. AMD's 3 weeks / 6,852 sessions)
@@ -223,7 +223,7 @@ Vicky's core data, proxy, statistical drift, replay, attack, root-cause, and mig
 | :--- | :--- |
 | 📘 [**Project Context & Product Blueprint**](PROJECT_CONTEXT.md) | Complete problem statement, 6-layer spec (`A1–G5`), user flow, business model, competitor matrix, and pitch |
 | 🏗️ [**System Architecture & Schema**](ARCHITECTURE.md) | Tech stack, topology diagrams, Open Cassette `v1.0` schema, PostgreSQL DDL, API contracts, and monorepo structure |
-| 🗺️ [**Production Roadmap**](ROADMAP.md) | Merge-conflict-free 2-engineer build plan (Vicky & Abhinav), phase-by-phase deliverables, and GitHub issue tracker |
+| 🗺️ [**Production Roadmap**](ROADMAP.md) | Architectural module split, phase-by-phase deliverables, resolved bottlenecks, and GitHub issue tracker |
 | 📚 [**Meridian Wiki (`wiki/`)**](https://github.com/TheVicky1/Meridian/wiki) | Production documentation portal: Quickstart, 6-Layer Deep Dive, Statistical Drift Math, Security & Competitive Matrix |
 
 ---

@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/TheVicky1/Meridian/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/TheVicky1/Meridian/ci.yml?style=for-the-badge&logo=githubactions&logoColor=white&label=CI" alt="CI" /></a>
-  <a href="11-Contributing-and-Engineering-Guide"><img src="https://img.shields.io/badge/Tests-37%2F37_Passing-0e8a16.svg?style=for-the-badge" alt="37/37 Passing" /></a>
+  <a href="11-Contributing-and-Engineering-Guide"><img src="https://img.shields.io/badge/Tests-55%2F55_Passing-0e8a16.svg?style=for-the-badge" alt="55/55 Passing" /></a>
   <a href="https://github.com/TheVicky1/Meridian/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-Proprietary-050505.svg?style=for-the-badge" alt="License" /></a>
   <a href="https://github.com/TheVicky1/Meridian"><img src="https://img.shields.io/badge/Goa_Buildathon-2027-F5E614.svg?style=for-the-badge" alt="Goa Buildathon 2027" /></a>
   <br />
@@ -94,8 +94,8 @@ graph TD
 | **07** | **[Replay, Attack Lab & Root Cause](07-Replay-Attack-and-Root-Cause)** | 5-Rung Mock Ladder, Write-Safety Guard, $\text{Pass}^k$, Injection Splice, MCP Poisoning, Stack Bisect |
 | **08** | **[Security, Privacy & Compliance](08-Security-Privacy-and-Compliance)** | Dual-Key isolation, AES-256-GCM vault, spend guardrails, EU AI Act `audit_logs`, TTL Reaper |
 | **09** | **[Business Model & Competitive Moat](09-Business-Model-and-Competitive-Moat)** | `Free ($0) / Pro ($99/mo) / Enterprise (Custom)` + `$5k-$15k` Audits, BYOK ~85%+ margins, competitor teardown |
-| **10** | **[Future Expansion & Roadmap](10-Future-Expansion-and-Roadmap)** | Post-Abhinav milestones, 2027+ expansion (Auto-Protect, Model Change Index, VPC Sidecar, Cold Parquet) |
-| **11** | **[Engineering & Testing Guide](11-Contributing-and-Engineering-Guide)** | 2-engineer split (`Vicky` & `Abhinav`), local PowerShell setup, `37/37` pytest suite, CI |
+| **10** | **[Future Expansion & Roadmap](10-Future-Expansion-and-Roadmap)** | Post-MVP milestones, 2027+ expansion (Auto-Protect, Model Change Index, VPC Sidecar, Cold Parquet) |
+| **11** | **[Engineering & Testing Guide](11-Contributing-and-Engineering-Guide)** | Architectural directory split, local PowerShell setup, `55/55` pytest suite, CI |
 | **12** | **[Judge & Buyer FAQ](12-FAQ)** | All 15 hard technical, statistical, privacy, and business questions answered |
 | **13** | **[Troubleshooting & Runbook](13-Troubleshooting-and-Runbook)** | Practical fixes for Docker, Alembic, proxy fail-open, BYOK caps, and pytest |
 

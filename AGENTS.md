@@ -45,22 +45,20 @@ Never violate these rules when adding or modifying code:
 
 ---
 
-## 3. Merge-Conflict-Free 2-Person Ownership Split
+## 3. Architectural Directory Split (Implemented Solo by Vicky)
 
-Respect directory boundaries at all times:
+Respect directory boundaries at all times (`packages/cassette_schema` and `infra/db/migrations` are treated as **read-only contracts** by `apps/api` and `apps/web`). Note: Vicky (`TheVicky1`) is currently implementing both tracks; Abhinav has not contributed any code yet.
 
-| Engineer | Exclusive Directories | Responsibility |
+| Track | Directories | Responsibility & Current Implementer |
 | :--- | :--- | :--- |
-| **Vicky** | `infra/db/`<br>`packages/cassette_schema/`<br>`apps/proxy/`<br>`apps/worker/` | Database DDL/migrations/seed, Open Cassette `v1.0` & OTel schema, Layer 0 Proxy, PII Scrubber, Session Stitcher, Trace Importers, Golden Set Picker, Layer 1 Fingerprint/Rules, Layer 2 Canaries & Drift Stats, Layer 3 Replay & Attack Lab, Layer 4 Stack Bisect & Evidence Pack, Layer 5 Proxy Circuit Breaker. |
-| **Abhinav** | `docker-compose.yml` & `.env.example`<br>`marketing_page/`<br>`apps/api/`<br>`apps/web/`<br>`.github/actions/meridian-gate/` | Docker/VPC packaging, Public Marketing Landing Page (`Enter the Explorer`), Control Plane REST API, KMS/AES-256 Vault API, Stripe `$0/$99/Custom` billing & entitlements, Auth/RBAC/SSO, `audit_logs`, Slack/PagerDuty/Linear alerts, GitHub CI Gate Action, Next.js Dashboard & Public Weather Report (`/weather`). |
-
-* **Integration Boundary:** `packages/cassette_schema` and `infra/db/migrations` are owned by Vicky and treated as **read-only contracts** by Abhinav.
+| **Core Engine** | `infra/db/`<br>`packages/cassette_schema/`<br>`apps/proxy/`<br>`apps/worker/` | **Vicky (`TheVicky1`) - Done:** Database DDL/migrations/seed, Open Cassette `v1.0` & OTel schema, Layer 0 Proxy, PII Scrubber, Session Stitcher, Trace Importers, Golden Set Picker, Layer 1 Fingerprint/Rules, Layer 2 Canaries & Drift Stats, Layer 3 Replay & Attack Lab, Layer 4 Stack Bisect & Evidence Pack, Layer 5 Proxy Circuit Breaker. |
+| **Control Plane, Web & Infra** | `docker-compose.yml` & `.env.example`<br>`marketing_page/`<br>`apps/api/`<br>`apps/web/`<br>`.github/actions/meridian-gate/` | **Vicky (`TheVicky1`) - `#4` - `#14` Done (`#15` - `#17` Queued):** Docker/VPC packaging, Public Marketing Landing Page (`Enter the Explorer`), Control Plane REST API, AES-256-GCM BYOK Vault, Stripe `$0/$99/Custom` billing & entitlements, Auth/RBAC/SSO, `audit_logs`, SSRF-hardened Slack/PagerDuty/Linear/Webhook alerts, GitHub CI Gate Action, Next.js Dashboard & Public Weather Report (`/weather`). |
 
 ---
 
 ## 4. Current Implementation State (Grounded Truth)
 
-### Already Built & Verified (`40/40` pytest passing + `apps/web` build/lint/typecheck passing)
+### Already Built & Verified (`55/55` pytest passing + `apps/web` lint/typecheck/build passing)
 * **Phase 0 (`MRD-V01`, `MRD-V02`) - Done & Live-Verified on Postgres 16:**
   * `packages/cassette_schema/`: `OpenCassetteV1`, `StackSnapshot`, `Step`, `ToolCall`, `Radar8Axis`, `ActionFingerprintVector`, OTel GenAI mappers, 5-model JSON Schema exporter.
   * `infra/db/`: Alembic migrations for all 10 Postgres 16 tables + idempotent `seed.py` (`Meridian Dev Org`, `code-fixer-v2`, 10 cassettes & fingerprints).
@@ -78,14 +76,15 @@ Respect directory boundaries at all times:
   * `apps/worker/ingestion/`: `purge_expired_sessions` (TTL Reaper), `export_cassette_as_otel_spans` (OTLP exporter).
   * `apps/worker/root_cause/migration.py`: `evaluate_migration_certificate` (`GO | NO-GO`).
   * `apps/worker/demo_march_2026.py` & `apps/proxy/tests/test_performance.py`: Reproducible March 2026 incident demo + `<5ms` proxy overhead benchmark.
-* **Abhinav Queue Phase 0 (`MRD-A01`, `MRD-A02`, Issues `#4` - `#5`) - Done:**
+* **Control Plane, Web, Billing & CI Gate (`MRD-A01` - `MRD-A11`, Issues `#4` - `#14`, Implemented by Vicky) - Done:**
   * `docker-compose.yml`, `.env.example`, multi-stage Dockerfiles (`infra/db`, `apps/proxy`, `apps/worker`, `apps/api`, `apps/web`).
-  * `apps/api/`: FastAPI Control Plane skeleton (`/health`, DB connectivity check, structured JSON logging, CORS).
-  * `apps/web/`: Next.js 15 App Router + Tailwind + Recharts dark-mode shell with Cream toggle and keyboard shortcuts (`?`, `Esc`).
+  * `apps/api/`: FastAPI Control Plane (`/health`, AES-256-GCM BYOK Vault, agent registration + `mrd_live_` tokens, sessions/fingerprints/rules REST APIs, SSRF-hardened Slack/PagerDuty/HMAC webhook alerting, on-demand canary trigger, `/v1/public/weather`, `/v1/agents/{id}/deprecations`, replay/bisect/signed evidence-pack APIs, Stripe `$0/$99/Custom` billing webhooks, RBAC/SSO, EU AI Act `audit_logs`, and `POST /v1/ci/gate` + `/v1/agents/{id}/circuit-breaker`).
+  * `apps/web/`: Next.js 15 App Router + Tailwind + Recharts dark-mode/cream dashboard (`/`, `/recorder`, `/fingerprint`, `/alarms`, `/weather`, `/replay`, `/root-cause`) with 60-Second Onboarding Wizard and keyboard shortcuts (`?`, `j`/`k`, `Esc`).
+  * `.github/actions/meridian-gate/`: Reusable Statistical CI Gate GitHub Action posting PR comments and failing (`422`) only on statistically significant regressions.
 
-### Remaining Roadmap
-* **Vicky:** All core roadmap tasks (`MRD-V01` - `MRD-V15`) are implemented and tested.
-* **Remaining Queue (`#6` - `#17`):** `MRD-A03` - `MRD-A14` (`apps/api/`, `apps/web/`, `marketing_page/`, `.github/actions/meridian-gate/`).
+### Remaining Roadmap (Assigned to `TheVicky1`)
+* **Core Engine:** All core roadmap tasks (`MRD-V01` - `MRD-V15`) are implemented and tested.
+* **Remaining Queue (`#15` - `#17`):** `MRD-A12` (Compliance/Billing/Circuit-Breaker UI), `MRD-A14` (`marketing_page/`), `MRD-A13` (E2E Playwright & launch).
 
 ---
 

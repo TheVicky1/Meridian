@@ -1,11 +1,11 @@
 # Engineering & Testing Guide
 
-## 1. Merge-Conflict-Free 2-Engineer Ownership Split
+## 1. Architectural Directory Split (Built Solo by Vicky)
 
-| Engineer | Exclusive Directories | Status |
+| Track | Directories | Implementer & Status |
 | :--- | :--- | :--- |
-| **Vicky** | `infra/db/`, `packages/cassette_schema/`, `apps/proxy/`, `apps/worker/` | **Phases 0-5 Complete (`37/37` tests passing)** |
-| **Abhinav** | `docker-compose.yml`, `.env.example`, `marketing_page/`, `apps/api/`, `apps/web/`, `.github/actions/meridian-gate/` | **Queued in GitHub Issues `#4` - `#17`** |
+| **Core Engine** | `infra/db/`, `packages/cassette_schema/`, `apps/proxy/`, `apps/worker/` | **Vicky (`TheVicky1`) - Phases 0-5 Complete** |
+| **Control Plane, Web & Infra** | `docker-compose.yml`, `.env.example`, `marketing_page/`, `apps/api/`, `apps/web/`, `.github/actions/meridian-gate/` | **Vicky (`TheVicky1`) - `#4` - `#14` Done (`55/55` tests passing); `#15` - `#17` Queued** |
 
 ---
 
