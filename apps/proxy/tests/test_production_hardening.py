@@ -205,3 +205,86 @@ async def test_background_backlog_is_bounded(monkeypatch) -> None:
     await asyncio.gather(*(t for t in tasks if t is not None))
     await asyncio.sleep(0)  # done-callbacks run on the next loop iteration
     assert recorder.pending_record_count() == 0
+
+
+@pytest.mark.asyncio
+async def test_fallback_to_allowlisted_provider_host_requires_https() -> None:
+    from cassette_schema import Provider
+    from meridian_proxy.routing import AgentRoutingPolicy
+
+    class PlainHttpPolicy:
+        async def get_policy(self, agent_id: str) -> AgentRoutingPolicy:
+            return AgentRoutingPolicy(
+                circuit_breaker_enabled=True,
+                circuit_breaker_state="TRIPPED",
+                fallback_provider=Provider.OPENAI,
+                fallback_base_url="http://mock-openai.local/v1",  # downgrade attempt
+            )
+
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(str(request.url))
+        return httpx.Response(200, json=OPENAI_BODY)
+
+    upstream = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    app = create_app(
+        config=ProxyConfig(openai_base_url="https://mock-openai.local/v1"),
+        http_client=upstream,
+        sink=InMemoryExchangeSink(),
+        policy_lookup=PlainHttpPolicy(),
+    )
+    async with _client(app) as client:
+        resp = await client.post("/a/ag_1/openai/v1/chat/completions", json={"model": "gpt-4.1"})
+    await upstream.aclose()
+
+    assert resp.status_code == 200
+    assert seen == ["https://mock-openai.local/v1/chat/completions"]
+
+
+@pytest.mark.asyncio
+async def test_mid_stream_upstream_failure_aborts_client_stream() -> None:
+    class BrokenStream(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            yield b'data: {"choices":[{"delta":{"content":"partial"}}]}\n\n'
+            raise httpx.ReadError("connection reset")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, headers={"content-type": "text/event-stream"}, stream=BrokenStream())
+
+    app, upstream = _app(handler)
+    async with _client(app) as client:
+        with pytest.raises(Exception):
+            async with client.stream(
+                "POST", "/a/ag_1/openai/v1/chat/completions", json={"model": "gpt-4.1", "stream": True}
+            ) as resp:
+                async for _ in resp.aiter_bytes():
+                    pass
+    await upstream.aclose()
+
+
+@pytest.mark.asyncio
+async def test_policy_lookup_db_outage_fails_open_and_is_cached_briefly(tmp_path) -> None:
+    from meridian_proxy.db_policy import SqlAlchemyPolicyLookup
+
+    lookup = SqlAlchemyPolicyLookup(f"sqlite+pysqlite:///{tmp_path / 'missing.db'}")
+    calls = 0
+
+    def broken(agent_id: str):
+        nonlocal calls
+        calls += 1
+        raise RuntimeError("db down")
+
+    lookup._fetch_sync = broken  # type: ignore[assignment]
+    agent = "6b160a8d-da36-4aaa-bc65-3d32b9d75b12"
+    assert await lookup.get_policy(agent) is None
+    assert await lookup.get_policy(agent) is None
+    assert calls == 1
+
+
+def test_scrubbed_email_keeps_domain_for_allowlist_rules() -> None:
+    from cassette_schema.pii import SessionPiiScrubber
+
+    out = SessionPiiScrubber().scrub_value({"to": "Bob.Smith@Corp.com", "cc": "bob.smith@corp.com"})
+    assert out["to"] == "<<EMAIL_1>>@corp.com"
+    assert "Bob.Smith" not in str(out)

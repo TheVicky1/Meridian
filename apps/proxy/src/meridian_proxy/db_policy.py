@@ -148,7 +148,16 @@ class SqlAlchemyPolicyLookup:
         return await asyncio.shield(task)
 
     async def _refresh(self, agent_id: str) -> AgentRoutingPolicy | None:
-        policy = await asyncio.to_thread(self._fetch_sync, agent_id)
+        ttl = self._ttl_seconds
+        try:
+            policy = await asyncio.to_thread(self._fetch_sync, agent_id)
+        except Exception as exc:
+            # Fail open with "no policy" and cache that briefly, so a database outage
+            # does not start a new (up to 3 s) lookup thread for every request. Handling
+            # it here also avoids "Task exception was never retrieved" after the caller
+            # has already timed out.
+            logger.warning("Policy lookup failed (fail-open): %s", type(exc).__name__)
+            policy, ttl = None, min(self._ttl_seconds, 2.0)
         now = time.monotonic()
         if len(self._cache) >= self._max_entries:
             # Evict expired entries first, then oldest entry if still at capacity
@@ -158,7 +167,7 @@ class SqlAlchemyPolicyLookup:
             if len(self._cache) >= self._max_entries:
                 oldest_key = next(iter(self._cache))
                 del self._cache[oldest_key]
-        self._cache[agent_id] = _CacheEntry(policy=policy, expires_at=now + self._ttl_seconds)
+        self._cache[agent_id] = _CacheEntry(policy=policy, expires_at=now + ttl)
         return policy
 
 

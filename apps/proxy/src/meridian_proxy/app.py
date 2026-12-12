@@ -134,7 +134,12 @@ def _upstream_base(config: ProxyConfig, provider: Provider, override: str | None
             scheme = httpx.URL(override).scheme
         except Exception:
             host, scheme = "", ""
-        if host in _allowed_fallback_hosts(config) and scheme in ("https", "http"):
+        explicitly_allowed = host in {h.strip().lower() for h in config.fallback_host_allowlist}
+        # Customer keys only travel over plain http to hosts an operator listed explicitly
+        # (e.g. an in-VPC gateway); provider hosts must stay on https.
+        if host in _allowed_fallback_hosts(config) and (
+            scheme == "https" or (scheme == "http" and explicitly_allowed)
+        ):
             return override.rstrip("/")
         # fallback_route.base_url is editable through the control plane. Forwarding the
         # customer's live API key to an arbitrary host would hand it to whoever set it.
@@ -358,8 +363,11 @@ def create_app(
                             buffer.extend(chunk[:remaining])
                         yield chunk
                 except httpx.HTTPError as exc:
-                    # Headers are already sent; the client sees a truncated stream.
+                    # Headers are already sent. Re-raise so the connection is aborted and
+                    # the SDK reports an error, instead of a cleanly ended but truncated
+                    # answer. The finally block still records what was received.
                     logger.warning("Upstream stream aborted: %s", type(exc).__name__)
+                    raise
                 finally:
                     await upstream_resp.aclose()
                     _tee_exchange(bytes(buffer), resp_headers)
