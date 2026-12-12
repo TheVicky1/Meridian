@@ -207,7 +207,7 @@ Use this exact convention when creating GitHub Issues and linking them back into
 | `MRD-V13` – `MRD-V14` | Vicky (`TheVicky1`) | *Core* | `Done` | Phase 4: DB Policy Lookup, TTL Reaper, Migration Cert Scorer & OTel Exporter |
 | `MRD-A10` | Vicky (`TheVicky1`) | `#13` | `Done` | Phase 4: Stripe billing (`$0/$99/Custom`), entitlements, RBAC/SSO & EU AI Act `audit_logs` |
 | `MRD-A11` | Vicky (`TheVicky1`) | `#14` | `Done` | Phase 4: Statistical CI Gate GitHub Action (`.github/actions/meridian-gate/`) & Circuit Breaker API |
-| `MRD-A12` | Vicky (`TheVicky1`) | `#15` | `Open (Queued)` | Phase 4: Compliance, Billing, Vault & Circuit Breaker UI |
+| `MRD-A12` | Vicky (`TheVicky1`) | `#15` | `Done` | Phase 4: Billing, Migration Certificate, Circuit Breaker Policy & Compliance UI (`/billing`) |
 | `MRD-A14` | Vicky (`TheVicky1`) | `#16` | `Open (Queued)` | Phase 5: Public Marketing Landing Page (`marketing_page/`) & `Enter the Explorer` |
 | `MRD-V15` / `MRD-A13` | Vicky (`TheVicky1`) | `#17` | `In Progress` (`V15 Done`, `A13 Open`) | Phase 5: Proxy perf & March 2026 demo Done; E2E Playwright & launch Open |
 

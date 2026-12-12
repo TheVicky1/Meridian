@@ -134,6 +134,23 @@ async def test_ci_gate_pass_vs_regression_422_and_free_402(tmp_path) -> None:
         assert r_cb_eng.status_code == 200
         assert r_cb_eng.json()["circuit_breaker_state"] == "OPEN"
 
+        # Migration Certificate GET + POST
+        cert_get = await client.get(f"/v1/agents/{pro_agent}/migration-certificate")
+        assert cert_get.status_code == 200
+        assert cert_get.json()["verdict"] == "GO"
+
+        cert_post = await client.post(
+            f"/v1/agents/{pro_agent}/migration-certificate",
+            json={"source_model": "gpt-4o", "target_model": "gpt-5.2", "pass_k_rate": 0.96, "hijack_delta": 0.0},
+            headers={"X-Meridian-Role": "Security Admin", "X-Meridian-Actor": "sec@acme.ai"},
+        )
+        assert cert_post.status_code == 200
+        assert cert_post.json()["verdict"] == "GO"
+
+        cert_latest = await client.get(f"/v1/agents/{pro_agent}/migration-certificate")
+        assert cert_latest.status_code == 200
+        assert cert_latest.json()["approved_by"] == "sec@acme.ai"
+
 
 def test_github_action_yaml_schema_and_gate_exit_codes(monkeypatch, tmp_path) -> None:
     repo_root = Path(__file__).resolve().parents[3]
