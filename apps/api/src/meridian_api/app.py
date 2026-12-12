@@ -15,6 +15,7 @@ from sqlalchemy.engine import Engine
 from meridian_api.config import ApiConfig
 from meridian_api.db import check_db_health, create_db_engine
 from meridian_api.logging_setup import configure_logging
+from meridian_api.routes import agents_router, imports_router
 
 logger = logging.getLogger("meridian.api")
 
@@ -76,6 +77,9 @@ def create_app(
                 "database": "connected" if db_ok else "unreachable",
             },
         )
+
+    app.include_router(agents_router)
+    app.include_router(imports_router)
 
     return app
 

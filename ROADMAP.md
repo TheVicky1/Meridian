@@ -195,7 +195,8 @@ Use this exact convention when creating GitHub Issues and linking them back into
 | `MRD-V01` – `MRD-V02` | Vicky | *TBD* | `Done` | Phase 0: Cassette schema, Postgres 16 migrations & seed verified live |
 | `MRD-A01` – `MRD-A02` | Abhinav | `#4`, `#5` | `Done` | Phase 0: Docker Compose, `.env.example`, Dockerfiles, `apps/api` & `apps/web` shells |
 | `MRD-V03` – `MRD-V06` | Vicky | *TBD* | `Done` | Phase 1: Fail-open proxy, PII/stitcher, importers, Golden Set, Fingerprint & Rules |
-| `MRD-A03` – `MRD-A05` | Abhinav | `#6`, `#7`, `#8` | `Open (Queued)` | Phase 1: Vault API, Sessions API & Radar UI |
+| `MRD-A03` | Abhinav | `#6` | `Done` | Phase 1: Agent registration, ingestion tokens, AES-256-GCM BYOK Vault API & trace importer endpoint |
+| `MRD-A04` – `MRD-A05` | Abhinav | `#7`, `#8` | `Open (Queued)` | Phase 1: Sessions API & Radar UI |
 | `MRD-V07` – `MRD-V09` | Vicky | *TBD* | `Done` | Phase 2: Noise Floor, Canaries, Twin-Sample/E-value/BH-FDR, Watchers & Drift Network |
 | `MRD-A06` – `MRD-A07` | Abhinav | `#9`, `#10` | `Open (Queued)` | Phase 2: Alerting & Public Weather Report |
 | `MRD-V10` – `MRD-V12` | Vicky | *TBD* | `Done` | Phase 3: 5-Rung Mock Ladder, Write Guard, Replay Lab, Attack Lab, Stack Bisect & Evidence Pack |
