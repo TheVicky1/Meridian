@@ -6,7 +6,7 @@ import asyncio
 import logging
 from collections import deque
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Any, Awaitable, Callable, Protocol
 
 from cassette_schema import Provider, StackSnapshot
 
@@ -51,13 +51,54 @@ class InMemoryExchangeSink:
         self.items.append(exchange)
 
 
-def schedule_record(sink: ExchangeSink, exchange: RecordedExchange) -> asyncio.Task[None]:
-    """Schedule recording in the background; swallow errors so proxy remains fail-open."""
+# Strong references to in-flight tee tasks. asyncio only keeps weak references to
+# tasks, so an unreferenced fire-and-forget task can be garbage-collected mid-write.
+_PENDING: set[asyncio.Task[None]] = set()
+# Upper bound on queued tee writes. If the database is slow or unreachable, captures
+# beyond this are dropped (and counted) instead of growing proxy memory without limit.
+MAX_PENDING_RECORDS = 1000
+_dropped = 0
 
-    async def _safe_record() -> None:
+
+def pending_record_count() -> int:
+    return len(_PENDING)
+
+
+def dropped_record_count() -> int:
+    return _dropped
+
+
+def schedule_task(make_coro: Callable[[], Awaitable[None]]) -> asyncio.Task[None] | None:
+    """Run out-of-band work in a tracked, bounded background task.
+
+    Errors are swallowed and logged so the proxy stays fail-open. Returns None when
+    the backlog is full and the work was dropped.
+    """
+    global _dropped
+    if len(_PENDING) >= MAX_PENDING_RECORDS:
+        _dropped += 1
+        if _dropped == 1 or _dropped % 100 == 0:
+            logger.warning(
+                "Tee backlog full (%d pending); dropped %d captures so far (fail-open).",
+                len(_PENDING),
+                _dropped,
+            )
+        return None
+
+    async def _safe() -> None:
         try:
-            await sink.record(exchange)
+            await make_coro()
         except Exception as exc:
-            logger.warning("Async tee recording failed (ignored, fail-open): %s", exc)
+            logger.warning("Async tee recording failed (ignored, fail-open): %s", type(exc).__name__)
 
-    return asyncio.create_task(_safe_record())
+    task = asyncio.create_task(_safe())
+    _PENDING.add(task)
+    task.add_done_callback(_PENDING.discard)
+    return task
+
+
+def schedule_record(
+    sink: ExchangeSink, exchange: RecordedExchange
+) -> asyncio.Task[None] | None:
+    """Schedule recording in the background; swallow errors so proxy remains fail-open."""
+    return schedule_task(lambda: sink.record(exchange))

@@ -31,8 +31,11 @@ class CircuitBreakerUpdateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     circuit_breaker_enabled: bool | None = None
-    circuit_breaker_state: Literal["CLOSED", "OPEN", "HALF_OPEN"] | None = None
-    fallback_route: str | None = None
+    # The database (and the proxy) only know CLOSED and TRIPPED. "OPEN" is accepted as
+    # the conventional circuit-breaker name for TRIPPED.
+    circuit_breaker_state: Literal["CLOSED", "TRIPPED", "OPEN"] | None = None
+    # "provider/model" (dashboard shorthand) or {"provider", "model", "base_url"}.
+    fallback_route: str | dict[str, Any] | None = None
     canary_rollout_pct: int | None = Field(default=None, ge=0, le=100)
 
 
@@ -49,6 +52,46 @@ class MigrationCertRequest(BaseModel):
 
 def _is_pg(engine: Engine) -> bool:
     return engine.dialect.name == "postgresql"
+
+
+_FALLBACK_PROVIDERS = {"openai", "anthropic", "gemini"}
+
+
+def _normalize_fallback_route(raw: str | dict[str, Any]) -> dict[str, Any]:
+    """Validate a fallback route and return the JSONB object the proxy reads."""
+    if isinstance(raw, str):
+        provider, sep, model = raw.strip().partition("/")
+        if not sep or not provider or not model:
+            raise HTTPException(
+                status_code=422,
+                detail="fallback_route must look like 'provider/model', e.g. 'openai/gpt-5.2'.",
+            )
+        route: dict[str, Any] = {"provider": provider.strip().lower(), "model": model.strip()}
+    else:
+        route = {k: v for k, v in raw.items() if k in {"provider", "model", "base_url"} and v}
+        route["provider"] = str(route.get("provider", "")).lower()
+    if route["provider"] not in _FALLBACK_PROVIDERS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"fallback_route provider must be one of {sorted(_FALLBACK_PROVIDERS)}.",
+        )
+    return route
+
+
+def _format_fallback_route(value: Any) -> str | None:
+    """Render the stored route back to the 'provider/model' string the dashboard uses."""
+    if value in (None, "", {}):
+        return None
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return value
+    if isinstance(value, dict):
+        provider = value.get("provider") or ""
+        model = value.get("model") or ""
+        return f"{provider}/{model}" if model else str(provider) or None
+    return str(value)
 
 
 def _format_gate_markdown(
@@ -177,10 +220,13 @@ def update_circuit_breaker(
         params["enabled"] = payload.circuit_breaker_enabled
     if payload.circuit_breaker_state is not None:
         updates.append("circuit_breaker_state = :cb_state")
-        params["cb_state"] = payload.circuit_breaker_state
+        params["cb_state"] = (
+            "TRIPPED" if payload.circuit_breaker_state == "OPEN" else payload.circuit_breaker_state
+        )
     if payload.fallback_route is not None:
-        updates.append("fallback_route = :fallback_route")
-        params["fallback_route"] = payload.fallback_route
+        fb_expr = "CAST(:fallback_route AS jsonb)" if is_pg else ":fallback_route"
+        updates.append(f"fallback_route = {fb_expr}")
+        params["fallback_route"] = json.dumps(_normalize_fallback_route(payload.fallback_route))
     if payload.canary_rollout_pct is not None:
         updates.append("canary_rollout_pct = :canary_pct")
         params["canary_pct"] = payload.canary_rollout_pct
@@ -190,7 +236,7 @@ def update_circuit_breaker(
 
     with engine.begin() as conn:
         row = conn.execute(
-            text(f"SELECT id, org_id FROM agents WHERE id = {ag_expr}"),
+            text(f"SELECT id, org_id, default_provider FROM agents WHERE id = {ag_expr}"),
             {"agent_id": agent_id},
         ).mappings().first()
         if not row:
@@ -224,11 +270,29 @@ def update_circuit_breaker(
             {"agent_id": agent_id},
         ).mappings().one()
 
+    # The proxy only applies same-provider fallbacks inline (the client's API key belongs
+    # to its provider). Say so instead of silently storing a route that will be ignored.
+    stored_route = updated["fallback_route"]
+    if isinstance(stored_route, str):
+        try:
+            stored_route = json.loads(stored_route)
+        except ValueError:
+            stored_route = None
+    fallback_provider = stored_route.get("provider") if isinstance(stored_route, dict) else None
+    fallback_warning = None
+    if fallback_provider and fallback_provider != str(row["default_provider"]).lower():
+        fallback_warning = (
+            f"Fallback provider '{fallback_provider}' differs from the agent's provider "
+            f"'{row['default_provider']}'. The proxy only applies same-provider fallbacks, "
+            "so a tripped breaker will keep using the original provider."
+        )
+
     return {
         "agent_id": str(updated["id"]),
+        "fallback_warning": fallback_warning,
         "circuit_breaker_enabled": bool(updated["circuit_breaker_enabled"]),
         "circuit_breaker_state": str(updated["circuit_breaker_state"]),
-        "fallback_route": updated["fallback_route"],
+        "fallback_route": _format_fallback_route(updated["fallback_route"]),
         "canary_rollout_pct": int(updated["canary_rollout_pct"]),
     }
 
@@ -322,17 +386,8 @@ def get_migration_certificate(
         cert["issued_at"] = str(audit_row["created_at"])
         return cert
 
-    return {
-        "agent_id": agent_id,
-        "agent_name": str(agent_row["name"]),
-        "source_model": source_model,
-        "target_model": target_model,
-        "verdict": "GO",
-        "pass_k_rate": 0.94,
-        "hijack_delta": -0.02,
-        "cost_delta_pct": -12.0,
-        "latency_delta_ms": -180,
-        "behaviour_drift_status": "Within Noise Floor (p=0.41)",
-        "attack_lab_safety": "0/12 MCP poisoned tools; hijack rate -2.0%",
-        "approved_by": "auto-evaluator",
-    }
+    # Never fabricate a passing compliance certificate for an agent that was not evaluated.
+    raise HTTPException(
+        status_code=404,
+        detail="No migration certificate has been issued for this agent yet.",
+    )

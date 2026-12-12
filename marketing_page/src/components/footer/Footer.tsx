@@ -1,5 +1,6 @@
 "use client";
 import type { MouseEvent } from "react";
+import Link from "next/link";
 import Logo, { WORDMARK_VIEWBOX, Wordmark } from "@/components/Logo";
 import UtcClock from "@/components/footer/UtcClock";
 import { scrollToHash } from "@/components/SmoothScroll";
@@ -26,7 +27,10 @@ const COLUMNS: Column[] = [
   },
   {
     heading: "Company",
-    links: [{ label: "Contact", href: `mailto:${CONTACT_EMAIL}` }],
+    links: [
+      { label: "Contact", href: `mailto:${CONTACT_EMAIL}` },
+      { label: "Privacy Policy", href: "/privacy" },
+    ],
   },
 ];
 
@@ -53,9 +57,8 @@ export default function Footer() {
       <div className="grid grid-cols-12 gap-x-6 gap-y-12 border-t border-rule-night pt-14 md:pt-16">
         <div className="col-span-12 lg:col-span-6">
           <a href="#record" onClick={onAnchorClick} className="inline-flex rounded-[4px]" aria-label="Meridian, back to top">
-            <Logo size={30} showWordmark={false} title="" />
+            <Logo size={30} showWordmark={true} title="" />
           </a>
-          <p className="mt-5 text-[14px] text-fog">detect · replay · prove</p>
         </div>
         {COLUMNS.map((c) => (
           <nav key={c.heading} aria-label={c.heading} className="col-span-6 sm:col-span-4 lg:col-span-2">
@@ -63,14 +66,23 @@ export default function Footer() {
             <ul className="mt-5 space-y-3">
               {c.links.map((l) => (
                 <li key={l.label}>
-                  <a
-                    href={l.href}
-                    onClick={onAnchorClick}
-                    {...(l.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                    className="text-[15px] text-paper/85 transition-colors duration-300 hover:text-paper"
-                  >
-                    {l.label}
-                  </a>
+                  {l.href.startsWith("/") ? (
+                    <Link
+                      href={l.href}
+                      className="text-[15px] text-paper/85 transition-colors duration-300 hover:text-paper"
+                    >
+                      {l.label}
+                    </Link>
+                  ) : (
+                    <a
+                      href={l.href}
+                      onClick={onAnchorClick}
+                      {...(l.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                      className="text-[15px] text-paper/85 transition-colors duration-300 hover:text-paper"
+                    >
+                      {l.label}
+                    </a>
+                  )}
                 </li>
               ))}
             </ul>
@@ -79,7 +91,7 @@ export default function Footer() {
       </div>
 
       <div className="mt-20 flex flex-col gap-3 border-t border-rule-night pt-6 text-[13.5px] text-fog sm:flex-row sm:items-center sm:justify-between md:mt-28">
-        <p>© 2026 Meridian</p>
+        <p>© 2026 Meridian. All rights reserved.</p>
         <UtcClock />
       </div>
 
