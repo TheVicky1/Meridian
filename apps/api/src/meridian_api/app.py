@@ -21,6 +21,7 @@ from meridian_api.routes import (
     fingerprints_router,
     imports_router,
     sessions_router,
+    weather_router,
 )
 
 logger = logging.getLogger("meridian.api")
@@ -89,6 +90,7 @@ def create_app(
     app.include_router(imports_router)
     app.include_router(sessions_router)
     app.include_router(fingerprints_router)
+    app.include_router(weather_router)
 
     return app
 

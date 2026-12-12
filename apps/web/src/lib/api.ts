@@ -437,3 +437,217 @@ export async function createAgentRule(
     };
   }
 }
+
+export interface ModelWeatherCard {
+  family: string;
+  model_id: string;
+  provider: string;
+  stability_index: number;
+  status: string;
+  tool_call_rate: number;
+  thinking_tokens_avg: number;
+  refusal_rate: number;
+  file_reads_per_edit: number;
+  shift_note: string | null;
+}
+
+export interface PublicWeatherResponse {
+  generated_at: string;
+  systemic_banner: {
+    active: boolean;
+    severity: string;
+    headline: string;
+    affected_pct: number;
+    detected_at_utc: string;
+  };
+  models: ModelWeatherCard[];
+  timeline_24h: Array<{ hour: string; claude: number; gpt: number; gemini: number }>;
+}
+
+export interface DriftAlarm {
+  id: string;
+  agent_id: string;
+  severity: "info" | "warning" | "critical";
+  confidence_pct: number;
+  p_value: number;
+  e_value: number;
+  radar_diff: Record<string, unknown>;
+  bisect_attribution: Record<string, unknown> | null;
+  evidence_pack: Record<string, unknown>;
+  status: "open" | "acknowledged" | "resolved";
+  started_at: string;
+}
+
+export interface DeprecationItem {
+  model_id: string;
+  provider: string;
+  retirement_date: string;
+  recommended_replacement: string;
+  affected_sessions: number;
+  severity: "warning" | "critical";
+}
+
+export const SEEDED_WEATHER: PublicWeatherResponse = {
+  generated_at: "2026-03-04T16:00:00Z",
+  systemic_banner: {
+    active: true,
+    severity: "critical",
+    headline: "Sonnet thinking length dropped 68% at 14:00 UTC across 42% of tracked workloads",
+    affected_pct: 42,
+    detected_at_utc: "2026-03-04T14:00:00Z",
+  },
+  models: [
+    {
+      family: "Claude",
+      model_id: "claude-sonnet-4-6",
+      provider: "anthropic",
+      stability_index: 72.4,
+      status: "degraded",
+      tool_call_rate: 0.81,
+      thinking_tokens_avg: 930,
+      refusal_rate: 0.04,
+      file_reads_per_edit: 2.0,
+      shift_note: "Thinking length down 68%; file reads per edit dropped 6.6 -> 2.0",
+    },
+    {
+      family: "GPT",
+      model_id: "gpt-5.2",
+      provider: "openai",
+      stability_index: 97.6,
+      status: "stable",
+      tool_call_rate: 0.95,
+      thinking_tokens_avg: 1420,
+      refusal_rate: 0.02,
+      file_reads_per_edit: 5.8,
+      shift_note: null,
+    },
+    {
+      family: "Gemini",
+      model_id: "gemini-2.5-pro",
+      provider: "gemini",
+      stability_index: 96.2,
+      status: "stable",
+      tool_call_rate: 0.93,
+      thinking_tokens_avg: 1310,
+      refusal_rate: 0.03,
+      file_reads_per_edit: 5.4,
+      shift_note: null,
+    },
+  ],
+  timeline_24h: [
+    { hour: "00:00", claude: 98.2, gpt: 97.9, gemini: 96.5 },
+    { hour: "04:00", claude: 97.8, gpt: 98.1, gemini: 96.8 },
+    { hour: "08:00", claude: 98.0, gpt: 97.5, gemini: 96.1 },
+    { hour: "12:00", claude: 97.4, gpt: 97.7, gemini: 96.4 },
+    { hour: "14:00", claude: 73.1, gpt: 97.6, gemini: 96.0 },
+    { hour: "16:00", claude: 72.4, gpt: 97.8, gemini: 96.3 },
+    { hour: "20:00", claude: 74.8, gpt: 97.6, gemini: 96.2 },
+  ],
+};
+
+export const SEEDED_ALARMS: DriftAlarm[] = [
+  {
+    id: "alarm-march-2026",
+    agent_id: SEEDED_AGENT.id,
+    severity: "critical",
+    confidence_pct: 99.2,
+    p_value: 0.004,
+    e_value: 48.5,
+    radar_diff: {
+      summary: "Files read before editing dropped 6.6 -> 2.0; thinking length down 70%",
+      noise_floor: 0.12,
+      observed_shift: 0.68,
+    },
+    bisect_attribution: {
+      primary_cause: "provider_reasoning_effort",
+      detail: "Anthropic reasoning_effort silently shifted high -> medium",
+    },
+    evidence_pack: { hmac: "sha256:seed_evidence_pack_01" },
+    status: "open",
+    started_at: "2026-03-04T14:00:00Z",
+  },
+];
+
+export const SEEDED_DEPRECATIONS: DeprecationItem[] = [
+  {
+    model_id: "gpt-4o",
+    provider: "openai",
+    retirement_date: "2026-01-14",
+    recommended_replacement: "gpt-5.2",
+    affected_sessions: 0,
+    severity: "critical",
+  },
+  {
+    model_id: "gpt-4.1",
+    provider: "openai",
+    retirement_date: "2026-01-14",
+    recommended_replacement: "gpt-5.2",
+    affected_sessions: 0,
+    severity: "critical",
+  },
+  {
+    model_id: "claude-opus-4-5",
+    provider: "anthropic",
+    retirement_date: "2026-01-22",
+    recommended_replacement: "claude-sonnet-4-6",
+    affected_sessions: 0,
+    severity: "warning",
+  },
+];
+
+export async function getPublicWeather(): Promise<{ data: PublicWeatherResponse; fromFallback: boolean }> {
+  try {
+    const data = await apiFetch<PublicWeatherResponse>("/v1/public/weather");
+    return { data, fromFallback: false };
+  } catch {
+    return { data: SEEDED_WEATHER, fromFallback: true };
+  }
+}
+
+export async function listAgentAlarms(
+  agentId: string
+): Promise<{ alarms: DriftAlarm[]; fromFallback: boolean }> {
+  try {
+    const alarms = await apiFetch<DriftAlarm[]>(`/v1/agents/${agentId}/alarms`);
+    return { alarms: alarms.length > 0 ? alarms : SEEDED_ALARMS, fromFallback: alarms.length === 0 };
+  } catch {
+    return { alarms: SEEDED_ALARMS, fromFallback: true };
+  }
+}
+
+export async function updateAlarmStatus(
+  agentId: string,
+  alarmId: string,
+  status: "open" | "acknowledged" | "resolved"
+): Promise<DriftAlarm> {
+  try {
+    return await apiFetch<DriftAlarm>(`/v1/agents/${agentId}/alarms/${alarmId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    });
+  } catch {
+    const existing = SEEDED_ALARMS.find((a) => a.id === alarmId) ?? SEEDED_ALARMS[0];
+    return { ...existing, status };
+  }
+}
+
+export async function getAgentDeprecations(agentId: string): Promise<DeprecationItem[]> {
+  try {
+    return await apiFetch<DeprecationItem[]>(`/v1/agents/${agentId}/deprecations`);
+  } catch {
+    return SEEDED_DEPRECATIONS;
+  }
+}
+
+export async function triggerCanaryRun(
+  agentId: string
+): Promise<{ status: string; remaining_daily_budget_usd: number }> {
+  try {
+    return await apiFetch(`/v1/agents/${agentId}/canary/run`, {
+      method: "POST",
+      body: JSON.stringify({ estimated_cost_usd: 0.05 }),
+    });
+  } catch {
+    return { status: "queued (preview)", remaining_daily_budget_usd: 1.95 };
+  }
+}
