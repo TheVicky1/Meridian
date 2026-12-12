@@ -60,7 +60,7 @@ Respect directory boundaries at all times:
 
 ## 4. Current Implementation State (Grounded Truth)
 
-### Already Built & Verified (`37/37` pytest passing)
+### Already Built & Verified (`40/40` pytest passing + `apps/web` build/lint/typecheck passing)
 * **Phase 0 (`MRD-V01`, `MRD-V02`) - Done & Live-Verified on Postgres 16:**
   * `packages/cassette_schema/`: `OpenCassetteV1`, `StackSnapshot`, `Step`, `ToolCall`, `Radar8Axis`, `ActionFingerprintVector`, OTel GenAI mappers, 5-model JSON Schema exporter.
   * `infra/db/`: Alembic migrations for all 10 Postgres 16 tables + idempotent `seed.py` (`Meridian Dev Org`, `code-fixer-v2`, 10 cassettes & fingerprints).
@@ -78,11 +78,14 @@ Respect directory boundaries at all times:
   * `apps/worker/ingestion/`: `purge_expired_sessions` (TTL Reaper), `export_cassette_as_otel_spans` (OTLP exporter).
   * `apps/worker/root_cause/migration.py`: `evaluate_migration_certificate` (`GO | NO-GO`).
   * `apps/worker/demo_march_2026.py` & `apps/proxy/tests/test_performance.py`: Reproducible March 2026 incident demo + `<5ms` proxy overhead benchmark.
+* **Abhinav Queue Phase 0 (`MRD-A01`, `MRD-A02`, Issues `#4` - `#5`) - Done:**
+  * `docker-compose.yml`, `.env.example`, multi-stage Dockerfiles (`infra/db`, `apps/proxy`, `apps/worker`, `apps/api`, `apps/web`).
+  * `apps/api/`: FastAPI Control Plane skeleton (`/health`, DB connectivity check, structured JSON logging, CORS).
+  * `apps/web/`: Next.js 15 App Router + Tailwind + Recharts dark-mode shell with Cream toggle and keyboard shortcuts (`?`, `Esc`).
 
 ### Remaining Roadmap
-* **Vicky:** All core roadmap tasks (`MRD-V01` - `MRD-V15`) are implemented and tested (`37/37` passing). Waiting for Abhinav's work (`#4` - `#17`) to finish for full-stack E2E integration.
-* **Abhinav (`Phase 0-5`, Queued in GitHub Issues `#4` - `#17`):**
-  * `MRD-A01` - `MRD-A14`: `docker-compose.yml`, `apps/api/`, `apps/web/`, `marketing_page/`, `.github/actions/meridian-gate/`.
+* **Vicky:** All core roadmap tasks (`MRD-V01` - `MRD-V15`) are implemented and tested.
+* **Remaining Queue (`#6` - `#17`):** `MRD-A03` - `MRD-A14` (`apps/api/`, `apps/web/`, `marketing_page/`, `.github/actions/meridian-gate/`).
 
 ---
 

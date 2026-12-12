@@ -193,7 +193,7 @@ Use this exact convention when creating GitHub Issues and linking them back into
 | Task ID | Owner | GitHub Issue `#` | Status | Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | `MRD-V01` – `MRD-V02` | Vicky | *TBD* | `Done` | Phase 0: Cassette schema, Postgres 16 migrations & seed verified live |
-| `MRD-A01` – `MRD-A02` | Abhinav | `#4`, `#5` | `Open (Queued)` | Phase 0: Docker Compose, API & Next.js skeleton |
+| `MRD-A01` – `MRD-A02` | Abhinav | `#4`, `#5` | `Done` | Phase 0: Docker Compose, `.env.example`, Dockerfiles, `apps/api` & `apps/web` shells |
 | `MRD-V03` – `MRD-V06` | Vicky | *TBD* | `Done` | Phase 1: Fail-open proxy, PII/stitcher, importers, Golden Set, Fingerprint & Rules |
 | `MRD-A03` – `MRD-A05` | Abhinav | `#6`, `#7`, `#8` | `Open (Queued)` | Phase 1: Vault API, Sessions API & Radar UI |
 | `MRD-V07` – `MRD-V09` | Vicky | *TBD* | `Done` | Phase 2: Noise Floor, Canaries, Twin-Sample/E-value/BH-FDR, Watchers & Drift Network |

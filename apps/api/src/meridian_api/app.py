@@ -1,0 +1,79 @@
+"""FastAPI Control Plane application factory."""
+
+from __future__ import annotations
+
+import logging
+import time
+from typing import Callable
+
+from fastapi import FastAPI, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy.engine import Engine
+
+from meridian_api.config import ApiConfig
+from meridian_api.db import check_db_health, create_db_engine
+from meridian_api.logging_setup import configure_logging
+
+logger = logging.getLogger("meridian.api")
+
+
+def create_app(
+    *,
+    config: ApiConfig | None = None,
+    engine: Engine | None = None,
+) -> FastAPI:
+    """Create Meridian Control Plane FastAPI app with injectable config and DB engine."""
+    cfg = config or ApiConfig()
+    configure_logging(cfg.log_level)
+    db_engine = engine or create_db_engine(cfg.database_url)
+
+    app = FastAPI(
+        title="Meridian Control Plane API",
+        version="0.1.0",
+        description="Control Plane REST API for Meridian AI Agent Observability & Drift Detection.",
+    )
+    app.state.config = cfg
+    app.state.engine = db_engine
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cfg.cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    @app.middleware("http")
+    async def structured_request_logger(request: Request, call_next: Callable) -> Response:
+        start_ns = time.perf_counter_ns()
+        response = await call_next(request)
+        duration_ms = round((time.perf_counter_ns() - start_ns) / 1_000_000.0, 2)
+        logger.info(
+            "http_request",
+            extra={
+                "method": request.method,
+                "path": request.url.path,
+                "status_code": response.status_code,
+                "duration_ms": duration_ms,
+            },
+        )
+        return response
+
+    @app.get("/health")
+    def health() -> Response:
+        db_ok = check_db_health(app.state.engine)
+        status_code = 200 if db_ok else 503
+        return JSONResponse(
+            status_code=status_code,
+            content={
+                "status": "ok" if db_ok else "degraded",
+                "service": "meridian-api",
+                "database": "connected" if db_ok else "unreachable",
+            },
+        )
+
+    return app
+
+
+app = create_app()
