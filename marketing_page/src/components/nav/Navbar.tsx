@@ -91,6 +91,7 @@ export default function Navbar() {
           className="nav-mascot-notch hidden lg:flex"
           aria-label="Meridian, back to top"
         >
+          <div className="nav-mascot-notch-glass" aria-hidden="true" />
           <svg
             className="nav-mascot-notch-bg"
             viewBox="0 0 280 16"
@@ -99,7 +100,6 @@ export default function Navbar() {
             aria-hidden="true"
             focusable="false"
           >
-            <path d="M0 0 C22 0 26 14 48 14 L232 14 C254 14 258 0 280 0 Z" />
             <path
               d="M0 0.5 C22 0.5 26 14.5 48 14.5 L232 14.5 C254 14.5 258 0.5 280 0.5"
               fill="none"

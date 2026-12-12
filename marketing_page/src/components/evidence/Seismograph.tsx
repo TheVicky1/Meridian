@@ -7,7 +7,6 @@ import {
   type Incident,
   dateToX,
   lengthAtX,
-  leaderPath,
   polylineLength,
   traceGeometry,
   yAtX,
@@ -28,7 +27,6 @@ const QUARTERS = ["2023-10", "2024-04", "2024-07", "2024-10", "2025-04", "2025-0
 /** Same breakpoint as Tailwind `lg`, which lays out the columns. */
 const DESKTOP_QUERY = "(min-width: 1024px)";
 const LABEL_BAND = 28;
-const LEADER_BAND = 56;
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /**
@@ -304,30 +302,7 @@ export default function Seismograph({ incidents }: { incidents: EvidenceIncident
         </g>
       </svg>
 
-      {/* Desktop: leaders carry each marker's x down to its column. */}
-      <svg
-        aria-hidden="true"
-        className="hidden h-14 w-full lg:block"
-        viewBox={`0 0 ${box.width} ${LEADER_BAND}`}
-        preserveAspectRatio="none"
-      >
-        {geom.excursions.map((e, k) => (
-          <path
-            key={incidents[k].date}
-            ref={(el) => {
-              leaderRefs.current[k] = el;
-            }}
-            d={leaderPath(e.x, box.cols[k] ?? e.x, 12 + k * 10, LEADER_BAND)}
-            fill="none"
-            className="seismo-leader"
-            data-emphasis={incidents[k].emphasis ? "" : undefined}
-            data-active={hovered === k ? "" : undefined}
-            strokeWidth={1}
-          />
-        ))}
-      </svg>
-
-      <ol className="mt-10 grid grid-cols-1 gap-4 lg:mt-0 lg:grid-cols-4 lg:gap-x-5">
+      <ol className="mt-10 grid grid-cols-1 gap-5 lg:mt-10 lg:grid-cols-4 lg:gap-x-6">
         {incidents.map((inc, k) => (
           <li
             key={inc.date}

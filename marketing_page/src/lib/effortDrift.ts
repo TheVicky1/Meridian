@@ -85,8 +85,11 @@ export type DumbbellRow = {
   mediumText: string;
 };
 
-/** One row per axis (baseline = high, now = medium); flagged first, then by size of change. */
-export function dumbbellRows(axes: BehaviourAxis[]): DumbbellRow[] {
+/**
+ * One row per axis (baseline = high, now = medium); flagged first, then by size of
+ * change, keeping the first `limit` rows.
+ */
+export function dumbbellRows(axes: BehaviourAxis[], limit = axes.length): DumbbellRow[] {
   return axes
     .map((a) => {
       const delta = percentChange(a.high, a.medium);
@@ -101,5 +104,6 @@ export function dumbbellRows(axes: BehaviourAxis[]): DumbbellRow[] {
         mediumText: a.mediumText,
       };
     })
-    .sort((x, y) => Number(y.flagged) - Number(x.flagged) || Math.abs(y.delta) - Math.abs(x.delta));
+    .sort((x, y) => Number(y.flagged) - Number(x.flagged) || Math.abs(y.delta) - Math.abs(x.delta))
+    .slice(0, Math.max(0, limit));
 }

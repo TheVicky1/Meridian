@@ -25,13 +25,10 @@ export const AXES: BehaviourAxis[] = [
   { label: "Latency", high: 3.9, medium: 2.1, highText: "3.9s", mediumText: "2.1s", flagged: false },
 ];
 
-export const VERDICT: Record<Effort, { text: string; stats: string }> = {
-  high: { text: "No drift", stats: "within noise floor · e-value 1.1" },
-  medium: { text: "Drift detected", stats: "99.2% confidence · e-value 27.4" },
-};
+/** Behaviours the figure shows: the strongest changes only. */
+export const SHOWN_ROWS = 4;
 
-/** The task both runs perform. */
-export const TASK = "Fix auth bug #142";
+export const VERDICT = { text: "Drift detected", confidence: "99.2% confidence" } as const;
 
 /**
  * One cycle per edit of the illustrative "same task, two runs" tape (high effort):
@@ -49,13 +46,8 @@ export const CYCLES: readonly { reads: number; keepCheck: boolean; keepTest: boo
 /** Reads per edit the medium run keeps. */
 export const MEDIUM_READS = 2;
 
-/** Stack-bisect attribution on `medium`, percent. */
-export const BISECT = [
-  { key: "effort", v: 91 },
-  { key: "model", v: 5 },
-  { key: "prompt", v: 2 },
-  { key: "tools", v: 2 },
-] as const;
+/** Stack-bisect attribution on `medium`: the share of the drift caused by the effort change, percent. */
+export const CAUSE = { key: "thinking_effort", v: 91 } as const;
 
 export const METHOD_NOTE =
   "50 golden sessions × 3 runs per arm. Energy-distance permutation test (500 permutations), sequential e-value threshold 20, Benjamini–Hochberg at α = 0.05 across 8 axes. Simulated from Meridian’s reproducible March 2026 demo.";

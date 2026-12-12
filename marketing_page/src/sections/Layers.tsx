@@ -128,9 +128,9 @@ export default function Layers() {
   return (
     <Section id="layers" className="pt-24 pb-24 md:pt-40 md:pb-40 lg:pb-0">
       <Container>
-        <div className="col-span-12 md:col-span-8">
+        <div className="col-span-12 text-center">
           <RevealHeading>Record. Fingerprint. Alarm. Replay. Prove. Protect.</RevealHeading>
-          <p className="mt-6 max-w-[70ch] text-[17px] leading-[1.55] text-fog">
+          <p className="mx-auto mt-6 max-w-[70ch] text-[17px] leading-[1.55] text-fog">
             Six layers behind one URL. Only the first touches live traffic, and it fails open.
           </p>
         </div>

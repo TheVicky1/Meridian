@@ -19,12 +19,8 @@ export default function Thesis() {
   return (
     <Section id="thesis" className="py-24 md:py-40">
       <Container>
-        <div className="col-span-12 md:col-span-8">
+        <div className="col-span-12 text-center">
           <RevealHeading>Words vary every run. Actions don&rsquo;t.</RevealHeading>
-          <p className="mt-6 max-w-[70ch] text-balance text-fog">
-            Meridian fingerprints what your agent does: which tools, in what order, how much it
-            reads before it writes.
-          </p>
         </div>
 
         <div className="col-span-12 mt-14 md:mt-20">
@@ -33,9 +29,9 @@ export default function Thesis() {
             className="grid grid-cols-1 border border-rule-night md:grid-cols-12"
           >
             <figure aria-hidden="true" className="md:col-span-7">
-              <figcaption className="flex h-12 items-center justify-between border-b border-rule-night px-5 text-[13.5px] text-fog md:px-6">
+              <figcaption className="flex h-12 items-center justify-between border-b border-rule-night px-5 text-[14px] text-paper/80 md:px-6">
                 <span>What it said</span>
-                <span className="font-mono text-[12px]">Fix auth bug #142</span>
+                <span className="font-mono text-[12.5px] text-fog">Fix auth bug #142</span>
               </figcaption>
               <SaidPanel running={onScreen && !reducedMotion} />
             </figure>
@@ -44,7 +40,7 @@ export default function Thesis() {
               aria-hidden="true"
               className="border-t border-rule-night md:col-span-5 md:border-t-0 md:border-l"
             >
-              <figcaption className="flex h-12 items-center border-b border-rule-night px-5 text-[13.5px] text-fog md:px-6">
+              <figcaption className="flex h-12 items-center border-b border-rule-night px-5 text-[14px] text-paper/80 md:px-6">
                 What it did
               </figcaption>
               <DidPanel drifted={didSeen || reducedMotion} />

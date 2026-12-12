@@ -288,27 +288,14 @@ export default function TransitCanvas({
 
     const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
     const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
-    if (!vs || !fs) {
-      if (vs) gl.deleteShader(vs);
-      if (fs) gl.deleteShader(fs);
-      return;
-    }
+    if (!vs || !fs) return;
 
     const prog = gl.createProgram();
-    if (!prog) {
-      gl.deleteShader(vs);
-      gl.deleteShader(fs);
-      return;
-    }
+    if (!prog) return;
     gl.attachShader(prog, vs);
     gl.attachShader(prog, fs);
     gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-      gl.deleteProgram(prog);
-      gl.deleteShader(vs);
-      gl.deleteShader(fs);
-      return;
-    }
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
 
     const { targets, seeds } = buildSphereBuffers();
 
@@ -464,7 +451,7 @@ export default function TransitCanvas({
     sync();
 
     const unsub = subscribe(() => {
-      if (!raf && !reducedMotion) render(0);
+      if (!raf) render(0);
     });
     const ro = new ResizeObserver(() => {
       layout();

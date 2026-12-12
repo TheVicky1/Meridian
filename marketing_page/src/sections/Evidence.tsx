@@ -52,7 +52,7 @@ export default function Evidence() {
   return (
     <Section id="evidence" className="overflow-clip py-24 md:py-40">
       <Container>
-        <div className="col-span-12 md:col-span-8">
+        <div className="col-span-12 text-center">
           <RevealHeading>Even the labs miss it. Every time, users caught it first.</RevealHeading>
         </div>
 

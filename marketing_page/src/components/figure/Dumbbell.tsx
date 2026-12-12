@@ -1,15 +1,14 @@
 "use client";
 import { type CSSProperties, type KeyboardEvent, useRef, useState } from "react";
-import { AXES, type Effort } from "@/lib/figureData";
+import { AXES, type Effort, SHOWN_ROWS } from "@/lib/figureData";
 import { dumbbellRows } from "@/lib/effortDrift";
 
-const ROWS = dumbbellRows(AXES);
-const FIRST_UNFLAGGED = ROWS.findIndex((r) => !r.flagged);
+const ROWS = dumbbellRows(AXES, SHOWN_ROWS);
 
 /**
- * What changed: one row per behaviour. A signal tick marks the baseline (pinned at
- * BASELINE_X), the dot is the current value and slides on flip (CSS transition on
- * `--now`). Flagged rows turn drift on medium. Marks are aria-hidden; a visually
+ * What changed: the strongest behaviour shifts, one row each. A signal tick marks the
+ * baseline (pinned at BASELINE_X), the dot is the current value and slides on flip
+ * (CSS transition on `--now`). Flagged rows turn drift on medium. Marks are aria-hidden; a visually
  * hidden table carries the data; rows are focusable tooltip targets from md up.
  */
 export default function Dumbbell({ effort }: { effort: Effort }) {
@@ -33,21 +32,7 @@ export default function Dumbbell({ effort }: { effort: Effort }) {
 
   return (
     <div>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 text-[13.5px] text-fog">
-        <span>What changed</span>
-        <ul aria-hidden className="flex items-center gap-5 text-[12.5px]">
-          <li className="flex items-center gap-2">
-            <span className="db-key-tick" />
-            Baseline
-          </li>
-          <li className="flex items-center gap-2">
-            <span className="db-key-dot" data-effort={effort} />
-            Now
-          </li>
-        </ul>
-      </div>
-
-      <ol className="mt-5" aria-label="Behaviours: baseline and now">
+      <ol role="group" aria-label="Behaviours: baseline and now">
         {ROWS.map((r, i) => {
           const flagged = medium && r.flagged;
           const now = medium ? r.now : r.base;
@@ -57,12 +42,10 @@ export default function Dumbbell({ effort }: { effort: Effort }) {
               key={r.label}
               className="db-row"
               data-flagged={flagged || undefined}
-              data-gap={i === FIRST_UNFLAGGED || undefined}
               style={{ "--base": r.base, "--now": now, "--r": i } as CSSProperties}
             >
               <span className="db-label" aria-hidden>
                 {r.label}
-                <span className="db-mark">▼</span>
               </span>
               <span className="db-track" aria-hidden>
                 <span className="db-axis" />

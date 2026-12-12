@@ -49,11 +49,11 @@ const ROWS: FlowRow[] = [
 ];
 
 const ROW_COUNT = ROWS.length;
-const ROW_DUR = 3.1; // seconds per row: type (1.2s) -> strike + burst (0.7s) -> settle (1.2s)
-const HOLD_DUR = 2.0; // pause with all 3 cracked & revealed before looping
+const ROW_DUR = 1.75; // snappy row-by-row cadence
+const HOLD_DUR = 1.4; // brief hold before looping
 const TOTAL_CYCLE = ROW_COUNT * ROW_DUR + HOLD_DUR;
-const TYPE_DUR = 1.15;
-const BEAM_DUR = 0.28;
+const TYPE_DUR = 0.65;
+const BEAM_DUR = 0.2;
 const HIT_AT = TYPE_DUR + BEAM_DUR;
 const GLASS_W = 30;
 
@@ -166,7 +166,9 @@ export default function ProxyFlow() {
   const inView = useInView(stageRef, 0.15);
   const reduced = useReducedMotion();
   const [visuals, setVisuals] = useState<RowVisual[]>(() =>
-    ROWS.map(() => ({ chars: 0, cursor: false, fired: false, revealed: false })),
+    reduced
+      ? INITIAL_VISUALS
+      : ROWS.map(() => ({ chars: 0, cursor: false, fired: false, revealed: false })),
   );
 
   useEffect(() => {
@@ -229,7 +231,7 @@ export default function ProxyFlow() {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
 
-      if (inView && !document.hidden) {
+      if (inView) {
         const prevT = cycleT;
         cycleT = (cycleT + dt) % TOTAL_CYCLE;
         if (cycleT < prevT) {
@@ -271,7 +273,7 @@ export default function ProxyFlow() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
-      if (w >= 1024) {
+      if (w >= 640) {
         const glassX = w * 0.48;
         const glassLeft = glassX - GLASS_W / 2;
         const glassRight = glassX + GLASS_W / 2;
