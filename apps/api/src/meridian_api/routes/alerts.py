@@ -16,6 +16,7 @@ from meridian_api.alerts_dispatcher import (
     build_alarm_summary,
     build_bisect_summary,
     dispatch_to_channel,
+    validate_webhook_url,
 )
 
 router = APIRouter(prefix="/v1/agents/{agent_id}", tags=["alerts", "canary"])
@@ -156,6 +157,11 @@ def create_alert_channel(
     request: Request,
 ) -> AlertChannelResponse:
     """Configure a notification channel (Slack, PagerDuty, Linear/Jira, Email, Webhook) for an agent."""
+    try:
+        validated_url = validate_webhook_url(payload.target_url)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
     engine: Engine = request.app.state.engine
     is_pg = _is_pg(engine)
     channel_id = str(uuid4())
@@ -185,7 +191,7 @@ def create_alert_channel(
                 "id": channel_id,
                 "agent_id": agent_id,
                 "channel_type": payload.channel_type,
-                "target_url": payload.target_url,
+                "target_url": validated_url,
                 "config": json.dumps(config_dict),
                 "enabled": payload.enabled,
             },
@@ -195,7 +201,7 @@ def create_alert_channel(
         id=channel_id,
         agent_id=agent_id,
         channel_type=payload.channel_type,
-        target_url=payload.target_url,
+        target_url=validated_url,
         enabled=payload.enabled,
         has_signing_secret=bool(payload.signing_secret),
     )
