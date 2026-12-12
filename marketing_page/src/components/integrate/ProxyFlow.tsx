@@ -166,9 +166,7 @@ export default function ProxyFlow() {
   const inView = useInView(stageRef, 0.15);
   const reduced = useReducedMotion();
   const [visuals, setVisuals] = useState<RowVisual[]>(() =>
-    reduced
-      ? INITIAL_VISUALS
-      : ROWS.map(() => ({ chars: 0, cursor: false, fired: false, revealed: false })),
+    ROWS.map(() => ({ chars: 0, cursor: false, fired: false, revealed: false })),
   );
 
   useEffect(() => {
@@ -231,7 +229,7 @@ export default function ProxyFlow() {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
 
-      if (inView) {
+      if (inView && !document.hidden) {
         const prevT = cycleT;
         cycleT = (cycleT + dt) % TOTAL_CYCLE;
         if (cycleT < prevT) {
@@ -273,7 +271,7 @@ export default function ProxyFlow() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
-      if (w >= 640) {
+      if (w >= 1024) {
         const glassX = w * 0.48;
         const glassLeft = glassX - GLASS_W / 2;
         const glassRight = glassX + GLASS_W / 2;

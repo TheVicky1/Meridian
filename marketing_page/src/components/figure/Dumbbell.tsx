@@ -47,7 +47,7 @@ export default function Dumbbell({ effort }: { effort: Effort }) {
         </ul>
       </div>
 
-      <ol className="mt-5" role="group" aria-label="Behaviours: baseline and now">
+      <ol className="mt-5" aria-label="Behaviours: baseline and now">
         {ROWS.map((r, i) => {
           const flagged = medium && r.flagged;
           const now = medium ? r.now : r.base;
