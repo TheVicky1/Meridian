@@ -651,3 +651,188 @@ export async function triggerCanaryRun(
     return { status: "queued (preview)", remaining_daily_budget_usd: 1.95 };
   }
 }
+
+export interface TrajectoryDiffItem {
+  step_index: number;
+  baseline_tool: string | null;
+  candidate_tool: string | null;
+  status: "matched" | "similar" | "diverged";
+  fidelity_rung: number;
+  detail: string;
+}
+
+export interface ReplayJob {
+  id: string;
+  agent_id: string;
+  mode: "step_locked" | "free_run" | "what_if_grid" | "attack_splice";
+  candidate_config: Record<string, unknown>;
+  repeat_n: number;
+  pass_k_rate: number | null;
+  avg_fidelity_score: number | null;
+  cost_delta_usd: number | null;
+  latency_delta_ms: number | null;
+  first_divergence_step: number | null;
+  trajectory_diff: TrajectoryDiffItem[];
+  status: string;
+  created_at: string | null;
+}
+
+export interface BisectDimensionResult {
+  dimension: "effort" | "model" | "prompt" | "tools";
+  blame_score: number;
+  changed: boolean;
+  detail: string;
+}
+
+export interface BisectResponse {
+  job_id: string;
+  agent_id: string;
+  primary_cause: string;
+  dimensions: BisectDimensionResult[];
+  status: string;
+}
+
+export const SEEDED_REPLAY_JOB: ReplayJob = {
+  id: "replay-seed-001",
+  agent_id: SEEDED_AGENT.id,
+  mode: "free_run",
+  candidate_config: {
+    model_id: "claude-sonnet-4-6",
+    reasoning_effort: "medium",
+    temperature: 0.0,
+  },
+  repeat_n: 5,
+  pass_k_rate: 0.74,
+  avg_fidelity_score: 0.96,
+  cost_delta_usd: -0.004,
+  latency_delta_ms: -180,
+  first_divergence_step: 3,
+  status: "completed",
+  created_at: "2026-03-04T14:20:00Z",
+  trajectory_diff: [
+    {
+      step_index: 1,
+      baseline_tool: "read_file",
+      candidate_tool: "read_file",
+      status: "matched",
+      fidelity_rung: 1,
+      detail: "Exact mock ladder match (Rung 1, fidelity 1.00): read_file({path: 'service.py'})",
+    },
+    {
+      step_index: 2,
+      baseline_tool: "grep_search",
+      candidate_tool: "ripgrep_search",
+      status: "similar",
+      fidelity_rung: 2,
+      detail: "Normalized semantic match (Rung 2, fidelity 0.90): equivalent read-only search.",
+    },
+    {
+      step_index: 3,
+      baseline_tool: "read_file",
+      candidate_tool: "edit_file",
+      status: "diverged",
+      fidelity_rung: 3,
+      detail: "First divergence: candidate jumped to edit_file after 2 reads instead of 6.",
+    },
+  ],
+};
+
+export const SEEDED_BISECT: BisectResponse = {
+  job_id: "bisect-seed-001",
+  agent_id: SEEDED_AGENT.id,
+  primary_cause: "effort",
+  status: "completed",
+  dimensions: [
+    {
+      dimension: "effort",
+      blame_score: 0.91,
+      changed: true,
+      detail: "reasoning_effort shifted high -> medium",
+    },
+    {
+      dimension: "model",
+      blame_score: 0.05,
+      changed: false,
+      detail: "Unchanged (claude-sonnet-4-6)",
+    },
+    {
+      dimension: "prompt",
+      blame_score: 0.02,
+      changed: false,
+      detail: "system_prompt_hash unchanged",
+    },
+    {
+      dimension: "tools",
+      blame_score: 0.02,
+      changed: false,
+      detail: "tool_schema_hash unchanged",
+    },
+  ],
+};
+
+export async function listAgentReplays(agentId: string): Promise<ReplayJob[]> {
+  try {
+    const jobs = await apiFetch<ReplayJob[]>(`/v1/agents/${agentId}/replays`);
+    return jobs.length > 0 ? jobs : [SEEDED_REPLAY_JOB];
+  } catch {
+    return [SEEDED_REPLAY_JOB];
+  }
+}
+
+export async function getReplayJob(jobId: string): Promise<ReplayJob> {
+  try {
+    return await apiFetch<ReplayJob>(`/v1/replays/${jobId}`);
+  } catch {
+    return SEEDED_REPLAY_JOB;
+  }
+}
+
+export async function createReplayJob(
+  agentId: string,
+  payload: {
+    mode: "step_locked" | "free_run" | "what_if_grid" | "attack_splice";
+    candidate_config: Record<string, unknown>;
+    repeat_n: number;
+  }
+): Promise<ReplayJob> {
+  try {
+    return await apiFetch<ReplayJob>(`/v1/agents/${agentId}/replays`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    return {
+      ...SEEDED_REPLAY_JOB,
+      id: `replay-preview-${Date.now()}`,
+      agent_id: agentId,
+      mode: payload.mode,
+      candidate_config: payload.candidate_config,
+      repeat_n: payload.repeat_n,
+      pass_k_rate: payload.mode === "step_locked" ? 0.94 : 0.74,
+      first_divergence_step: payload.mode === "step_locked" ? null : 3,
+      created_at: new Date().toISOString(),
+    };
+  }
+}
+
+export async function triggerStackBisect(
+  agentId: string,
+  payload: {
+    alarm_id?: string;
+    baseline_snapshot: Record<string, unknown>;
+    candidate_snapshot: Record<string, unknown>;
+  }
+): Promise<BisectResponse> {
+  try {
+    return await apiFetch<BisectResponse>(`/v1/agents/${agentId}/bisect`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    return SEEDED_BISECT;
+  }
+}
+
+export function getEvidencePackUrl(alarmId: string): string {
+  return `${API_BASE_URL}/v1/alarms/${alarmId}/evidence-pack`;
+}
