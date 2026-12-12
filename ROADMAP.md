@@ -202,7 +202,8 @@ Use this exact convention when creating GitHub Issues and linking them back into
 | `MRD-A06` | Abhinav | `#9` | `Done` | Phase 2: Alerting pipeline (Slack, PagerDuty v2, Linear/Jira, HMAC webhooks & canary trigger) |
 | `MRD-A07` | Abhinav | `#10` | `Done` | Phase 2: Drift Alarm UI & Public AI Behaviour Weather Report (`/weather`) |
 | `MRD-V10` – `MRD-V12` | Vicky | *TBD* | `Done` | Phase 3: 5-Rung Mock Ladder, Write Guard, Replay Lab, Attack Lab, Stack Bisect & Evidence Pack |
-| `MRD-A08` – `MRD-A09` | Abhinav | `#11`, `#12` | `Open (Queued)` | Phase 3: Replay API, Trajectory Diff & Evidence UI |
+| `MRD-A08` | Abhinav | `#11` | `Done` | Phase 3: Replay Lab, Attack Lab, Stack Bisect & signed Evidence Pack REST API |
+| `MRD-A09` | Abhinav | `#12` | `Open (Queued)` | Phase 3: Replay & Evidence UI |
 | `MRD-V13` – `MRD-V14` | Vicky | *TBD* | `Done` | Phase 4: DB Policy Lookup, TTL Reaper, Migration Cert Scorer & OTel Exporter |
 | `MRD-A10` – `MRD-A12` | Abhinav | `#13`, `#14`, `#15` | `Open (Queued)` | Phase 4: Stripe `$0/$99/Custom`, CI Gate & Compliance UI |
 | `MRD-A14` | Abhinav | `#16` | `Open (Queued)` | Phase 5: Public Marketing Landing Page (`marketing_page/`) & `Enter the Explorer` |

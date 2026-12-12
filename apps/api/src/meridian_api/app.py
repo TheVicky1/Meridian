@@ -20,6 +20,7 @@ from meridian_api.routes import (
     alerts_router,
     fingerprints_router,
     imports_router,
+    replays_router,
     sessions_router,
     weather_router,
 )
@@ -88,6 +89,7 @@ def create_app(
     app.include_router(agents_router)
     app.include_router(alerts_router)
     app.include_router(imports_router)
+    app.include_router(replays_router)
     app.include_router(sessions_router)
     app.include_router(fingerprints_router)
     app.include_router(weather_router)
