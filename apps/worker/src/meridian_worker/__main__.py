@@ -69,6 +69,7 @@ def build_worker_scheduler(database_url: str | None = None) -> BackgroundSchedul
         "interval",
         seconds=_env_int("MERIDIAN_FINGERPRINT_INTERVAL_S", 30),
         id="meridian_fingerprint",
+        name="fingerprint",
         next_run_time=now,
     )
     scheduler.add_job(
@@ -76,6 +77,7 @@ def build_worker_scheduler(database_url: str | None = None) -> BackgroundSchedul
         "interval",
         seconds=_env_int("MERIDIAN_DRIFT_INTERVAL_S", 900),
         id="meridian_drift",
+        name="drift",
         next_run_time=now,
     )
     scheduler.add_job(
@@ -83,14 +85,24 @@ def build_worker_scheduler(database_url: str | None = None) -> BackgroundSchedul
         "interval",
         minutes=60,
         id="meridian_ttl_reaper",
+        name="ttl_reaper",
         next_run_time=now,
     )
-    scheduler.add_job(_heartbeat, "interval", seconds=HEARTBEAT_S, id="meridian_heartbeat", next_run_time=now)
+    scheduler.add_job(
+        _heartbeat,
+        "interval",
+        seconds=HEARTBEAT_S,
+        id="meridian_heartbeat",
+        name="heartbeat",
+        next_run_time=now,
+    )
     return scheduler
 
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    # APScheduler logs every job run at INFO (every few seconds); keep warnings only.
+    logging.getLogger("apscheduler").setLevel(logging.WARNING)
     scheduler = build_worker_scheduler()
     scheduler.start()
     logger.info("Meridian worker started (APScheduler active).")
