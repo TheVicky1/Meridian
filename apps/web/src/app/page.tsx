@@ -1,3 +1,5 @@
+import { OnboardingWizard } from "@/components/OnboardingWizard";
+
 const LAYERS = [
   { id: "0", name: "Flight Recorder", status: "Active", desc: "<5ms fail-open SSE proxy + Open Cassette v1.0" },
   { id: "1", name: "Behaviour Fingerprint", status: "Active", desc: "8-axis action profile + Coding-Agent Pack + Rules" },
@@ -26,6 +28,8 @@ export default function OverviewPage() {
           detect · replay · prove
         </span>
       </div>
+
+      <OnboardingWizard />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {LAYERS.map((layer) => (

@@ -197,7 +197,7 @@ Use this exact convention when creating GitHub Issues and linking them back into
 | `MRD-V03` – `MRD-V06` | Vicky | *TBD* | `Done` | Phase 1: Fail-open proxy, PII/stitcher, importers, Golden Set, Fingerprint & Rules |
 | `MRD-A03` | Abhinav | `#6` | `Done` | Phase 1: Agent registration, ingestion tokens, AES-256-GCM BYOK Vault API & trace importer endpoint |
 | `MRD-A04` | Abhinav | `#7` | `Done` | Phase 1: Sessions, 8-axis fingerprint & behaviour rules REST API |
-| `MRD-A05` | Abhinav | `#8` | `Open (Queued)` | Phase 1: Radar UI |
+| `MRD-A05` | Abhinav | `#8` | `Done` | Phase 1: 60-Second Onboarding, Flight Recorder & 8-Axis Radar Dashboard |
 | `MRD-V07` – `MRD-V09` | Vicky | *TBD* | `Done` | Phase 2: Noise Floor, Canaries, Twin-Sample/E-value/BH-FDR, Watchers & Drift Network |
 | `MRD-A06` – `MRD-A07` | Abhinav | `#9`, `#10` | `Open (Queued)` | Phase 2: Alerting & Public Weather Report |
 | `MRD-V10` – `MRD-V12` | Vicky | *TBD* | `Done` | Phase 3: 5-Rung Mock Ladder, Write Guard, Replay Lab, Attack Lab, Stack Bisect & Evidence Pack |
