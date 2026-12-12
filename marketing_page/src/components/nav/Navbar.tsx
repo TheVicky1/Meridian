@@ -1,13 +1,12 @@
 "use client";
 import { type MouseEvent, useCallback, useRef, useState } from "react";
-import Container from "@/components/Container";
 import Logo from "@/components/Logo";
-import Mascot from "@/components/Mascot";
+import ScrambleText from "@/components/ScrambleText";
 import { getLenis, scrollToHash } from "@/components/SmoothScroll";
-import { APP_URL, GITHUB_URL } from "@/lib/config";
+import { APP_URL } from "@/lib/config";
 import MeridianRuler from "./MeridianRuler";
 import MobileMenu from "./MobileMenu";
-import { GitHubIcon, NAV_LINKS } from "./links";
+import { NAV_LINKS } from "./links";
 
 /** In-page `#id` links scroll through Lenis, clear of the nav. */
 function onAnchorClick(e: MouseEvent<HTMLAnchorElement>) {
@@ -40,19 +39,19 @@ export default function Navbar() {
     <>
       <header className="nav" data-theme="night" data-open={menuOpen || undefined}>
         <div className="nav-glass" aria-hidden="true" />
-        <Container className="relative h-full items-center">
+        <div className="relative mx-auto flex h-full w-full items-center justify-between px-6 lg:px-10">
           <a
             href="#main"
             onClick={toTop}
-            className="nav-logo col-span-6 justify-self-start lg:col-span-4"
+            className="nav-logo shrink-0"
             aria-label="Meridian, back to top"
           >
-            <Logo size={26} title="" />
+            <Logo showMark={false} showWordmark={true} size={20} title="" />
           </a>
 
-          <div className="col-span-6 flex items-center justify-end gap-5 lg:col-span-8">
+          <div className="flex items-center justify-end gap-6">
             <nav aria-label="Primary" className="hidden items-center lg:flex">
-              <ul className="flex items-center gap-6">
+              <ul className="flex items-center gap-7">
                 {NAV_LINKS.map((l) => (
                   <li key={l.label}>
                     <a
@@ -62,24 +61,15 @@ export default function Navbar() {
                       onClick={l.section ? onAnchorClick : undefined}
                       {...(l.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                     >
-                      {l.label}
+                      <ScrambleText text={l.label} />
                     </a>
                   </li>
                 ))}
               </ul>
             </nav>
 
-            <a
-              href={GITHUB_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="nav-icon hidden lg:inline-flex"
-              aria-label="Meridian on GitHub"
-            >
-              <GitHubIcon />
-            </a>
             <a href={APP_URL} className="nav-cta hidden lg:inline-flex">
-              Enter the Explorer
+              Explorer
             </a>
             <button
               ref={menuButtonRef}
@@ -94,24 +84,36 @@ export default function Navbar() {
               <span />
             </button>
           </div>
-        </Container>
+        </div>
         <a
           href="#main"
           onClick={toTop}
           className="nav-mascot-notch hidden lg:flex"
-          aria-label="Meridian mascot, back to top"
+          aria-label="Meridian, back to top"
         >
           <svg
             className="nav-mascot-notch-bg"
-            viewBox="0 0 128 24"
-            width="128"
-            height="24"
+            viewBox="0 0 280 16"
+            width="280"
+            height="16"
             aria-hidden="true"
             focusable="false"
           >
-            <path d="M0 0 C28 0 36 22 64 22 C92 22 100 0 128 0 Z" />
+            <path d="M0 0 C22 0 26 14 48 14 L232 14 C254 14 258 0 280 0 Z" />
+            <path
+              d="M0 0.5 C22 0.5 26 14.5 48 14.5 L232 14.5 C254 14.5 258 0.5 280 0.5"
+              fill="none"
+              stroke="var(--nav-rule)"
+              strokeWidth="1.25"
+            />
           </svg>
-          <Mascot size={28} title="" className="relative z-10 -mt-3 transition-transform duration-200 group-hover:scale-105" />
+          <Logo
+            showMark={true}
+            showWordmark={false}
+            size={32}
+            title=""
+            className="relative z-10 -mt-[41px] transition-transform duration-200 hover:scale-105"
+          />
         </a>
         <MeridianRuler onActiveChange={setActiveSection} />
       </header>

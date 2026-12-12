@@ -54,6 +54,10 @@ export default function RootLayout({
           <Navbar />
           {children}
         </SmoothScroll>
+        <div className="bottom-blur" aria-hidden="true">
+          <div className="bottom-blur-layer bottom-blur-soft" />
+          <div className="bottom-blur-layer bottom-blur-deep" />
+        </div>
       </body>
     </html>
   );

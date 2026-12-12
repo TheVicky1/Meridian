@@ -72,23 +72,29 @@ export function Wordmark() {
 
 export default function Logo({
   size = 26,
+  showMark = true,
   showWordmark = true,
   className = "",
   title = "Meridian",
 }: {
   /** Rendered height in px. */
   size?: number;
+  showMark?: boolean;
   showWordmark?: boolean;
   className?: string;
   /** Accessible name; pass "" when a visible label already names the link. */
   title?: string;
 }) {
-  const [, , w, h] = (showWordmark ? FULL_VIEWBOX : MARK_VIEWBOX)
-    .split(" ")
-    .map(Number);
+  const viewBox =
+    showMark && showWordmark
+      ? FULL_VIEWBOX
+      : showWordmark
+        ? WORDMARK_VIEWBOX
+        : MARK_VIEWBOX;
+  const [, , w, h] = viewBox.split(" ").map(Number);
   return (
     <svg
-      viewBox={showWordmark ? FULL_VIEWBOX : MARK_VIEWBOX}
+      viewBox={viewBox}
       height={size}
       width={(size * w) / h}
       className={className}
@@ -97,7 +103,7 @@ export default function Logo({
       aria-hidden={title ? undefined : true}
       focusable="false"
     >
-      <Mark />
+      {showMark && <Mark />}
       {showWordmark && <Wordmark />}
     </svg>
   );

@@ -6,11 +6,11 @@ const TAU = Math.PI * 2;
 
 export type HandAngles = { hour: number; minute: number; second: number };
 
-/** Hand angles in radians, clockwise from twelve, on UTC. The seconds hand ticks whole seconds. */
+/** Hand angles in radians, clockwise from twelve, in local time. The seconds hand ticks whole seconds. */
 export function handAngles(date: Date): HandAngles {
-  const s = date.getUTCSeconds();
-  const m = date.getUTCMinutes() + s / 60;
-  const h = (date.getUTCHours() % 12) + m / 60;
+  const s = date.getSeconds();
+  const m = date.getMinutes() + s / 60;
+  const h = (date.getHours() % 12) + m / 60;
   return { hour: (h / 12) * TAU, minute: (m / 60) * TAU, second: (s / 60) * TAU };
 }
 
