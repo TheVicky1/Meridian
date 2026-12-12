@@ -68,7 +68,15 @@ async def stripe_webhook(request: Request) -> dict[str, Any]:
     """Verify Stripe-Signature and update organization entitlements + audit_logs."""
     raw_body = await request.body()
     sig_header = request.headers.get("stripe-signature")
-    webhook_secret = request.app.state.config.stripe_webhook_secret or "whsec_dev_secret"
+    cfg = request.app.state.config
+    webhook_secret = cfg.stripe_webhook_secret
+    if not webhook_secret:
+        if cfg.is_production:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="STRIPE_WEBHOOK_SECRET must be configured in production.",
+            )
+        webhook_secret = "whsec_dev_secret"
 
     if not verify_stripe_signature(raw_body, sig_header, webhook_secret):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid Stripe signature.")

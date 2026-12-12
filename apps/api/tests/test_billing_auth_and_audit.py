@@ -167,3 +167,33 @@ async def test_rbac_blocks_viewer_and_sso_metadata_works(tmp_path) -> None:
         )
         assert cb.status_code == 200
         assert cb.json()["status"] == "authenticated"
+
+
+@pytest.mark.asyncio
+async def test_production_mode_refuses_dev_fallback_secrets(tmp_path, monkeypatch) -> None:
+    engine, _ = _setup_billing_db(tmp_path)
+    prod_app = create_app(
+        config=ApiConfig(
+            environment="production",
+            stripe_webhook_secret=None,
+            vault_master_key=None,
+            evidence_signing_key=None,
+        ),
+        engine=engine,
+    )
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=prod_app), base_url="http://api.local"
+    ) as client:
+        res = await client.post(
+            "/v1/billing/webhook",
+            content=b'{"type":"checkout.session.completed"}',
+            headers={"Stripe-Signature": "t=123,v1=abc"},
+        )
+        assert res.status_code == 500
+
+    monkeypatch.setenv("MERIDIAN_ENV", "production")
+    monkeypatch.delenv("MERIDIAN_VAULT_MASTER_KEY", raising=False)
+    from meridian_api.vault import encrypt_provider_key
+
+    with pytest.raises(RuntimeError, match="MERIDIAN_VAULT_MASTER_KEY"):
+        encrypt_provider_key("sk-prod-key-1234", master_secret=None)

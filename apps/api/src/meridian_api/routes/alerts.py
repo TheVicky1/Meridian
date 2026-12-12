@@ -18,6 +18,7 @@ from meridian_api.alerts_dispatcher import (
     dispatch_to_channel,
     validate_webhook_url,
 )
+from meridian_api.auth import require_roles
 
 router = APIRouter(prefix="/v1/agents/{agent_id}", tags=["alerts", "canary"])
 
@@ -172,6 +173,7 @@ def create_alert_channel(
     request: Request,
 ) -> AlertChannelResponse:
     """Configure a notification channel (Slack, PagerDuty, Linear/Jira, Email, Webhook) for an agent."""
+    require_roles(request, ("Engineer", "Security Admin"))
     try:
         validated_url = validate_webhook_url(payload.target_url)
     except ValueError as exc:
@@ -308,6 +310,7 @@ def update_alarm_status(
     request: Request,
 ) -> DriftAlarmResponse:
     """Acknowledge or resolve a drift alarm."""
+    require_roles(request, ("Engineer", "Security Admin"))
     engine: Engine = request.app.state.engine
     is_pg = _is_pg(engine)
     agent_expr = "CAST(:agent_id AS uuid)" if is_pg else ":agent_id"
@@ -424,6 +427,7 @@ async def dispatch_alarm_notifications(
     web_base_url: str = DEFAULT_WEB_BASE_URL,
 ) -> dict[str, Any]:
     """Dispatch a drift alarm to all enabled notification channels."""
+    require_roles(request, ("Engineer", "Security Admin"))
     engine: Engine = request.app.state.engine
     is_pg = _is_pg(engine)
     agent_expr = "CAST(:agent_id AS uuid)" if is_pg else ":agent_id"
@@ -492,6 +496,7 @@ def trigger_workload_canary(
     request: Request,
 ) -> CanaryRunResponse:
     """Trigger an on-demand Workload Canary run, enforcing plan entitlement and daily spend cap."""
+    require_roles(request, ("Engineer", "Security Admin"))
     engine: Engine = request.app.state.engine
     is_pg = _is_pg(engine)
     agent_expr = "CAST(:agent_id AS uuid)" if is_pg else ":agent_id"

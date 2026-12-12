@@ -117,26 +117,34 @@ export default function BillingAndCompliancePage() {
   }, [auditLogs, auditFilter]);
 
   const handleSaveBreaker = async (resetToClosed = false) => {
-    const updated = await updateCircuitBreaker(selectedAgentId, {
-      circuit_breaker_enabled: cbEnabled,
-      circuit_breaker_state: resetToClosed ? "CLOSED" : undefined,
-      fallback_route: fallbackRoute,
-      canary_rollout_pct: canaryPct,
-    });
-    setCbState(updated.circuit_breaker_state);
-    setStatusMsg(`Circuit Breaker saved (${updated.circuit_breaker_state}, canary ${updated.canary_rollout_pct}%).`);
+    try {
+      const updated = await updateCircuitBreaker(selectedAgentId, {
+        circuit_breaker_enabled: cbEnabled,
+        circuit_breaker_state: resetToClosed ? "CLOSED" : undefined,
+        fallback_route: fallbackRoute,
+        canary_rollout_pct: canaryPct,
+      });
+      setCbState(updated.circuit_breaker_state);
+      setStatusMsg(`Circuit Breaker saved (${updated.circuit_breaker_state}, canary ${updated.canary_rollout_pct}%).`);
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : "Failed to update Circuit Breaker.");
+    }
   };
 
   const handleSaveKey = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!vaultKey.trim()) return;
-    await upsertProviderKey(selectedAgentId, { provider: vaultProvider, api_key: vaultKey.trim() });
-    setKeys((prev) => [
-      ...prev.filter((k) => k.provider !== vaultProvider),
-      { provider: vaultProvider, configured: true },
-    ]);
-    setVaultKey("");
-    setStatusMsg(`AES-256-GCM BYOK key rotated for ${vaultProvider}.`);
+    try {
+      await upsertProviderKey(selectedAgentId, { provider: vaultProvider, api_key: vaultKey.trim() });
+      setKeys((prev) => [
+        ...prev.filter((k) => k.provider !== vaultProvider),
+        { provider: vaultProvider, configured: true },
+      ]);
+      setVaultKey("");
+      setStatusMsg(`AES-256-GCM BYOK key rotated for ${vaultProvider}.`);
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : "Failed to save provider key.");
+    }
   };
 
   const handleExportAudit = (format: "json" | "csv") => {

@@ -270,6 +270,15 @@ export const SEEDED_RULES: BehaviourRule[] = [
   },
 ];
 
+export class ApiHttpError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "ApiHttpError";
+    this.status = status;
+  }
+}
+
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
@@ -280,7 +289,17 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
     cache: "no-store",
   });
   if (!res.ok) {
-    throw new Error(`API ${res.status}: ${await res.text()}`);
+    const raw = await res.text();
+    let detail = raw;
+    try {
+      const parsed = JSON.parse(raw) as { detail?: unknown };
+      if (parsed?.detail) {
+        detail = typeof parsed.detail === "string" ? parsed.detail : JSON.stringify(parsed.detail);
+      }
+    } catch {
+      // Keep raw text
+    }
+    throw new ApiHttpError(res.status, `HTTP ${res.status}: ${detail}`);
   }
   return (await res.json()) as T;
 }
@@ -410,7 +429,8 @@ export async function updateRuleStatus(
       method: "PATCH",
       body: JSON.stringify({ status }),
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof ApiHttpError) throw err;
     const existing = SEEDED_RULES.find((r) => r.id === ruleId) ?? SEEDED_RULES[0];
     return { ...existing, status };
   }
@@ -425,7 +445,8 @@ export async function createAgentRule(
       method: "POST",
       body: JSON.stringify(payload),
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof ApiHttpError) throw err;
     return {
       id: `rule-local-${Date.now()}`,
       agent_id: agentId,
@@ -625,7 +646,8 @@ export async function updateAlarmStatus(
       method: "PATCH",
       body: JSON.stringify({ status }),
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof ApiHttpError) throw err;
     const existing = SEEDED_ALARMS.find((a) => a.id === alarmId) ?? SEEDED_ALARMS[0];
     return { ...existing, status };
   }
@@ -647,7 +669,8 @@ export async function triggerCanaryRun(
       method: "POST",
       body: JSON.stringify({ estimated_cost_usd: 0.05 }),
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof ApiHttpError) throw err;
     return { status: "queued (preview)", remaining_daily_budget_usd: 1.95 };
   }
 }
@@ -800,7 +823,8 @@ export async function createReplayJob(
       method: "POST",
       body: JSON.stringify(payload),
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof ApiHttpError) throw err;
     return {
       ...SEEDED_REPLAY_JOB,
       id: `replay-preview-${Date.now()}`,
@@ -828,7 +852,8 @@ export async function triggerStackBisect(
       method: "POST",
       body: JSON.stringify(payload),
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof ApiHttpError) throw err;
     return SEEDED_BISECT;
   }
 }
@@ -942,7 +967,8 @@ export async function createBillingCheckout(orgId: string, plan: "pro" | "enterp
       method: "POST",
       body: JSON.stringify({ org_id: orgId, plan }),
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof ApiHttpError) throw err;
     return { checkout_url: `https://checkout.stripe.com/c/pay/cs_preview_${orgId.slice(0, 8)}` };
   }
 }
@@ -953,7 +979,8 @@ export async function createBillingPortal(orgId: string): Promise<{ portal_url: 
       method: "POST",
       body: JSON.stringify({ org_id: orgId }),
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof ApiHttpError) throw err;
     return { portal_url: `https://billing.stripe.com/p/session/portal_${orgId.slice(0, 8)}` };
   }
 }
@@ -995,7 +1022,8 @@ export async function updateCircuitBreaker(
       method: "POST",
       body: JSON.stringify(payload),
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof ApiHttpError) throw err;
     return {
       agent_id: agentId,
       circuit_breaker_enabled: payload.circuit_breaker_enabled ?? true,
@@ -1023,7 +1051,8 @@ export async function upsertProviderKey(
       method: "POST",
       body: JSON.stringify(payload),
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof ApiHttpError) throw err;
     return { provider: payload.provider, configured: true };
   }
 }

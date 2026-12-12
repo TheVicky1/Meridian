@@ -14,6 +14,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
+from meridian_api.auth import require_roles
+
 router = APIRouter(tags=["replays", "bisect", "evidence"])
 
 ReplayMode = Literal["step_locked", "free_run", "what_if_grid", "attack_splice"]
@@ -138,6 +140,7 @@ def create_replay_job(
     request: Request,
 ) -> ReplayJobResponse:
     """Queue a Replay Lab or Attack Lab job with plan, monthly replay limit, and daily spend cap enforcement."""
+    require_roles(request, ("Engineer", "Security Admin"))
     engine: Engine = request.app.state.engine
     is_pg = _is_pg(engine)
     agent_expr = "CAST(:agent_id AS uuid)" if is_pg else ":agent_id"
@@ -395,6 +398,7 @@ def trigger_stack_bisect(
     request: Request,
 ) -> BisectResponse:
     """Run Stack Bisect across effort, model, prompt, and tools dimensions."""
+    require_roles(request, ("Engineer", "Security Admin"))
     engine: Engine = request.app.state.engine
     is_pg = _is_pg(engine)
     agent_expr = "CAST(:agent_id AS uuid)" if is_pg else ":agent_id"
@@ -516,7 +520,15 @@ def download_evidence_pack(alarm_id: str, request: Request) -> Response:
         "evidence_pack": _parse_json(row["evidence_pack"], {}),
     }
     canonical = json.dumps(pack_body, separators=(",", ":"), sort_keys=True).encode("utf-8")
-    secret = request.app.state.config.vault_master_key or "meridian-dev-evidence-key"
+    cfg = request.app.state.config
+    secret = cfg.evidence_signing_key or cfg.vault_master_key
+    if not secret:
+        if cfg.is_production:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="MERIDIAN_EVIDENCE_SIGNING_KEY must be configured in production.",
+            )
+        secret = "meridian-dev-evidence-key"
     signature = hmac.new(secret.encode("utf-8"), canonical, hashlib.sha256).hexdigest()
     pack_body["hmac_sha256"] = signature
 

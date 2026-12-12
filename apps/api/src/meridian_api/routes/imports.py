@@ -11,6 +11,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
+from meridian_api.auth import require_roles
+
 from cassette_schema import (
     OpenCassetteV1,
     Provider,
@@ -102,6 +104,7 @@ def import_external_trace(
     request: Request,
 ) -> ImportTraceResponse:
     """Import a trace from Langfuse, LangSmith, Braintrust, Phoenix, Kitaru, or OTel."""
+    require_roles(request, ("Engineer", "Security Admin"))
     engine: Engine = request.app.state.engine
     is_pg = engine.dialect.name == "postgresql"
     ag_expr = "CAST(:agent_id AS uuid)" if is_pg else ":agent_id"

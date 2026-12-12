@@ -65,6 +65,7 @@ def _is_pg(engine: Engine) -> bool:
 @router.post("", response_model=CreateAgentResponse, status_code=status.HTTP_201_CREATED)
 def create_agent(payload: CreateAgentRequest, request: Request) -> CreateAgentResponse:
     """Register a monitored AI agent, enforcing org.max_agents entitlement."""
+    require_roles(request, ("Engineer", "Security Admin"))
     engine: Engine = request.app.state.engine
     is_pg = _is_pg(engine)
     org_expr = "CAST(:org_id AS uuid)" if is_pg else ":org_id"
