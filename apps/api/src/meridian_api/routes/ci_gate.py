@@ -236,7 +236,7 @@ def update_circuit_breaker(
 
     with engine.begin() as conn:
         row = conn.execute(
-            text(f"SELECT id, org_id FROM agents WHERE id = {ag_expr}"),
+            text(f"SELECT id, org_id, default_provider FROM agents WHERE id = {ag_expr}"),
             {"agent_id": agent_id},
         ).mappings().first()
         if not row:
@@ -270,8 +270,26 @@ def update_circuit_breaker(
             {"agent_id": agent_id},
         ).mappings().one()
 
+    # The proxy only applies same-provider fallbacks inline (the client's API key belongs
+    # to its provider). Say so instead of silently storing a route that will be ignored.
+    stored_route = updated["fallback_route"]
+    if isinstance(stored_route, str):
+        try:
+            stored_route = json.loads(stored_route)
+        except ValueError:
+            stored_route = None
+    fallback_provider = stored_route.get("provider") if isinstance(stored_route, dict) else None
+    fallback_warning = None
+    if fallback_provider and fallback_provider != str(row["default_provider"]).lower():
+        fallback_warning = (
+            f"Fallback provider '{fallback_provider}' differs from the agent's provider "
+            f"'{row['default_provider']}'. The proxy only applies same-provider fallbacks, "
+            "so a tripped breaker will keep using the original provider."
+        )
+
     return {
         "agent_id": str(updated["id"]),
+        "fallback_warning": fallback_warning,
         "circuit_breaker_enabled": bool(updated["circuit_breaker_enabled"]),
         "circuit_breaker_state": str(updated["circuit_breaker_state"]),
         "fallback_route": _format_fallback_route(updated["fallback_route"]),

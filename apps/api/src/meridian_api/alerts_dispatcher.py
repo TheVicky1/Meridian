@@ -41,36 +41,43 @@ def validate_webhook_url(url: str) -> str:
 def _is_blocked_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
     if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
         ip = ip.ipv4_mapped
-    return (
-        ip.is_private
-        or ip.is_loopback
-        or ip.is_link_local
-        or ip.is_multicast
-        or ip.is_reserved
-        or ip.is_unspecified
-    )
+    # is_global also excludes shared/CGNAT space (100.64.0.0/10, e.g. Alibaba Cloud's
+    # 100.100.100.200 metadata endpoint) and other special-purpose ranges.
+    return not ip.is_global or ip.is_multicast
 
 
-async def assert_resolves_public(url: str) -> None:
-    """Resolve the target host right before delivery and refuse internal addresses.
+async def assert_resolves_public(url: str) -> str:
+    """Resolve the target host right before delivery, refuse internal addresses and
+    return the vetted IP to connect to.
 
     validate_webhook_url only sees the hostname; names like 169.254.169.254.nip.io or a
     customer-controlled DNS record can still point at metadata or internal services.
+    The caller must connect to the returned address (not re-resolve the name), otherwise
+    a rebinding DNS record could answer differently the second time.
     """
     host = urlparse(url).hostname or ""
     try:
-        ipaddress.ip_address(host)
-        return  # literal IPs were already checked by validate_webhook_url
+        literal = ipaddress.ip_address(host)
     except ValueError:
-        pass
+        literal = None
+    if literal is not None:
+        if _is_blocked_ip(literal):
+            raise ValueError("target_url cannot target private, loopback, or link-local IP addresses.")
+        return str(literal)
     try:
         infos = await asyncio.to_thread(socket.getaddrinfo, host, None, proto=socket.IPPROTO_TCP)
     except socket.gaierror as exc:
         raise ValueError(f"target_url host does not resolve: {host}") from exc
-    for info in infos:
-        addr = info[4][0]
-        if _is_blocked_ip(ipaddress.ip_address(addr.split("%", 1)[0])):
-            raise ValueError("target_url resolves to a private, loopback, or link-local address.")
+    addrs = [ipaddress.ip_address(info[4][0].split("%", 1)[0]) for info in infos]
+    if not addrs or any(_is_blocked_ip(a) for a in addrs):
+        raise ValueError("target_url resolves to a private, loopback, or link-local address.")
+    return str(addrs[0])
+
+
+def pin_url_to_ip(url: str, ip: str) -> tuple[str, str]:
+    """Return (url with the host replaced by ip, original host for Host/SNI)."""
+    parsed = httpx.URL(url)
+    return str(parsed.copy_with(host=ip)), parsed.host
 
 
 @dataclass(frozen=True)
@@ -223,10 +230,12 @@ async def dispatch_to_channel(
     if isinstance(signing_secret, str) and signing_secret:
         headers["X-Meridian-Signature"] = sign_webhook_payload(raw_body, signing_secret)
 
+    request_url = target_url
+    extensions: dict[str, Any] = {}
     if transport is None:  # real network delivery (tests inject a mock transport)
         try:
             validate_webhook_url(target_url)
-            await assert_resolves_public(target_url)
+            vetted_ip = await assert_resolves_public(target_url)
         except ValueError as exc:
             return {
                 "channel_type": channel_type,
@@ -234,10 +243,17 @@ async def dispatch_to_channel(
                 "delivered": False,
                 "error": str(exc),
             }
+        # Connect to the vetted address; keep the hostname for the Host header and for
+        # TLS SNI / certificate verification.
+        request_url, original_host = pin_url_to_ip(target_url, vetted_ip)
+        headers["Host"] = original_host
+        extensions["sni_hostname"] = original_host
 
     try:
         async with httpx.AsyncClient(transport=transport, timeout=10.0, follow_redirects=False) as client:
-            resp = await client.post(target_url, content=raw_body, headers=headers)
+            resp = await client.post(
+                request_url, content=raw_body, headers=headers, extensions=extensions or None
+            )
             return {
                 "channel_type": channel_type,
                 "status_code": resp.status_code,

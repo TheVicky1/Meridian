@@ -106,6 +106,7 @@ async def test_circuit_breaker_round_trip_matches_proxy_contract(client, engine,
     assert res.status_code == 200, res.text
     assert res.json()["circuit_breaker_state"] == "TRIPPED"
     assert res.json()["fallback_route"] == "openai/gpt-5.2"
+    assert res.json()["fallback_warning"] is None  # same provider as the agent
     with engine.connect() as conn:
         stored = conn.execute(
             text("SELECT fallback_route FROM agents WHERE id = CAST(:a AS uuid)"), {"a": agent_id}
@@ -213,3 +214,20 @@ async def test_stripe_lifecycle_and_checkout_guards(client, engine, org_and_agen
             {"o": org_id},
         ).one()
     assert tuple(row) == ("free", "cus_9")
+
+
+@pytest.mark.asyncio
+async def test_stripe_events_never_change_an_enterprise_plan(client, engine, org_and_agent) -> None:
+    org_id, _ = org_and_agent
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE organizations SET plan = 'enterprise', stripe_customer_id = 'cus_ent' WHERE id = CAST(:o AS uuid)"),
+            {"o": org_id},
+        )
+    async with client:
+        raw, sig = _signed({"type": "customer.subscription.deleted", "data": {"object": {"customer": "cus_ent"}}})
+        res = await client.post("/v1/billing/webhook", content=raw, headers={"Stripe-Signature": sig})
+    assert res.status_code == 200 and res.json()["updated"] is False
+    with engine.connect() as conn:
+        plan = conn.execute(text("SELECT plan FROM organizations WHERE id = CAST(:o AS uuid)"), {"o": org_id}).scalar()
+    assert plan == "enterprise"

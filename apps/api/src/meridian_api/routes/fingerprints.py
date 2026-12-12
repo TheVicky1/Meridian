@@ -78,6 +78,29 @@ class UpdateBehaviourRuleRequest(BaseModel):
     rule_spec: dict[str, Any] | None = None
 
 
+_RULE_REQUIRED_KEYS = {
+    "precedes": ("first", "second"),
+    "domain_allowlist": ("tool", "domain"),
+    "min_reads_before_edit": (),
+}
+
+
+def _validate_rule_spec(spec: dict[str, Any]) -> None:
+    """Reject specs the worker's rule evaluator cannot run (it is applied to live traffic)."""
+    rule_type = spec.get("type")
+    if rule_type not in _RULE_REQUIRED_KEYS:
+        raise HTTPException(
+            status_code=422,
+            detail="rule_spec.type must be one of: precedes, domain_allowlist, min_reads_before_edit.",
+        )
+    missing = [k for k in _RULE_REQUIRED_KEYS[rule_type] if not str(spec.get(k) or "").strip()]
+    if missing:
+        raise HTTPException(
+            status_code=422,
+            detail=f"rule_spec for '{rule_type}' requires: {', '.join(missing)}.",
+        )
+
+
 def _is_pg(engine: Engine) -> bool:
     return engine.dialect.name == "postgresql"
 
@@ -242,12 +265,7 @@ def create_agent_rule(
 ) -> BehaviourRuleResponse:
     """Create a manual behaviour rule (e.g. precedes, domain_allowlist, min_reads_before_edit)."""
     require_roles(request, ("Engineer", "Security Admin"))
-    rule_type = payload.rule_spec.get("type")
-    if rule_type not in {"precedes", "domain_allowlist", "min_reads_before_edit"}:
-        raise HTTPException(
-            status_code=422,
-            detail="rule_spec.type must be one of: precedes, domain_allowlist, min_reads_before_edit.",
-        )
+    _validate_rule_spec(payload.rule_spec)
 
     engine: Engine = request.app.state.engine
     is_pg = _is_pg(engine)
@@ -313,6 +331,7 @@ def update_agent_rule(
         updates.append("name = :name")
         params["name"] = payload.name
     if payload.rule_spec is not None:
+        _validate_rule_spec(payload.rule_spec)
         spec_expr = "CAST(:rule_spec AS jsonb)" if is_pg else ":rule_spec"
         updates.append(f"rule_spec = {spec_expr}")
         params["rule_spec"] = json.dumps(payload.rule_spec)

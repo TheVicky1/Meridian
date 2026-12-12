@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
+from cassette_schema.pii import SessionPiiScrubber
 from meridian_api.auth import require_roles
 
 from cassette_schema import (
@@ -82,6 +83,10 @@ def _convert_trace_to_cassette(
         return import_trace(source=source, agent_id=agent_id, payload=payload)
     except ImportError:
         pass
+
+    # Fallback parser (worker package not installed): scrub PII/secrets the same way
+    # the worker importer does before anything is converted and stored.
+    payload = SessionPiiScrubber().scrub_value(payload)
 
     if source == "otel":
         return otel_span_to_cassette(

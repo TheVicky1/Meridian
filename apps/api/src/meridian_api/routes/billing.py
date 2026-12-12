@@ -184,8 +184,9 @@ async def stripe_webhook(request: Request) -> dict[str, Any]:
         ).scalar()
         if current is None:
             return {"received": True, "ignored": True, "reason": "unknown_org"}
-        if current == "enterprise" and target_plan != "free":
-            # Enterprise contracts are managed by sales, not by a Pro subscription event.
+        if current == "enterprise":
+            # Enterprise contracts are managed by sales. A Stripe event (for example a
+            # leftover Pro subscription being cancelled) must not change the plan.
             return {"received": True, "event_type": event_type, "updated": False}
 
         if event_type == "checkout.session.completed":

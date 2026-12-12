@@ -135,6 +135,8 @@ async def test_ci_gate_pass_vs_regression_422_and_free_402(tmp_path) -> None:
         # The database and proxy only know CLOSED/TRIPPED; "OPEN" is stored as TRIPPED.
         assert r_cb_eng.json()["circuit_breaker_state"] == "TRIPPED"
         assert r_cb_eng.json()["fallback_route"] == "openai/gpt-5.2"
+        # Agent is on anthropic: the proxy will not apply an openai fallback, and says so.
+        assert "differs from the agent's provider" in r_cb_eng.json()["fallback_warning"]
 
         bad_route = await client.post(
             f"/v1/agents/{pro_agent}/circuit-breaker",
