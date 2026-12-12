@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
+from meridian_api.auth import require_roles
 from meridian_api.vault import encrypt_provider_key, generate_ingestion_token
 
 router = APIRouter(prefix="/v1/agents", tags=["agents"])
@@ -199,6 +200,7 @@ def upsert_provider_key(
     request: Request,
 ) -> ProviderKeyStatus:
     """Encrypt and store a BYOK provider key in encrypted_provider_keys (AES-256-GCM)."""
+    require_roles(request, ("Engineer", "Security Admin"))
     engine: Engine = request.app.state.engine
     is_pg = _is_pg(engine)
     ag_expr = "CAST(:agent_id AS uuid)" if is_pg else ":agent_id"

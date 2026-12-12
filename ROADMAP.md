@@ -205,6 +205,7 @@ Use this exact convention when creating GitHub Issues and linking them back into
 | `MRD-A08` | Abhinav | `#11` | `Done` | Phase 3: Replay Lab, Attack Lab, Stack Bisect & signed Evidence Pack REST API |
 | `MRD-A09` | Abhinav | `#12` | `Done` | Phase 3: Replay Lab, Semantic Trajectory Diff, Attack Lab & Evidence Viewer UI |
 | `MRD-V13` – `MRD-V14` | Vicky | *TBD* | `Done` | Phase 4: DB Policy Lookup, TTL Reaper, Migration Cert Scorer & OTel Exporter |
-| `MRD-A10` – `MRD-A12` | Abhinav | `#13`, `#14`, `#15` | `Open (Queued)` | Phase 4: Stripe `$0/$99/Custom`, CI Gate & Compliance UI |
+| `MRD-A10` | Abhinav | `#13` | `Done` | Phase 4: Stripe billing (`$0/$99/Custom`), entitlements, RBAC/SSO & EU AI Act `audit_logs` |
+| `MRD-A11` – `MRD-A12` | Abhinav | `#14`, `#15` | `Open (Queued)` | Phase 4: CI Gate & Compliance UI |
 | `MRD-A14` | Abhinav | `#16` | `Open (Queued)` | Phase 5: Public Marketing Landing Page (`marketing_page/`) & `Enter the Explorer` |
 | `MRD-V15` / `MRD-A13` | Both | `#17` (Abhinav) | `In Progress` (`V15 Done`, `A13 Open`) | Phase 5: Vicky proxy perf & March 2026 demo Done; Abhinav E2E & launch Open |
