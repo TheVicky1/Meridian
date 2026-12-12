@@ -80,7 +80,9 @@ async def create_stripe_checkout_session(
             "checkout_url": f"https://checkout.stripe.com/c/pay/cs_test_{org_id[:8]}?plan={plan}",
         }
 
-    price_amount = "9900" if plan == "pro" else "0"
+    if plan != "pro":
+        raise ValueError("Only the Pro plan is sold through self-serve checkout.")
+    price_amount = "9900"
     async with httpx.AsyncClient(transport=transport, timeout=10.0) as client:
         resp = await client.post(
             "https://api.stripe.com/v1/checkout/sessions",
@@ -92,6 +94,10 @@ async def create_stripe_checkout_session(
                 "client_reference_id": org_id,
                 "metadata[org_id]": org_id,
                 "metadata[plan]": plan,
+                # Subscription/invoice events carry the subscription's metadata, not the
+                # checkout session's, so cancellations can be mapped back to the org.
+                "subscription_data[metadata][org_id]": org_id,
+                "subscription_data[metadata][plan]": plan,
                 "line_items[0][price_data][currency]": "usd",
                 "line_items[0][price_data][unit_amount]": price_amount,
                 "line_items[0][price_data][recurring][interval]": "month",

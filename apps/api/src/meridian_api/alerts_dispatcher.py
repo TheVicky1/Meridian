@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import ipaddress
 import json
+import socket
 from dataclasses import dataclass
 from typing import Any, Literal
 from urllib.parse import urlparse
@@ -26,10 +28,49 @@ def validate_webhook_url(url: str) -> str:
     try:
         ip = ipaddress.ip_address(host)
     except ValueError:
+        # Single-label names ("postgres", "api") resolve to sibling containers, and
+        # all-numeric hosts ("2130706433") are alternate spellings of an IP address.
+        if "." not in host or host.replace(".", "").isdigit():
+            raise ValueError("target_url must use a fully qualified public hostname.") from None
         return url.strip()
-    if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_reserved or ip.is_unspecified:
+    if _is_blocked_ip(ip):
         raise ValueError("target_url cannot target private, loopback, or link-local IP addresses.")
     return url.strip()
+
+
+def _is_blocked_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
+        ip = ip.ipv4_mapped
+    return (
+        ip.is_private
+        or ip.is_loopback
+        or ip.is_link_local
+        or ip.is_multicast
+        or ip.is_reserved
+        or ip.is_unspecified
+    )
+
+
+async def assert_resolves_public(url: str) -> None:
+    """Resolve the target host right before delivery and refuse internal addresses.
+
+    validate_webhook_url only sees the hostname; names like 169.254.169.254.nip.io or a
+    customer-controlled DNS record can still point at metadata or internal services.
+    """
+    host = urlparse(url).hostname or ""
+    try:
+        ipaddress.ip_address(host)
+        return  # literal IPs were already checked by validate_webhook_url
+    except ValueError:
+        pass
+    try:
+        infos = await asyncio.to_thread(socket.getaddrinfo, host, None, proto=socket.IPPROTO_TCP)
+    except socket.gaierror as exc:
+        raise ValueError(f"target_url host does not resolve: {host}") from exc
+    for info in infos:
+        addr = info[4][0]
+        if _is_blocked_ip(ipaddress.ip_address(addr.split("%", 1)[0])):
+            raise ValueError("target_url resolves to a private, loopback, or link-local address.")
 
 
 @dataclass(frozen=True)
@@ -182,8 +223,20 @@ async def dispatch_to_channel(
     if isinstance(signing_secret, str) and signing_secret:
         headers["X-Meridian-Signature"] = sign_webhook_payload(raw_body, signing_secret)
 
+    if transport is None:  # real network delivery (tests inject a mock transport)
+        try:
+            validate_webhook_url(target_url)
+            await assert_resolves_public(target_url)
+        except ValueError as exc:
+            return {
+                "channel_type": channel_type,
+                "status_code": None,
+                "delivered": False,
+                "error": str(exc),
+            }
+
     try:
-        async with httpx.AsyncClient(transport=transport, timeout=10.0) as client:
+        async with httpx.AsyncClient(transport=transport, timeout=10.0, follow_redirects=False) as client:
             resp = await client.post(target_url, content=raw_body, headers=headers)
             return {
                 "channel_type": channel_type,
