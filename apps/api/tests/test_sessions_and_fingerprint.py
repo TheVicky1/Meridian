@@ -229,6 +229,63 @@ async def test_sessions_pagination_and_detail(tmp_path) -> None:
 
 
 @pytest.mark.asyncio
+async def test_session_list_summaries_and_recent_window(tmp_path) -> None:
+    engine, agent_id = _setup_seeded_db(tmp_path)
+    fresh_id = str(uuid4())
+    now = datetime.now(timezone.utc)
+    cassette = {
+        "schema_version": "1.0",
+        "steps": [
+            {"step_index": 0, "role": "system", "content": "You are a careful engineer."},
+            {"step_index": 1, "role": "user", "content": "Fix the failing test in auth/session.py\nIt fails on CI."},
+            {"step_index": 2, "role": "assistant", "latency_ms": 1210, "cost_usd": 0.004, "tool_calls": [{"name": "read_file"}]},
+            {"step_index": 3, "role": "assistant", "latency_ms": 2140.4, "cost_usd": 0.006},
+        ],
+    }
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                """
+                INSERT INTO sessions (id, agent_id, external_session_id, stack_snapshot, cassette, is_golden, expires_at, created_at)
+                VALUES (:id, :agent_id, 'sess_fresh', '{}', :cassette, 0, :expires_at, :created_at)
+                """
+            ),
+            {
+                "id": fresh_id,
+                "agent_id": agent_id,
+                "cassette": json.dumps(cassette),
+                "expires_at": (now + timedelta(days=30)).isoformat(),
+                # SQLite CURRENT_TIMESTAMP style, as the proxy writes it locally.
+                "created_at": (now - timedelta(hours=1)).strftime("%Y-%m-%d %H:%M:%S"),
+            },
+        )
+    app = create_app(config=ApiConfig(), engine=engine)
+
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://api.local"
+    ) as client:
+        page = (await client.get(f"/v1/agents/{agent_id}/sessions?page_size=20")).json()
+        by_id = {item["id"]: item for item in page["items"]}
+        fresh = by_id[fresh_id]
+        assert fresh["title"] == "Fix the failing test in auth/session.py"
+        assert fresh["step_count"] == 4
+        assert fresh["duration_ms"] == 3350
+        assert fresh["cost_usd"] == pytest.approx(0.01)
+
+        seeded = next(item for item in page["items"] if item["external_session_id"] == "sess_seed_001")
+        assert seeded["title"] == "Fix bug #1"
+        assert seeded["duration_ms"] == 0
+
+        recent = await client.get(f"/v1/agents/{agent_id}/sessions?since_hours=24")
+        assert recent.status_code == 200
+        assert recent.json()["total"] == 1
+        assert recent.json()["items"][0]["id"] == fresh_id
+
+        bad = await client.get(f"/v1/agents/{agent_id}/sessions?since_hours=0")
+        assert bad.status_code == 422
+
+
+@pytest.mark.asyncio
 async def test_fingerprint_radar_and_rules_lifecycle(tmp_path) -> None:
     engine, agent_id = _setup_seeded_db(tmp_path)
     app = create_app(config=ApiConfig(), engine=engine)
@@ -280,3 +337,61 @@ async def test_fingerprint_radar_and_rules_lifecycle(tmp_path) -> None:
             json={"name": "Bad rule", "rule_spec": {"type": "unsupported_type"}},
         )
         assert bad.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_fingerprint_reads_worker_raw_vectors_and_rule_names(tmp_path) -> None:
+    """The worker stores raw features with radar=null and violations as {"rule": name}."""
+    engine, _ = _setup_seeded_db(tmp_path)
+    agent_id = str(uuid4())
+    base_time = datetime(2026, 3, 2, 12, 0, tzinfo=timezone.utc)
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO agents (id, org_id, name, ingestion_token_hash, default_provider) "
+                "VALUES (:id, 'org', 'refund-bot', 'hash_raw', 'openai')"
+            ),
+            {"id": agent_id},
+        )
+        for idx in range(20):
+            drifted = idx >= 10
+            vector = {
+                "radar": None,
+                "files_read_before_edit": 0 if drifted else 2,
+                "thinking_tokens": 400 if drifted else 800,
+                "tests_run_before_done": 1,
+                "checks_before_write_actions": 0 if drifted else 1,
+                "step_count": 4,
+                "cost_usd": 0.01,
+                "refusal_flag": False,
+                "latency_ms": 900,
+            }
+            violations = [{"rule": "Read before edit", "type": "precedes"}] if drifted else []
+            conn.execute(
+                text(
+                    "INSERT INTO fingerprints (id, session_id, agent_id, vector, rule_violations, created_at) "
+                    "VALUES (:id, :sid, :aid, :vec, :vio, :at)"
+                ),
+                {
+                    "id": str(uuid4()),
+                    "sid": str(uuid4()),
+                    "aid": agent_id,
+                    "vec": json.dumps(vector),
+                    "vio": json.dumps(violations),
+                    "at": (base_time + timedelta(minutes=idx)).isoformat(),
+                },
+            )
+    app = create_app(config=ApiConfig(), engine=engine)
+
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://api.local"
+    ) as client:
+        fp = (await client.get(f"/v1/agents/{agent_id}/fingerprint")).json()
+
+    assert fp["sample_count"] == 20
+    assert fp["baseline_radar_8_axis"]["file_reads_per_edit"] == 1.0
+    assert fp["radar_8_axis"]["file_reads_per_edit"] == 0.0
+    assert fp["radar_8_axis"]["thinking_length"] == 0.5
+    assert fp["radar_8_axis"]["checks_before_write_actions"] == 0.0
+    assert fp["radar_8_axis"]["latency"] == 1.0
+    assert fp["rule_violations"]["by_rule"] == {"Read before edit": 10}

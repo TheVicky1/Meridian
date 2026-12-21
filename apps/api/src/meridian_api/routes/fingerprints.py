@@ -123,7 +123,38 @@ def _ensure_agent_exists(conn: Any, agent_id: str, is_pg: bool) -> None:
         raise HTTPException(status_code=404, detail="Agent not found.")
 
 
+# Raw ActionFingerprintVector field behind each radar axis. Same mapping as the worker's
+# drift engine (apps/worker/.../drift/statistics.py vectors_to_matrix), so the dashboard
+# shows the same shift that raised the alarm.
+_RAW_FEATURE = {
+    "file_reads_per_edit": "files_read_before_edit",
+    "thinking_length": "thinking_tokens",
+    "tests_run_before_done": "tests_run_before_done",
+    "checks_before_write_actions": "checks_before_write_actions",
+    "steps_per_task": "step_count",
+    "cost_per_task": "cost_usd",
+    "refusal_rate": "refusal_flag",
+    "latency": "latency_ms",
+}
+
+
+def _raw_axes(vec: dict[str, Any]) -> dict[str, float] | None:
+    if not all(field in vec for field in _RAW_FEATURE.values()):
+        return None
+    out: dict[str, float] = {}
+    for axis, field in _RAW_FEATURE.items():
+        value = vec.get(field)
+        if isinstance(value, bool):
+            out[axis] = 1.0 if value else 0.0
+        elif isinstance(value, (int, float)):
+            out[axis] = float(value)
+        else:
+            out[axis] = 0.0
+    return out
+
+
 def _average_radar(vectors: list[dict[str, Any]]) -> Radar8AxisPayload:
+    """Average pre-normalised radars (legacy vectors that carry a `radar` dict)."""
     if not vectors:
         return Radar8AxisPayload()
     totals: dict[str, float] = {axis: 0.0 for axis in RADAR_AXES}
@@ -142,6 +173,34 @@ def _average_radar(vectors: list[dict[str, Any]]) -> Radar8AxisPayload:
         for axis in RADAR_AXES
     }
     return Radar8AxisPayload(**averaged)
+
+
+def _radar_pair(
+    baseline: list[dict[str, Any]], latest: list[dict[str, Any]]
+) -> tuple[Radar8AxisPayload, Radar8AxisPayload]:
+    """Return (latest, baseline) radars where 1.0 is the baseline mean.
+
+    The worker stores raw per-session features with `radar: null`, so normalise the latest
+    window's means against the baseline window's means exactly like the worker does
+    (compute_radar_8_axis). Vectors without raw features fall back to their `radar` dict.
+    """
+    base_raw = [r for r in (_raw_axes(v) for v in baseline) if r is not None]
+    cur_raw = [r for r in (_raw_axes(v) for v in latest) if r is not None]
+    if not base_raw or not cur_raw or len(base_raw) < len(baseline) or len(cur_raw) < len(latest):
+        return _average_radar(latest), _average_radar(baseline)
+
+    normalised: dict[str, float] = {}
+    for axis in RADAR_AXES:
+        base_mean = sum(r[axis] for r in base_raw) / len(base_raw)
+        cur_mean = sum(r[axis] for r in cur_raw) / len(cur_raw)
+        if base_mean > 1e-9:
+            value = cur_mean / base_mean
+        elif cur_mean > 1e-9:
+            value = cur_mean + 1.0
+        else:
+            value = 1.0
+        normalised[axis] = round(value, 4)
+    return Radar8AxisPayload(**normalised), Radar8AxisPayload()
 
 
 @router.get("/fingerprint", response_model=FingerprintSummaryResponse)
@@ -194,16 +253,18 @@ def get_agent_fingerprint(
                 recent_violating_sessions.append(sid)
             for v in violations:
                 total_violations += 1
-                rule_name = v.get("rule_name") if isinstance(v, dict) else str(v)
+                # The worker writes {"rule": name, ...}; older rows used "rule_name".
+                rule_name = (v.get("rule_name") or v.get("rule")) if isinstance(v, dict) else str(v)
                 key = str(rule_name or "unknown_rule")
                 by_rule[key] = by_rule.get(key, 0) + 1
 
+    latest_radar, baseline_radar = _radar_pair(baseline_slice, latest_slice)
     return FingerprintSummaryResponse(
         agent_id=agent_id,
         sample_count=sample_count,
         golden_set_count=golden_count,
-        radar_8_axis=_average_radar(latest_slice),
-        baseline_radar_8_axis=_average_radar(baseline_slice),
+        radar_8_axis=latest_radar,
+        baseline_radar_8_axis=baseline_radar,
         rule_violations=RuleViolationSummary(
             total_violations=total_violations,
             by_rule=by_rule,
