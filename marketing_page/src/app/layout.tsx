@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Instrument_Sans, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import ExplorerHandoff from "@/components/ExplorerHandoff";
 import SmoothScroll from "@/components/SmoothScroll";
 import Navbar from "@/components/nav/Navbar";
 import "./globals.css";
@@ -61,6 +62,7 @@ export default function RootLayout({
           <Navbar />
           {children}
         </SmoothScroll>
+        <ExplorerHandoff />
         <div className="bottom-blur" aria-hidden="true">
           <div className="bottom-blur-layer bottom-blur-soft" />
           <div className="bottom-blur-layer bottom-blur-deep" />
