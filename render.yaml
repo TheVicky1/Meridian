@@ -1,0 +1,146 @@
+# Render Blueprint for the whole Meridian stack.
+#
+#   meridian-db       Postgres 16
+#   meridian-api      control-plane API (runs migrations + demo seed before each deploy)
+#   meridian-proxy    fail-open LLM proxy (agents point their SDK base URL here)
+#   meridian-worker   fingerprinting, drift detection, canaries, replays
+#   meridian-web      Explorer dashboard (Next.js)
+#   meridian-landing  public landing page (static export)
+#
+# Render hands out postgresql:// connection strings; every service maps them to psycopg 3.
+#
+# URLs of other services (NEXT_PUBLIC_API_URL, CORS_ORIGINS, ...) are set once the
+# services exist (sync: false keeps the Blueprint from overwriting them).
+
+previews:
+  generation: off
+
+databases:
+  - name: meridian-db
+    plan: basic-256mb
+    region: singapore
+    postgresMajorVersion: "16"
+    databaseName: meridian
+    user: meridian
+
+envVarGroups:
+  - name: meridian-secrets
+    envVars:
+      # Shared by the API and the worker: both sign evidence packs with it.
+      - key: MERIDIAN_EVIDENCE_SIGNING_KEY
+        generateValue: true
+      - key: MERIDIAN_ENV
+        value: production
+
+services:
+  - type: web
+    name: meridian-api
+    runtime: docker
+    plan: starter
+    region: singapore
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    preDeployCommand: python -m infra.db.deploy
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: meridian-db
+          property: connectionString
+      - fromGroup: meridian-secrets
+      - key: MERIDIAN_VAULT_MASTER_KEY
+        generateValue: true
+      # Demo deployment: load the sample org, agent and sessions so the Explorer has data.
+      - key: MERIDIAN_SEED
+        value: "true"
+      - key: CORS_ORIGINS
+        sync: false
+      - key: CORS_ORIGIN_REGEX
+        value: ^https://meridian-(web|landing)[a-z0-9-]*\.onrender\.com$
+      - key: MERIDIAN_WEB_BASE_URL
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+
+  - type: web
+    name: meridian-proxy
+    runtime: docker
+    plan: starter
+    region: singapore
+    dockerfilePath: ./apps/proxy/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: PORT
+        value: "8001"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: meridian-db
+          property: connectionString
+      - key: MERIDIAN_UPSTREAM_TIMEOUT_S
+        value: "600.0"
+      - key: MERIDIAN_ROUTING_LOOKUP_TIMEOUT_S
+        value: "0.02"
+      - key: MERIDIAN_MAX_CAPTURE_BYTES
+        value: "2097152"
+
+  - type: worker
+    name: meridian-worker
+    runtime: docker
+    plan: starter
+    region: singapore
+    dockerfilePath: ./apps/worker/Dockerfile
+    dockerContext: .
+    autoDeployTrigger: commit
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: meridian-db
+          property: connectionString
+      - fromGroup: meridian-secrets
+      - key: MERIDIAN_SESSION_IDLE_S
+        value: "120"
+      - key: MERIDIAN_FINGERPRINT_INTERVAL_S
+        value: "30"
+      - key: MERIDIAN_DRIFT_INTERVAL_S
+        value: "900"
+
+  - type: web
+    name: meridian-web
+    runtime: docker
+    plan: starter
+    region: singapore
+    dockerfilePath: ./apps/web/Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    autoDeployTrigger: commit
+    # Every pull request gets its own copy of the dashboard, pointed at the main API.
+    previews:
+      generation: automatic
+    envVars:
+      - key: PORT
+        value: "3000"
+      # Read at build time (Dockerfile ARG), so a change needs a redeploy.
+      - key: NEXT_PUBLIC_API_URL
+        sync: false
+      - key: NEXT_PUBLIC_PROXY_URL
+        sync: false
+
+  - type: web
+    name: meridian-landing
+    runtime: static
+    rootDir: marketing_page
+    buildCommand: npm ci && npm run build
+    staticPublishPath: out
+    autoDeployTrigger: commit
+    previews:
+      generation: automatic
+    envVars:
+      - key: NEXT_PUBLIC_APP_URL
+        sync: false

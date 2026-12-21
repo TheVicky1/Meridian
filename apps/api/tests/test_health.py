@@ -64,3 +64,12 @@ def test_json_log_formatter_emits_valid_json() -> None:
     parsed = json.loads(formatter.format(record))
     assert parsed["method"] == "GET"
     assert parsed["status_code"] == 200
+
+
+def test_managed_postgres_urls_use_psycopg3() -> None:
+    from meridian_api.db import psycopg_url
+
+    assert psycopg_url("postgresql://u:p@dpg-x-a/meridian") == "postgresql+psycopg://u:p@dpg-x-a/meridian"
+    assert psycopg_url("postgres://u:p@host:5432/db") == "postgresql+psycopg://u:p@host:5432/db"
+    assert psycopg_url("postgresql+psycopg://u@h/db") == "postgresql+psycopg://u@h/db"
+    assert psycopg_url("sqlite+pysqlite:///x.db") == "sqlite+pysqlite:///x.db"

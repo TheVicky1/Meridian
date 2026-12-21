@@ -10,6 +10,11 @@ from uuid import uuid4
 
 from sqlalchemy import create_engine, text
 
+try:  # python -m infra.db.seed / imported from the repo root
+    from infra.db.urls import psycopg_url
+except ImportError:  # python infra/db/seed.py
+    from urls import psycopg_url  # type: ignore[no-redef]
+
 from cassette_schema import (
     ActionFingerprintVector,
     OpenCassetteV1,
@@ -122,7 +127,7 @@ def build_sample_cassette(agent_id: str, idx: int) -> tuple[OpenCassetteV1, Acti
 def seed() -> None:
     """Insert idempotent development seed data into Postgres."""
     db_url = os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL)
-    engine = create_engine(db_url)
+    engine = create_engine(psycopg_url(db_url))
 
     org_id = "00000000-0000-0000-0000-000000000001"
     agent_id = "00000000-0000-0000-0000-00000000c0de"
