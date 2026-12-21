@@ -19,6 +19,8 @@ ENV NODE_ENV=production
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
+# The standalone server does not include public/ (favicon.png lived only there, so it 404ed).
+COPY --from=builder /app/public ./public
 USER nextjs
 EXPOSE 3000
 CMD ["node", "server.js"]
