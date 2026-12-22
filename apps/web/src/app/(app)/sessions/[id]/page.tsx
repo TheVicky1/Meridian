@@ -3,10 +3,10 @@
 import { useParams } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
 import { Icon } from "@/components/icons";
-import { Button, Detail, DetailHeader, ErrorNote, Nums, SectionHead, Sep, SkeletonRows, useToast } from "@/components/ui";
+import { Button, Detail, DetailHeader, ErrorNote, Facts, Nums, SectionHead, Sep, SkeletonRows, Split, useToast } from "@/components/ui";
 import { getSession, type SessionDetail, type Step } from "@/lib/api";
 import { sessionTitle, useAgents } from "@/lib/data";
-import { int, seconds, shortHash, shortId, usd } from "@/lib/format";
+import { int, longTime, seconds, shortHash, shortId, usd } from "@/lib/format";
 import { useQuery } from "@/lib/query";
 
 const BAR_W = 180;
@@ -172,8 +172,16 @@ function sum(steps: Step[], pick: (s: Step) => number | null | undefined): numbe
 }
 
 function SessionView({ s, agentName }: { s: SessionDetail; agentName?: string }) {
-  const [openIdx, setOpenIdx] = useState<number | null>(null);
   const steps = useMemo(() => s.cassette.steps || [], [s]);
+  // Short sessions open every step so the whole exchange is visible; long ones start closed.
+  const [open, setOpen] = useState<Set<number>>(() => new Set(steps.length <= 8 ? steps.map((_, i) => i) : []));
+  const toggle = (i: number) =>
+    setOpen((prev) => {
+      const next = new Set(prev);
+      if (next.has(i)) next.delete(i);
+      else next.add(i);
+      return next;
+    });
   const snap = s.stack_snapshot || {};
   const totalLatency = sum(steps, (x) => x.latency_ms);
   const starts = useMemo(() => {
@@ -232,6 +240,37 @@ function SessionView({ s, agentName }: { s: SessionDetail; agentName?: string })
           )}
         </p>
       )}
+      <Split
+        aside={
+          <>
+            <Facts
+              title="Recorded stack"
+              rows={[
+                ["Provider", snap.provider],
+                ["Model", snap.model_id && <span className="mono">{snap.model_id}</span>],
+                ["Reasoning effort", snap.reasoning_effort],
+                ["Temperature", snap.temperature != null ? String(snap.temperature) : null],
+                ["Region", snap.region],
+                ["API version", snap.api_version],
+                ["System fingerprint", snap.system_fingerprint && <span className="mono">{snap.system_fingerprint}</span>],
+                ["SDK", snap.sdk_harness_version && <span className="mono">{snap.sdk_harness_version}</span>],
+              ]}
+              foot="What the provider reported when this session ran. Replay compares a new model against it."
+            />
+            <Facts
+              title="Session"
+              rows={[
+                ["Agent", agentName],
+                ["Recorded", longTime(s.created_at)],
+                ["Kept until", longTime(s.expires_at)],
+                ["Golden", s.is_golden ? "Yes" : "No"],
+                ["Input tokens", int(sum(steps, (x) => x.input_tokens))],
+                ["Output tokens", int(sum(steps, (x) => x.output_tokens))],
+              ]}
+            />
+          </>
+        }
+      >
       <Nums
         items={[
           { label: "Steps", value: steps.length },
@@ -254,13 +293,14 @@ function SessionView({ s, agentName }: { s: SessionDetail; agentName?: string })
                 s={x}
                 start={starts[i]}
                 total={totalLatency}
-                open={openIdx === i}
-                onToggle={() => setOpenIdx(openIdx === i ? null : i)}
+                open={open.has(i)}
+                onToggle={() => toggle(i)}
               />
             ))}
           </div>
         )}
       </section>
+      </Split>
     </>
   );
 }

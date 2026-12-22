@@ -8,9 +8,11 @@ import {
   Detail,
   DetailHeader,
   ErrorNote,
+  Facts,
   Nums,
   Sep,
   SkeletonRows,
+  Split,
   Status,
   Tabs,
   Tip,
@@ -18,7 +20,9 @@ import {
 } from "@/components/ui";
 import { getSession } from "@/lib/api";
 import { useAgents, useAllAlarms, type AlarmRow } from "@/lib/data";
-import { clockUtc, fixed, longTime, parseTs, shortId } from "@/lib/format";
+import Link from "next/link";
+import { AXIS_LABEL, type Axis } from "@/lib/api";
+import { clockUtc, fixed, longTime, parseTs, plural, shortId } from "@/lib/format";
 import { useQuery } from "@/lib/query";
 import { AlarmCause } from "../AlarmCause";
 import { AlarmOverview } from "../AlarmOverview";
@@ -76,6 +80,54 @@ function Actions({ alarm }: { alarm: AlarmRow }) {
           Reopen
         </WriteButton>
       )}
+    </>
+  );
+}
+
+/** Side column: what the alarm compared, the likely cause, and where to go next. */
+function AlarmAside({ alarm }: { alarm: AlarmRow }) {
+  const rd = alarm.radar_diff;
+  const cause = Object.entries(alarm.bisect_attribution || {}).sort((a, b) => b[1] - a[1])[0];
+  const drifted = (rd.drifted_axes || []).filter((a): a is Axis => a in AXIS_LABEL).map((a) => AXIS_LABEL[a]);
+  const fallback = alarm.agent.fallback_route;
+  return (
+    <>
+      <Facts
+        title="What was compared"
+        rows={[
+          ["Agent", alarm.agent.name],
+          ["Provider", alarm.agent.default_provider],
+          ["Recent sessions", rd.current_sessions != null ? String(rd.current_sessions) : null],
+          ["Baseline sessions", rd.baseline_sessions != null ? String(rd.baseline_sessions) : null],
+          ["Observed shift", rd.observed_shift != null ? fixed(rd.observed_shift, 2) : null],
+          ["Noise floor", rd.noise_floor != null ? fixed(rd.noise_floor, 2) : null],
+          ["Axes moved", drifted.length ? drifted.join(", ") : null],
+          ["Fallback route", fallback ? <span className="mono">{fallback}</span> : null],
+        ]}
+      />
+      <Facts
+        title="Likely cause"
+        rows={cause ? [[cause[0].replace(/_/g, " "), `${Math.round(cause[1] * 100)}%`]] : []}
+        foot={
+          cause
+            ? "Share of the shift a stack bisect pinned on this change. Details on the Cause tab."
+            : "No bisect yet. Run one on the Cause tab to find which part of the stack changed."
+        }
+      />
+      <Facts
+        title="Next steps"
+        rows={[]}
+        foot={
+          <div style={{ display: "grid", gap: 8 }}>
+            <Link href={`/behaviour/${alarm.agent_id}`}>See {alarm.agent.name}&apos;s behaviour →</Link>
+            <Link href={`/sessions?agent=${alarm.agent_id}`}>Open its recent sessions →</Link>
+            <Link href={`/replay/new?agent=${alarm.agent_id}`}>Replay its sessions on another model →</Link>
+            {(alarm.evidence_pack.sample_cassette_ids?.length ?? 0) > 0 && (
+              <span>{plural(alarm.evidence_pack.sample_cassette_ids!.length, "sample session")} kept as evidence.</span>
+            )}
+          </div>
+        }
+      />
     </>
   );
 }
@@ -148,6 +200,7 @@ function AlarmDetail() {
         }
         actions={<Actions alarm={alarm} />}
       />
+      <Split aside={<AlarmAside alarm={alarm} />}>
       <Nums
         items={[
           { label: "Confidence", value: `${fixed(alarm.confidence_pct, 1)}%` },
@@ -205,6 +258,7 @@ function AlarmDetail() {
       {tab === "timeline" && (
         <AlarmTimeline alarm={alarm} sessions={sessionsQ.data} />
       )}
+      </Split>
     </Detail>
   );
 }

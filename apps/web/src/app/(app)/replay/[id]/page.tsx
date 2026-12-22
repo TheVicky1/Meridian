@@ -15,6 +15,8 @@ import {
   Tip,
   useToast,
   WriteButton,
+  Facts,
+  Split,
 } from "@/components/ui";
 import {
   ApiError,
@@ -252,6 +254,40 @@ export default function ReplayDetailPage() {
           </>
         }
       />
+      <Split
+        aside={
+          <>
+            <Facts
+              title="Candidate"
+              rows={[
+                ["Provider", r.candidate_config.provider],
+                ["Model", r.candidate_config.model_id && <span className="mono">{r.candidate_config.model_id}</span>],
+                ["Reasoning effort", r.candidate_config.reasoning_effort],
+                ["Temperature", r.candidate_config.temperature != null ? String(r.candidate_config.temperature) : null],
+                ["Prompt override", r.candidate_config.system_prompt_override ? "Yes" : null],
+              ]}
+            />
+            <Facts
+              title="Run"
+              rows={[
+                ["Agent", agent?.name],
+                ["Mode", mode],
+                ["Runs per session (k)", String(r.repeat_n)],
+                ["Status", r.status],
+                ["Started", longTime(r.created_at)],
+                ["First divergence", r.first_divergence_step != null ? `step ${r.first_divergence_step}` : "none"],
+              ]}
+              foot={
+                certifiable
+                  ? "pass^k is above 85%, so this replay can back a migration certificate."
+                  : done
+                    ? "A migration certificate needs pass^k of 85% or more."
+                    : undefined
+              }
+            />
+          </>
+        }
+      >
       <Nums
         items={[
           {
@@ -295,7 +331,7 @@ export default function ReplayDetailPage() {
           gridTemplateColumns: "1fr 1fr",
           gap: 32,
           marginTop: 16,
-          maxWidth: 760,
+          maxWidth: "var(--block)",
         }}
       >
         <p style={{ margin: 0 }}>
@@ -309,6 +345,7 @@ export default function ReplayDetailPage() {
         </p>
       </div>
       <Trajectory r={r} />
+      </Split>
     </Detail>
   );
 }

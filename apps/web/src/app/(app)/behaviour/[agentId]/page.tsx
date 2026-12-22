@@ -1,10 +1,11 @@
 "use client";
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { Button, Detail, DetailHeader, Empty, ErrorNote, SkeletonRows, Tabs } from "@/components/ui";
-import { useRules } from "@/lib/data";
-import { plural } from "@/lib/format";
-import { useBehaviourData } from "../shared";
+import { RadarChart } from "@/components/RadarChart";
+import { Button, Detail, DetailHeader, Empty, ErrorNote, Facts, SkeletonRows, Split, Tabs } from "@/components/ui";
+import { stability, useRules } from "@/lib/data";
+import { fixed, plural } from "@/lib/format";
+import { brokenRules, shiftedAxes, useBehaviourData } from "../shared";
 import { FingerprintTab } from "./FingerprintTab";
 import { RulesTab } from "./RulesTab";
 
@@ -50,6 +51,28 @@ export default function BehaviourDetail() {
           onChange={(k) => router.replace(`/behaviour/${agentId}${k === "rules" ? "?tab=rules" : ""}`, { scroll: false })}
         />
       </div>
+      <Split
+        aside={
+          fp && fp.sample_count > 0 ? (
+            <>
+              <RadarChart latest={fp.radar_8_axis} baseline={fp.baseline_radar_8_axis} />
+              <Facts
+                title="At a glance"
+                rows={[
+                  ["Stability", fixed(stability(fp), 1)],
+                  ["Axes outside the noise floor", String(shiftedAxes(fp).length)],
+                  ["Sessions fingerprinted", String(fp.sample_count)],
+                  ["Golden sessions", String(fp.golden_set_count)],
+                  ["Rules", rules ? String(rules.length) : "…"],
+                  ["Rules broken", String(brokenRules(fp))],
+                  ["Default provider", agent?.default_provider],
+                ]}
+                foot="Stability is 100 minus the average change across the 8 axes, against this agent's own baseline."
+              />
+            </>
+          ) : undefined
+        }
+      >
       {tab === "rules" ? (
         <RulesTab key={agentId} agentId={agentId} fp={fp} />
       ) : fpsQ.error && !fps ? (
@@ -67,6 +90,7 @@ export default function BehaviourDetail() {
       ) : (
         <FingerprintTab fp={fp} />
       )}
+      </Split>
     </Detail>
   );
 }

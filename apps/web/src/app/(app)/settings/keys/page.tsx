@@ -52,7 +52,7 @@ export default function KeysSettings() {
         meta={<span>Encrypted with AES-256-GCM and shared by every agent in {agentsQ.org?.name || "your organisation"}. A key is never shown again.</span>}
       />
       {role === "Viewer" && (
-        <div className="note" style={{ marginTop: 32, maxWidth: 760, alignItems: "center" }}>
+        <div className="note" style={{ marginTop: 32, maxWidth: "var(--block)", alignItems: "center" }}>
           <Icon name="lock" size={16} />
           <span>
             <b>Only Engineers and Security Admins can add or rotate keys.</b> You are signed in as Viewer.
@@ -64,14 +64,14 @@ export default function KeysSettings() {
           <ErrorNote error={error} onRetry={() => (agentsQ.error ? agentsQ.reload() : keysQ.reload())} />
         </div>
       ) : agentsQ.data && !via ? (
-        <div style={{ marginTop: 32, maxWidth: 760 }}>
+        <div style={{ marginTop: 32, maxWidth: "var(--block)" }}>
           <Empty text="Keys are added through an agent. Add your first agent, then come back." action={<Button href="/agents/new">Add agent</Button>} />
         </div>
       ) : !keysQ.data ? (
         <SkeletonRows n={4} />
       ) : (
         <>
-          <table className="tbl" style={{ marginTop: 32, maxWidth: 760 }}>
+          <table className="tbl" style={{ marginTop: 32, maxWidth: "var(--block)" }}>
             <thead>
               <tr>
                 <th>Provider</th>
@@ -90,7 +90,7 @@ export default function KeysSettings() {
             </tbody>
           </table>
 
-          <form onSubmit={store} style={{ maxWidth: 760 }}>
+          <form onSubmit={store} style={{ maxWidth: "var(--block)" }}>
             <SectionHead title={`${stored.has(chosen) ? "Replace" : "Add"} ${chosen} key`} />
             <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
               <div style={{ width: 180, flex: "none" }}>

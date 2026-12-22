@@ -103,7 +103,7 @@ export function AlarmOverview({ alarm }: { alarm: AlarmRow }) {
         Grey is the noise floor, how far two normal days differ. Red is this
         alarm’s shift. On axis rows 1.00 is baseline.
       </p>
-      <div style={{ display: "grid", gap: 4, maxWidth: 760 }}>
+      <div style={{ display: "grid", gap: 4, maxWidth: "var(--block)" }}>
         {scale > 0 && (
           <ShiftRow
             label="All behaviour"
