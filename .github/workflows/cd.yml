@@ -23,11 +23,20 @@ jobs:
 
       - name: Write deployment readiness summary
         shell: bash
+        # The commit message goes through an env var, never into the script text: pasted
+        # into `run`, backticks or $(...) in a message would run as shell commands.
+        env:
+          COMMIT_SHA: ${{ github.sha }}
+          ACTOR: ${{ github.actor }}
+          MESSAGE: ${{ github.event.head_commit.message || 'Manual dispatch' }}
         run: |
-          echo "### Main Branch Updated" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Commit:** \`${{ github.sha }}\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Author:** \`${{ github.actor }}\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Message:** ${{ github.event.head_commit.message || 'Manual dispatch' }}" >> "$GITHUB_STEP_SUMMARY"
+          subject="${MESSAGE%%$'\n'*}"
+          {
+            echo "### Main Branch Updated"
+            echo "- **Commit:** \`${COMMIT_SHA}\`"
+            echo "- **Author:** \`${ACTOR}\`"
+            echo "- **Message:** ${subject}"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # ---------------------------------------------------------------------------
   # Optional: Uncomment one of the deploy jobs below when you're ready to wire
