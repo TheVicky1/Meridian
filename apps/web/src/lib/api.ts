@@ -6,7 +6,12 @@
  */
 
 export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
-export const PROXY_BASE_URL = (process.env.NEXT_PUBLIC_PROXY_URL || "http://localhost:8001").replace(/\/+$/, "");
+// Shown in agent setup snippets. Without NEXT_PUBLIC_PROXY_URL a production build points at the
+// hosted proxy, never at localhost; `next dev` uses the local proxy from docker compose.
+export const PROXY_BASE_URL = (
+  process.env.NEXT_PUBLIC_PROXY_URL ||
+  (process.env.NODE_ENV === "development" ? "http://localhost:8001" : "https://proxy.meridian.dev")
+).replace(/\/+$/, "");
 
 export type Role = "Engineer" | "Security Admin" | "Viewer";
 export const ROLES: Role[] = ["Engineer", "Security Admin", "Viewer"];
@@ -251,6 +256,21 @@ export interface Rule {
   created_at: string | null;
 }
 
+/** One alert channel's delivery, from POST /v1/agents/{id}/alarms/{alarm_id}/dispatch. */
+export interface Delivery {
+  channel_id: string;
+  channel_type: string;
+  status_code: number | null;
+  delivered: boolean;
+  error?: string;
+}
+
+export interface DispatchResult {
+  alarm_id: string;
+  dispatched_count: number;
+  deliveries: Delivery[];
+}
+
 export interface Alarm {
   id: string;
   agent_id: string;
@@ -455,7 +475,7 @@ export const listAlarms = (agentId: string) => api<Alarm[]>(`/v1/agents/${agentI
 export const setAlarmStatus = (agentId: string, alarmId: string, status: Alarm["status"]) =>
   patch<Alarm>(`/v1/agents/${agentId}/alarms/${alarmId}`, { status });
 export const dispatchAlarm = (agentId: string, alarmId: string) =>
-  post<{ alarm_id: string; dispatched_count: number; results?: unknown[] }>(`/v1/agents/${agentId}/alarms/${alarmId}/dispatch`);
+  post<DispatchResult>(`/v1/agents/${agentId}/alarms/${alarmId}/dispatch`);
 export const getEvidencePack = (alarmId: string) => api<Record<string, unknown>>(`/v1/alarms/${alarmId}/evidence-pack`);
 export const listDeprecations = (agentId: string) => api<Deprecation[]>(`/v1/agents/${agentId}/deprecations`);
 export const runCanary = (agentId: string, estimatedCostUsd = 0.05) =>

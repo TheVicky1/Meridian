@@ -7,14 +7,16 @@ import { fixed } from "@/lib/format";
 /** Axes the detector flagged; older alarms without that list fall back to clearly moved axes. */
 function movedAxes(alarm: AlarmRow): Axis[] {
   const rd = alarm.radar_diff;
-  const flagged = (rd.drifted_axes || []).filter((a): a is Axis =>
-    (AXES as readonly string[]).includes(a),
+  // Only axes with a numeric ratio can be drawn; a flagged axis without one would be NaN.
+  const hasValue = (a: Axis) => typeof rd[a] === "number" && Number.isFinite(rd[a]);
+  const flagged = (rd.drifted_axes || []).filter(
+    (a): a is Axis => (AXES as readonly string[]).includes(a) && hasValue(a as Axis),
   );
   if (flagged.length) return flagged;
-  return AXES.filter(
-    (a) => typeof rd[a] === "number" && Math.abs((rd[a] as number) - 1) > 0.15,
-  );
+  return AXES.filter((a) => hasValue(a) && Math.abs((rd[a] as number) - 1) > 0.15);
 }
+
+const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
 const BIG = 0.15;
 
@@ -84,7 +86,7 @@ export function AlarmOverview({ alarm }: { alarm: AlarmRow }) {
   const axes = movedAxes(alarm);
   const noise = rd.noise_floor;
   const shift = rd.observed_shift;
-  const scale = noise != null && shift != null ? Math.max(noise, shift) : 0;
+  const scale = finite(noise) && finite(shift) ? Math.max(noise, shift) : 0;
 
   return (
     <>

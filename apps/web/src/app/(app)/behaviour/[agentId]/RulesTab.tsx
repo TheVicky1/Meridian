@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Button, Dot, Empty, ErrorNote, SkeletonRows, useToast } from "@/components/ui";
+import { Dot, Empty, ErrorNote, SkeletonRows, useToast, WriteButton } from "@/components/ui";
 import { createRule, getSession, listSessions, setRuleStatus, type Fingerprint, type Rule } from "@/lib/api";
 import { useRules } from "@/lib/data";
 import { int, plural } from "@/lib/format";
@@ -51,9 +51,9 @@ function RuleAction({ rule, agentId }: { rule: Rule; agentId: string }) {
     }
   };
   return (
-    <Button size="sm" variant={next.variant} disabled={pending} onClick={run}>
+    <WriteButton size="sm" variant={next.variant} disabled={pending} onClick={run}>
       {next.label}
-    </Button>
+    </WriteButton>
   );
 }
 
@@ -110,9 +110,9 @@ function NewRule({ agentId, rules }: { agentId: string; rules: Rule[] }) {
         <span className="fog">precedes</span>
         <input className="inp mono" style={{ width: 200 }} list={listId} value={second} onChange={(e) => setSecond(e.target.value)} placeholder="second tool" aria-label="Second tool" />
         <input className="inp" style={{ width: 180 }} value={name} onChange={(e) => setName(e.target.value)} placeholder="Name (optional)" aria-label="Rule name" maxLength={120} />
-        <Button type="submit" variant="primary" disabled={pending || !valid}>
+        <WriteButton type="submit" variant="primary" disabled={pending || !valid}>
           {pending ? "Adding…" : "Add rule"}
-        </Button>
+        </WriteButton>
       </form>
       {a && b && a === b && <p className="err">Pick two different tools.</p>}
     </section>
@@ -189,7 +189,7 @@ export function RulesTab({ agentId, fp }: { agentId: string; fp: Fingerprint | n
         </p>
       )}
       <div style={{ height: 8 }} />
-      <NewRule agentId={agentId} rules={rules || []} />
+      <NewRule key={agentId} agentId={agentId} rules={rules || []} />
     </>
   );
 }

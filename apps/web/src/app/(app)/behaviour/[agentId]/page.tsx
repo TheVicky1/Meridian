@@ -51,7 +51,7 @@ export default function BehaviourDetail() {
         />
       </div>
       {tab === "rules" ? (
-        <RulesTab agentId={agentId} fp={fp} />
+        <RulesTab key={agentId} agentId={agentId} fp={fp} />
       ) : fpsQ.error && !fps ? (
         <div style={{ marginTop: 32 }}>
           <ErrorNote error={fpsQ.error} onRetry={() => fpsQ.reload()} />

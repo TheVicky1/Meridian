@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { useToast } from "@/components/ui";
+import { useCanWrite, VIEWER_TIP } from "@/lib/role";
 import { ApiError, setAlarmStatus, type Alarm } from "@/lib/api";
 import type { AlarmRow } from "@/lib/data";
 import { cap, shortId } from "@/lib/format";
@@ -40,6 +41,7 @@ export function friendlyError(e: unknown): string {
 /** Change an alarm's status, with a toast that can undo back to the previous status. */
 export function useAlarmStatus() {
   const toast = useToast();
+  const canWrite = useCanWrite();
   const [pending, setPending] = useState(false);
 
   const change = useCallback(
@@ -49,6 +51,10 @@ export function useAlarmStatus() {
     ) => {
       const prev = alarm.status;
       if (prev === next) return;
+      if (!canWrite) {
+        toast.show(VIEWER_TIP, { bad: true });
+        return;
+      }
       const id = shortId(alarm.id);
       setPending(true);
       try {
@@ -71,7 +77,7 @@ export function useAlarmStatus() {
         setPending(false);
       }
     },
-    [toast],
+    [toast, canWrite],
   );
 
   return { change, pending };

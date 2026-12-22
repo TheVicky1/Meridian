@@ -3,7 +3,7 @@
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Icon } from "@/components/icons";
-import { Button, CenterEmpty, Detail, DetailHeader, Empty, ErrorNote, Nums, Sep, SkeletonRows, Status, Tip } from "@/components/ui";
+import { Button, CenterEmpty, Detail, DetailHeader, Empty, ErrorNote, Nums, Sep, SkeletonRows, Status, Tip, WriteButton } from "@/components/ui";
 import { getCertificate, getReplay, type ApiError, type Certificate } from "@/lib/api";
 import { useAgents, useLatestStacks } from "@/lib/data";
 import { longTime, pct, signedMs, signedPct } from "@/lib/format";
@@ -14,9 +14,19 @@ import { IssueForm } from "./IssueForm";
 export default function CertificatePage() {
   return (
     <Suspense fallback={<main className="dp" />}>
-      <CertificateDetail />
+      <KeyedDetail />
     </Suspense>
   );
+}
+
+/**
+ * Remount the detail when the agent or the ?from / ?issue link changes, so an open form,
+ * typed values and the "form open" state never carry over to another agent.
+ */
+function KeyedDetail() {
+  const { agentId } = useParams<{ agentId: string }>();
+  const search = useSearchParams();
+  return <CertificateDetail key={`${agentId}:${search.get("from") ?? ""}:${search.get("issue") ?? ""}`} />;
 }
 
 function signedPts(ratio: number): string {
@@ -75,6 +85,7 @@ function CertificateDetail() {
       <Detail>
         <DetailHeader crumb="Certificate" title="New certificate" meta={<span>{agent.name}</span>} />
         <IssueForm
+          key={`${agent.id}:${replayQ.data?.id ?? ""}`}
           agent={agent}
           previous={cert}
           replay={replayQ.data ?? null}
@@ -94,9 +105,9 @@ function CertificateDetail() {
           <Empty
             text="Run a replay against the new model, then record the result here."
             action={
-              <Button variant="primary" onClick={() => setFormOpen(true)}>
+              <WriteButton variant="primary" onClick={() => setFormOpen(true)}>
                 Issue certificate
-              </Button>
+              </WriteButton>
             }
           />
         </div>
@@ -128,9 +139,9 @@ function CertificateDetail() {
         actions={
           <>
             <Button onClick={() => window.print()}>Print</Button>
-            <Button variant="primary" onClick={() => setFormOpen(true)}>
+            <WriteButton variant="primary" onClick={() => setFormOpen(true)}>
               Issue new
-            </Button>
+            </WriteButton>
           </>
         }
       />

@@ -14,6 +14,7 @@ import {
   Segmented,
   Select,
   useToast,
+  WriteButton,
 } from "@/components/ui";
 import {
   createReplay,
@@ -27,7 +28,7 @@ import { MODE_LABEL, useAgents } from "@/lib/data";
 import { plural, shortId } from "@/lib/format";
 import { invalidate, useQuery } from "@/lib/query";
 import { friendlyError } from "../../alarms/alarmUtil";
-import { isReplayMode, MODE_HELP, MODES } from "../replayUtil";
+import { isReplayMode, MODE_HELP, MODES, replayHref } from "../replayUtil";
 
 /** The API replays at most this many golden sessions when no ids are given. */
 const SESSION_CAP = 10;
@@ -73,21 +74,13 @@ function useSessionSource(agents?: Agent[]) {
       const out: Record<string, { golden: number; latest: string[] }> = {};
       await Promise.all(
         agents!.map(async (a) => {
-          const g = await listSessions(a.id, {
-            golden: true,
-            pageSize: 1,
-          }).catch(() => null);
+          // Errors propagate: the form says it couldn't count sessions instead of showing 0.
+          const g = await listSessions(a.id, { golden: true, pageSize: 1 });
           const latest =
-            g && g.total > 0
+            g.total > 0
               ? []
-              : (
-                  (
-                    await listSessions(a.id, { pageSize: SESSION_CAP }).catch(
-                      () => null,
-                    )
-                  )?.items ?? []
-                ).map((s) => s.id);
-          out[a.id] = { golden: g?.total ?? 0, latest };
+              : (await listSessions(a.id, { pageSize: SESSION_CAP })).items.map((s) => s.id);
+          out[a.id] = { golden: g.total, latest };
         }),
       );
       return out;
@@ -192,7 +185,7 @@ function NewReplayForm() {
       });
       invalidate("replays:");
       toast.show(`Replay ${shortId(res.id)} started`);
-      router.push(`/replay/${res.id}`);
+      router.push(replayHref(res));
     } catch (e) {
       setSubmitError(friendlyError(e));
       setPending(false);
@@ -241,7 +234,9 @@ function NewReplayForm() {
                   ? s.golden
                     ? plural(s.golden, "golden session")
                     : "no golden sessions"
-                  : "…";
+                  : srcQ.error
+                    ? "sessions unknown"
+                    : "…";
                 return { value: a.id, label: `${a.name} · ${n}` };
               })}
               disabled={!agents}
@@ -406,6 +401,17 @@ function NewReplayForm() {
                   {plural(runs, "run")} · {plural(sessionCount, "session")} × k{" "}
                   {k}
                 </>
+              ) : srcQ.error ? (
+                <span style={{ color: "var(--drift)" }}>
+                  Couldn&apos;t count sessions: {friendlyError(srcQ.error)}{" "}
+                  <button
+                    type="button"
+                    onClick={() => void srcQ.reload()}
+                    style={{ color: "var(--paper)", textDecoration: "underline", textUnderlineOffset: 4 }}
+                  >
+                    Retry
+                  </button>
+                </span>
               ) : (
                 "Counting sessions…"
               )}
@@ -417,7 +423,7 @@ function NewReplayForm() {
               >
                 Cancel
               </Button>
-              <Button
+              <WriteButton
                 variant="primary"
                 type="submit"
                 disabled={
@@ -433,7 +439,7 @@ function NewReplayForm() {
                   : attack
                     ? "Start attack test"
                     : "Start replay"}
-              </Button>
+              </WriteButton>
             </span>
           </div>
         </form>

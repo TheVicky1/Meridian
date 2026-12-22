@@ -15,6 +15,7 @@ import {
   SkeletonRows,
   Status,
   useToast,
+  WriteButton,
 } from "@/components/ui";
 import { runCanary, type Agent } from "@/lib/api";
 import { useAgents } from "@/lib/data";
@@ -77,9 +78,9 @@ function CanaryDetail({
           </>
         }
         actions={
-          <Button variant="primary" disabled={pending} onClick={run}>
+          <WriteButton variant="primary" disabled={pending} onClick={run}>
             {pending ? "Starting…" : "Run canary now"}
-          </Button>
+          </WriteButton>
         }
       />
       <Nums
@@ -242,6 +243,12 @@ export default function MonitorPage() {
         <ErrorNote error={agentsQ.error} onRetry={() => agentsQ.reload()} />
       </Detail>
     );
+  if (model && retQ.error && !retQ.data)
+    return (
+      <Detail>
+        <ErrorNote error={retQ.error} onRetry={() => void retQ.reload()} />
+      </Detail>
+    );
   if (!agentsQ.data || (model && !retQ.data))
     return (
       <Detail>
@@ -270,6 +277,7 @@ export default function MonitorPage() {
     );
   return (
     <CanaryDetail
+      key={agent.id}
       agent={agent}
       retirements={retQ.data}
       retError={retQ.error}

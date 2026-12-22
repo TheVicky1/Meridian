@@ -8,7 +8,9 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY apps/web ./
 ARG NEXT_PUBLIC_API_URL=http://localhost:8000
-ARG NEXT_PUBLIC_PROXY_URL=http://localhost:8001
+# Empty by default so a build without it uses the hosted proxy (see src/lib/api.ts);
+# docker compose passes the local proxy explicitly.
+ARG NEXT_PUBLIC_PROXY_URL=
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_PROXY_URL=$NEXT_PUBLIC_PROXY_URL
 RUN npm run build

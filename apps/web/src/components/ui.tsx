@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCanWrite, VIEWER_TIP } from "@/lib/role";
 import { Icon, type IconName } from "./icons";
 
 /* ---------------- buttons ---------------- */
@@ -39,6 +40,12 @@ export function Button({ children, variant = "secondary", icon, size = "md", hre
       {inner}
     </button>
   );
+}
+
+/** A button that changes data. Viewers can't change anything, so for them it is disabled and says why. */
+export function WriteButton({ disabled, title, ...props }: BtnProps) {
+  const canWrite = useCanWrite();
+  return <Button {...props} disabled={disabled || !canWrite} title={canWrite ? title : VIEWER_TIP} />;
 }
 
 export function IconButton({ icon, label, onClick, href }: { icon: IconName; label: string; onClick?: () => void; href?: string }) {
@@ -150,7 +157,7 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
 }
 
 export function Range({ value, min, max, onChange, label, disabled }: { value: number; min: number; max: number; onChange: (v: number) => void; label: string; disabled?: boolean }) {
-  const pctFill = ((value - min) / (max - min)) * 100;
+  const pctFill = max > min ? Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100)) : 0;
   return (
     <input
       className="range"

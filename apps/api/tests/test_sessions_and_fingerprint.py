@@ -395,3 +395,43 @@ async def test_fingerprint_reads_worker_raw_vectors_and_rule_names(tmp_path) -> 
     assert fp["radar_8_axis"]["checks_before_write_actions"] == 0.0
     assert fp["radar_8_axis"]["latency"] == 1.0
     assert fp["rule_violations"]["by_rule"] == {"Read before edit": 10}
+
+
+def test_radar_pair_compares_raw_vectors_when_windows_mix_legacy_rows() -> None:
+    """A seeded row with a `radar` dict in either window must not flatten the radar to 1.0."""
+    from meridian_api.routes.fingerprints import _radar_pair
+
+    def raw(files: int, thinking: int) -> dict:
+        return {
+            "radar": None,
+            "files_read_before_edit": files,
+            "thinking_tokens": thinking,
+            "tests_run_before_done": 1,
+            "checks_before_write_actions": 1,
+            "step_count": 4,
+            "cost_usd": 0.01,
+            "refusal_flag": False,
+            "latency_ms": 900,
+        }
+
+    legacy = {"radar": {"file_reads_per_edit": 3.0, "thinking_length": 3.0}}
+    baseline = [legacy, raw(2, 800), raw(2, 800)]
+    latest = [raw(1, 400), legacy, raw(1, 400)]
+
+    current, base = _radar_pair(baseline, latest)
+
+    assert current.file_reads_per_edit == 0.5
+    assert current.thinking_length == 0.5
+    assert current.latency == 1.0
+    assert base.file_reads_per_edit == 1.0
+
+
+def test_radar_pair_falls_back_to_legacy_radars_without_raw_vectors() -> None:
+    from meridian_api.routes.fingerprints import _radar_pair
+
+    baseline = [{"radar": {"file_reads_per_edit": 1.0}}]
+    latest = [{"radar": {"file_reads_per_edit": 0.4}}, {"radar": {"file_reads_per_edit": 0.6}}]
+
+    current, _ = _radar_pair(baseline, latest)
+
+    assert current.file_reads_per_edit == 0.5

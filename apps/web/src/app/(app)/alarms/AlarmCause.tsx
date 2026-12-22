@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, useToast } from "@/components/ui";
+import { Button, useToast, WriteButton } from "@/components/ui";
 import { getEvidencePack, runBisect, type Bisect } from "@/lib/api";
 import type { AlarmRow } from "@/lib/data";
 import { invalidate } from "@/lib/query";
@@ -164,13 +164,13 @@ export function AlarmCause({ alarm }: { alarm: AlarmRow }) {
       <div
         style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 24 }}
       >
-        <Button onClick={onBisect} disabled={running}>
+        <WriteButton onClick={onBisect} disabled={running}>
           {running
             ? "Running bisect…"
             : rows
               ? "Run stack bisect again"
               : "Run stack bisect"}
-        </Button>
+        </WriteButton>
         <Button onClick={onExport} disabled={exporting}>
           Export signed evidence pack
         </Button>

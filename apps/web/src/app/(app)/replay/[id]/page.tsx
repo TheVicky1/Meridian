@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
+import { useParams, usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   Button,
@@ -14,6 +14,7 @@ import {
   Status,
   Tip,
   useToast,
+  WriteButton,
 } from "@/components/ui";
 import {
   ApiError,
@@ -31,6 +32,7 @@ import {
   isFailed,
   isReplayMode,
   RUNG,
+  replayBase,
   replayTitle,
   targetModel,
 } from "../replayUtil";
@@ -135,6 +137,8 @@ function Trajectory({ r }: { r: Replay }) {
 
 function RunAgain({ r }: { r: Replay }) {
   const router = useRouter();
+  // Stay in the list the user came from (Attack lab or Replay).
+  const base = replayBase(usePathname());
   const toast = useToast();
   const [pending, setPending] = useState(false);
   const run = async () => {
@@ -148,7 +152,7 @@ function RunAgain({ r }: { r: Replay }) {
       });
       invalidate("replays:");
       toast.show(`Replay ${shortId(next.id)} started`);
-      router.push(`/replay/${next.id}`);
+      router.push(`${base}/${next.id}`);
     } catch (e) {
       toast.show(friendlyError(e), { bad: true });
     } finally {
@@ -156,14 +160,15 @@ function RunAgain({ r }: { r: Replay }) {
     }
   };
   return (
-    <Button disabled={pending} onClick={run}>
+    <WriteButton disabled={pending} onClick={run}>
       {pending ? "Starting…" : "Run again"}
-    </Button>
+    </WriteButton>
   );
 }
 
 export default function ReplayDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const base = replayBase(usePathname());
   const agents = useAgents().data;
   const [live, setLive] = useState(false);
   const q = useQuery(`replays:one:${id}`, () => getReplay(id), {
@@ -177,7 +182,7 @@ export default function ReplayDetailPage() {
       return (
         <CenterEmpty
           text="This replay doesn’t exist."
-          action={<Button href="/replay">All replays</Button>}
+          action={<Button href={base}>{base === "/replay/attack" ? "Attack lab" : "All replays"}</Button>}
         />
       );
     return (

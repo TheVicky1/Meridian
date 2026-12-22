@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { Button, CenterEmpty } from "@/components/ui";
 import { getReplay } from "@/lib/api";
 import { useAgents, useCertificates } from "@/lib/data";
@@ -26,16 +26,29 @@ function Index() {
   const certsQ = useCertificates(agentsQ.data);
   const rows = useMemo(() => certRows(agentsQ.data, certsQ.data), [agentsQ.data, certsQ.data]);
 
+  // Which ?from replay failed to load, so the failure is shown instead of silently dropped.
+  const [fromError, setFromError] = useState<{ from: string; error: Error } | null>(null);
+
   useEffect(() => {
     if (from) {
+      let live = true;
       getReplay(from)
-        .then((r) => router.replace(`/protect/certificates/${r.agent_id}?from=${encodeURIComponent(from)}`, { scroll: false }))
-        .catch(() => router.replace("/protect/certificates", { scroll: false }));
-      return;
+        .then((r) => live && router.replace(`/protect/certificates/${r.agent_id}?from=${encodeURIComponent(from)}`, { scroll: false }))
+        .catch((e: Error) => live && setFromError({ from, error: e }));
+      return () => {
+        live = false;
+      };
     }
     if (rows.length) router.replace(`/protect/certificates/${rows[0].agent.id}`, { scroll: false });
   }, [from, rows, router]);
 
+  if (from && fromError?.from === from)
+    return (
+      <CenterEmpty
+        text={`Couldn't load replay ${from.slice(0, 8)} to prefill the certificate: ${fromError.error.message}`}
+        action={<Button href="/protect/certificates">All certificates</Button>}
+      />
+    );
   const error = agentsQ.error || certsQ.error;
   if (error) return <CenterEmpty text={error.message} />;
   const firstAgent = agentsQ.data?.[0];

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Icon } from "@/components/icons";
-import { Button, useToast } from "@/components/ui";
+import { Button, useToast, WriteButton } from "@/components/ui";
 import { issueCertificate, type Agent, type Certificate, type Replay } from "@/lib/api";
 import { MODE_LABEL } from "@/lib/data";
 import { shortId, usd } from "@/lib/format";
@@ -147,9 +147,9 @@ export function IssueForm({
           <Button variant="ghost" onClick={onDone} disabled={pending}>
             Cancel
           </Button>
-          <Button variant="primary" type="submit" disabled={pending}>
+          <WriteButton variant="primary" type="submit" disabled={pending}>
             {pending ? "Issuing…" : "Issue certificate"}
-          </Button>
+          </WriteButton>
         </span>
       </div>
     </form>

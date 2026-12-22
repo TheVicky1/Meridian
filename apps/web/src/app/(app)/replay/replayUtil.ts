@@ -12,6 +12,13 @@ import {
 /** Stack bisect jobs share the replay table; only the four replay modes belong in this list. */
 export const isReplayMode = (m: string): m is ReplayMode => m in MODE_LABEL;
 
+/** The list a replay lives in: attack tests open inside the Attack lab, everything else under Replay. */
+export const replayBase = (pathname: string) => (pathname.startsWith("/replay/attack") ? "/replay/attack" : "/replay");
+
+/** Where a newly created replay opens. */
+export const replayHref = (r: { id: string; mode: string }) =>
+  r.mode === "attack_splice" ? `/replay/attack/${r.id}` : `/replay/${r.id}`;
+
 export const MODES = Object.keys(MODE_LABEL) as ReplayMode[];
 
 export const MODE_HELP: Record<ReplayMode, string> = {

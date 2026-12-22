@@ -182,11 +182,14 @@ def _radar_pair(
 
     The worker stores raw per-session features with `radar: null`, so normalise the latest
     window's means against the baseline window's means exactly like the worker does
-    (compute_radar_8_axis). Vectors without raw features fall back to their `radar` dict.
+    (compute_radar_8_axis). A window can mix both kinds (seeded or older vectors that carry a
+    `radar` dict next to the worker's raw ones): when both windows have raw vectors, only
+    those are compared, so legacy rows neither dilute the means nor force a flat 1.0 radar.
+    Otherwise fall back to averaging the legacy `radar` dicts.
     """
     base_raw = [r for r in (_raw_axes(v) for v in baseline) if r is not None]
     cur_raw = [r for r in (_raw_axes(v) for v in latest) if r is not None]
-    if not base_raw or not cur_raw or len(base_raw) < len(baseline) or len(cur_raw) < len(latest):
+    if not base_raw or not cur_raw:
         return _average_radar(latest), _average_radar(baseline)
 
     normalised: dict[str, float] = {}

@@ -5,7 +5,7 @@ import { Button, Dot, ErrorNote, SectionHead, SkeletonRows, Tip } from "@/compon
 import { getWeather, type Weather } from "@/lib/api";
 import { cap, clockUtc, fixed, int, pct } from "@/lib/format";
 import { useQuery } from "@/lib/query";
-import { StabilityChart } from "./StabilityChart";
+import { SERIES, StabilityChart, type Series } from "./StabilityChart";
 
 const DOCS_URL = "https://github.com/TheVicky1/Meridian";
 
@@ -52,9 +52,17 @@ export function WeatherView() {
   );
 }
 
+function seriesFor(family: string | undefined): Series | null {
+  const key = family?.trim().toLowerCase();
+  return key && (SERIES as readonly string[]).includes(key) ? (key as Series) : null;
+}
+
 function Report({ w }: { w: Weather }) {
   const degraded = w.models.find((m) => m.status.toLowerCase() === "degraded");
-  const family = degraded?.family || "Claude";
+  // The 24-hour timeline only has Claude, GPT and Gemini lines; any other family falls back to Claude.
+  const known = seriesFor(degraded?.family);
+  const series: Series = known ?? "claude";
+  const family = known && degraded ? degraded.family : "Claude";
   return (
     <>
       {w.systemic_banner.active ? (
@@ -119,7 +127,7 @@ function Report({ w }: { w: Weather }) {
 
       <div style={{ marginTop: 48 }}>
         <SectionHead title={`${family} stability, last 24 hours`} right="Out of 100 · higher is steadier" />
-        <StabilityChart points={w.timeline_24h} series={family.toLowerCase() as "claude" | "gpt" | "gemini"} degraded={!!degraded} />
+        <StabilityChart points={w.timeline_24h} series={series} degraded={!!known} />
       </div>
     </>
   );

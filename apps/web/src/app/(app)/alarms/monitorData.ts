@@ -20,12 +20,8 @@ export function useRetirements(agents?: Agent[]) {
   const key = agents ? `deps:${agents.map((a) => a.id).join(",")}` : null;
   const q = useQuery(key, () =>
     Promise.all(
-      agents!.map((a) =>
-        listDeprecations(a.id).then(
-          (items) => ({ agent: a, items }),
-          () => ({ agent: a, items: [] as Deprecation[] }),
-        ),
-      ),
+      // A failed lookup is an error, not "no retiring models": the page shows it with a retry.
+      agents!.map((a) => listDeprecations(a.id).then((items) => ({ agent: a, items }))),
     ),
   );
   const rows = useMemo<Retirement[] | undefined>(() => {

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Icon } from "@/components/icons";
-import { Button, Copy, Detail, DetailHeader, Field, Select, useToast } from "@/components/ui";
+import { Copy, Detail, DetailHeader, Field, Select, useToast, WriteButton } from "@/components/ui";
 import {
   ApiError,
   createAgent,
@@ -111,9 +111,9 @@ function NameStep({ onCreated }: { onCreated: (c: CreatedAgent) => void }) {
         </Field>
       </div>
       <div style={{ marginTop: 16 }}>
-        <Button type="submit" variant="primary" disabled={pending || !name.trim() || !org.data}>
+        <WriteButton type="submit" variant="primary" disabled={pending || !name.trim() || !org.data}>
           {pending ? "Adding…" : "Continue"}
-        </Button>
+        </WriteButton>
       </div>
       {error && (
         <p className="err" role="alert" style={{ marginTop: 12 }}>
@@ -215,9 +215,9 @@ function ImportForm({ agentId }: { agentId: string }) {
         <textarea className="inp mono" rows={7} value={json} onChange={(e) => setJson(e.target.value)} placeholder={IMPORT_EXAMPLE} aria-label="Trace JSON" spellCheck={false} />
       </Field>
       <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-        <Button type="submit" disabled={pending || !json.trim()}>
+        <WriteButton type="submit" disabled={pending || !json.trim()}>
           {pending ? "Importing…" : "Import"}
-        </Button>
+        </WriteButton>
         {done && (
           <span className="fog s13">
             Imported {plural(done.steps, "step")}.{" "}

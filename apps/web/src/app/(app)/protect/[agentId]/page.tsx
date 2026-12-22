@@ -3,7 +3,7 @@
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/icons";
-import { Button, CenterEmpty, Detail, DetailHeader, Dot, ErrorNote, Range, Select, Sep, SkeletonRows, Toggle, useToast } from "@/components/ui";
+import { Button, CenterEmpty, Detail, DetailHeader, Dot, ErrorNote, Range, Select, Sep, SkeletonRows, Toggle, useToast, WriteButton } from "@/components/ui";
 import { updateBreaker, type Agent, type BreakerResult, type Certificate } from "@/lib/api";
 import { useAgents, useCertificates } from "@/lib/data";
 import { invalidate } from "@/lib/query";
@@ -250,22 +250,22 @@ function BreakerForm({
       </div>
 
       <div style={{ maxWidth: 720, display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 24 }}>
-        <Button
+        <WriteButton
           disabled={!tripped || pending}
           title={tripped ? "Close the breaker and send traffic back to the primary model" : "The breaker is closed"}
           onClick={() => void post({ circuit_breaker_state: "CLOSED" }, `Breaker reset. Traffic is back on ${agent.default_provider}.`, { circuit_breaker_state: "TRIPPED" })}
         >
           Reset breaker
-        </Button>
+        </WriteButton>
         <span className="acts">
           {nChanged > 0 && (
             <span className="fog s13" style={{ marginRight: 8 }}>
               {nChanged} unsaved {nChanged === 1 ? "change" : "changes"}
             </span>
           )}
-          <Button variant="primary" disabled={nChanged === 0 || pending} onClick={save}>
+          <WriteButton variant="primary" disabled={nChanged === 0 || pending} onClick={save}>
             {pending ? "Saving…" : "Save"}
-          </Button>
+          </WriteButton>
         </span>
       </div>
     </>

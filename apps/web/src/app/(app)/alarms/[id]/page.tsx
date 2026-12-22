@@ -14,6 +14,7 @@ import {
   Status,
   Tabs,
   Tip,
+  WriteButton,
 } from "@/components/ui";
 import { getSession } from "@/lib/api";
 import { useAgents, useAllAlarms, type AlarmRow } from "@/lib/data";
@@ -48,32 +49,32 @@ function Actions({ alarm }: { alarm: AlarmRow }) {
       <DispatchMenu alarm={alarm} />
       {alarm.status === "open" && (
         <>
-          <Button disabled={pending} onClick={to("resolved")}>
+          <WriteButton disabled={pending} onClick={to("resolved")}>
             Resolve
-          </Button>
-          <Button
+          </WriteButton>
+          <WriteButton
             variant="primary"
             disabled={pending}
             onClick={to("acknowledged")}
           >
             Acknowledge
-          </Button>
+          </WriteButton>
         </>
       )}
       {alarm.status === "acknowledged" && (
         <>
-          <Button disabled={pending} onClick={to("open")}>
+          <WriteButton disabled={pending} onClick={to("open")}>
             Reopen
-          </Button>
-          <Button variant="primary" disabled={pending} onClick={to("resolved")}>
+          </WriteButton>
+          <WriteButton variant="primary" disabled={pending} onClick={to("resolved")}>
             Resolve
-          </Button>
+          </WriteButton>
         </>
       )}
       {alarm.status === "resolved" && (
-        <Button disabled={pending} onClick={to("open")}>
+        <WriteButton disabled={pending} onClick={to("open")}>
           Reopen
-        </Button>
+        </WriteButton>
       )}
     </>
   );

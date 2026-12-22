@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Detail, DetailHeader, Empty, ErrorNote, Field, SectionHead, Select, SkeletonRows, useToast } from "@/components/ui";
+import { Button, Detail, DetailHeader, Empty, ErrorNote, Field, SectionHead, Select, SkeletonRows, useToast, WriteButton } from "@/components/ui";
 import { CHANNEL_TYPES, createChannel, listChannels, type AlertChannel, type Agent, type ChannelType } from "@/lib/api";
 import { useAgents } from "@/lib/data";
 import { invalidate, useQuery } from "@/lib/query";
@@ -148,20 +148,20 @@ function AddChannel({ agents }: { agents: Agent[] }) {
         </Field>
         <div style={{ gridColumn: extraLabel ? "auto" : "1 / -1" }}>
           <Field label="Target URL">
-            <input className="inp mono" required inputMode="url" placeholder={PLACEHOLDER[type]} value={url} onChange={(e) => setUrl(e.target.value)} />
+            <input className="inp mono" required inputMode="url" aria-label="Target URL" placeholder={PLACEHOLDER[type]} value={url} onChange={(e) => setUrl(e.target.value)} />
           </Field>
         </div>
         {extraLabel && (
           <Field label={extraLabel}>
-            <input className="inp mono" type="password" autoComplete="off" value={extra} onChange={(e) => setExtra(e.target.value)} />
+            <input className="inp mono" type="password" autoComplete="off" aria-label={extraLabel} value={extra} onChange={(e) => setExtra(e.target.value)} />
           </Field>
         )}
       </div>
       {error && <p className="err">{error}</p>}
       <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 16 }}>
-        <Button variant="primary" type="submit" icon="plus" disabled={pending || url.trim().length < 8}>
+        <WriteButton variant="primary" type="submit" icon="plus" disabled={pending || url.trim().length < 8}>
           {pending ? "Adding…" : "Add channel"}
-        </Button>
+        </WriteButton>
       </div>
     </form>
   );

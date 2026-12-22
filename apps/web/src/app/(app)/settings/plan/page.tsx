@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Button, Detail, DetailHeader, ErrorNote, SkeletonRows, useToast } from "@/components/ui";
+import { Detail, DetailHeader, ErrorNote, SkeletonRows, useToast, WriteButton } from "@/components/ui";
 import { createCheckout, createPortal, getEntitlements } from "@/lib/api";
 import { useAgents, useAllReplays } from "@/lib/data";
 import { cap, int, parseTs } from "@/lib/format";
@@ -75,13 +75,13 @@ export default function PlanSettings() {
         actions={
           plan && (
             <>
-              <Button onClick={() => void go("portal")} disabled={pending != null}>
+              <WriteButton onClick={() => void go("portal")} disabled={pending != null}>
                 {pending === "portal" ? "Opening…" : "Billing portal"}
-              </Button>
+              </WriteButton>
               {plan.plan === "free" && (
-                <Button variant="primary" onClick={() => void go("checkout")} disabled={pending != null}>
+                <WriteButton variant="primary" onClick={() => void go("checkout")} disabled={pending != null}>
                   {pending === "checkout" ? "Opening…" : "Upgrade"}
-                </Button>
+                </WriteButton>
               )}
             </>
           )

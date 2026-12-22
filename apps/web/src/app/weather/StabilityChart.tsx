@@ -1,13 +1,15 @@
 import type { Weather } from "@/lib/api";
 import { fixed } from "@/lib/format";
 
-type Series = "claude" | "gpt" | "gemini";
+export const SERIES = ["claude", "gpt", "gemini"] as const;
+export type Series = (typeof SERIES)[number];
 
 const W = 1120;
 const PLOT_W = W - 60; // room on the right for the direct label
 const H = 160;
 
 function minutes(hour: string): number {
+  if (typeof hour !== "string") return NaN;
   const [h, m] = hour.split(":").map(Number);
   return h * 60 + (m || 0);
 }
@@ -25,10 +27,12 @@ function labelIndices(n: number): number[] {
 }
 
 export function StabilityChart({ points, series, degraded }: { points: Weather["timeline_24h"]; series: Series; degraded: boolean }) {
-  if (points.length < 2) return <p className="fog s13">Not enough readings yet.</p>;
+  // Skip readings with no number for this line (or an unreadable hour) so no coordinate is NaN.
+  const usable = points.filter((p) => Number.isFinite(p[series]) && Number.isFinite(minutes(p.hour)));
+  if (usable.length < 2) return <p className="fog s13">Not enough readings yet.</p>;
 
-  const values = points.map((p) => p[series]);
-  const ts = points.map((p) => minutes(p.hour));
+  const values = usable.map((p) => p[series]);
+  const ts = usable.map((p) => minutes(p.hour));
   const t0 = ts[0];
   const span = Math.max(1, ts[ts.length - 1] - t0);
   const lo = Math.max(0, Math.floor((Math.min(...values) - 6) / 10) * 10);
@@ -62,7 +66,7 @@ export function StabilityChart({ points, series, degraded }: { points: Weather["
         <>
           <line x1={x(drop)} x2={x(drop)} y1={y(values[split]) - 20} y2={H} style={{ stroke: "#3a3a36" }} strokeDasharray="2 3" />
           <text x={x(drop) - 8} y={y(values[split]) - 26} style={{ fill: "var(--fog)" }} fontSize={13} textAnchor="end">
-            {points[drop].hour} shift
+            {usable[drop].hour} shift
           </text>
         </>
       )}
@@ -71,7 +75,7 @@ export function StabilityChart({ points, series, degraded }: { points: Weather["
       <text x={x(last) + 12} y={y(values[last]) + 4} style={{ fill: "var(--paper)" }} fontSize={13}>
         {fixed(values[last], 1)}
       </text>
-      {labelIndices(points.length).map((i, k, arr) => (
+      {labelIndices(usable.length).map((i, k, arr) => (
         <text
           key={i}
           x={x(i)}
@@ -80,7 +84,7 @@ export function StabilityChart({ points, series, degraded }: { points: Weather["
           fontSize={12}
           textAnchor={k === 0 ? "start" : k === arr.length - 1 ? "end" : "middle"}
         >
-          {points[i].hour}
+          {usable[i].hour}
         </text>
       ))}
     </svg>

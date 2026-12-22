@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Icon } from "@/components/icons";
-import { Button, Detail, DetailHeader, Empty, ErrorNote, SectionHead, Select, SkeletonRows, useToast } from "@/components/ui";
+import { Button, Detail, DetailHeader, Empty, ErrorNote, SectionHead, Select, SkeletonRows, useToast, WriteButton } from "@/components/ui";
 import { PROVIDERS, listKeys, upsertKey, type Provider } from "@/lib/api";
 import { useAgents } from "@/lib/data";
 import { invalidate, useQuery } from "@/lib/query";
@@ -106,9 +106,9 @@ export default function KeysSettings() {
                 onChange={(e) => setSecret(e.target.value)}
                 style={{ flex: 1 }}
               />
-              <Button variant="primary" type="submit" icon="lock" disabled={pending || !secret.trim()}>
+              <WriteButton variant="primary" type="submit" icon="lock" disabled={pending || !secret.trim()}>
                 {pending ? "Storing…" : "Encrypt & store"}
-              </Button>
+              </WriteButton>
             </div>
             <p className="help">Encrypted before it is saved. Meridian uses it to call {chosen} for this organisation&apos;s agents.</p>
           </form>
