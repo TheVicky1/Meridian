@@ -103,6 +103,7 @@ async def test_circuit_breaker_round_trip_matches_proxy_contract(client, engine,
                 "canary_rollout_pct": 10,
             },
         )
+        agent = (await client.get(f"/v1/agents/{agent_id}")).json()
     assert res.status_code == 200, res.text
     assert res.json()["circuit_breaker_state"] == "TRIPPED"
     assert res.json()["fallback_route"] == "openai/gpt-5.2"
@@ -113,6 +114,32 @@ async def test_circuit_breaker_round_trip_matches_proxy_contract(client, engine,
         ).scalar()
     # Stored as the JSONB object the proxy's policy lookup reads.
     assert stored == {"provider": "openai", "model": "gpt-5.2"}
+    # The dashboard reads the route back from the agent itself.
+    assert agent["fallback_route"] == "openai/gpt-5.2"
+    assert agent["created_at"]
+
+
+@pytest.mark.asyncio
+async def test_session_list_recent_window_on_postgres(client, engine, org_and_agent) -> None:
+    _, agent_id = org_and_agent
+    cassette = {"steps": [{"step_index": 0, "role": "user", "content": "Classify claim CLM-1"}]}
+    with engine.begin() as conn:
+        for hours_ago in (2, 30):
+            conn.execute(
+                text(
+                    "INSERT INTO sessions (id, agent_id, external_session_id, stack_snapshot, cassette, expires_at, created_at) "
+                    "VALUES (CAST(:id AS uuid), CAST(:a AS uuid), :ext, CAST('{}' AS jsonb), CAST(:c AS jsonb), "
+                    "now() + interval '30 days', now() - make_interval(hours => :h))"
+                ),
+                {"id": str(uuid4()), "a": agent_id, "ext": f"s{hours_ago}", "c": json.dumps(cassette), "h": hours_ago},
+            )
+    async with client:
+        recent = await client.get(f"/v1/agents/{agent_id}/sessions?since_hours=24")
+        everything = await client.get(f"/v1/agents/{agent_id}/sessions")
+    assert recent.status_code == 200, recent.text
+    assert [i["external_session_id"] for i in recent.json()["items"]] == ["s2"]
+    assert everything.json()["total"] == 2
+    assert everything.json()["items"][0]["title"] == "Classify claim CLM-1"
 
 
 @pytest.mark.asyncio

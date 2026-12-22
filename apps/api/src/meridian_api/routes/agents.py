@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, Request, status
@@ -11,6 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
 from meridian_api.auth import require_roles
+from meridian_api.routes.ci_gate import _format_fallback_route
 from meridian_api.vault import encrypt_provider_key, generate_ingestion_token
 
 router = APIRouter(prefix="/v1/agents", tags=["agents"])
@@ -43,6 +44,8 @@ class AgentSummary(BaseModel):
     circuit_breaker_state: str
     canary_rollout_pct: int
     max_daily_canary_spend_usd: float
+    fallback_route: str | None = None
+    created_at: str | None = None
 
 
 class UpsertProviderKeyRequest(BaseModel):
@@ -60,6 +63,27 @@ class ProviderKeyStatus(BaseModel):
 
 def _is_pg(engine: Engine) -> bool:
     return engine.dialect.name == "postgresql"
+
+
+_AGENT_COLUMNS = (
+    "id, org_id, name, default_provider, circuit_breaker_enabled, circuit_breaker_state, "
+    "canary_rollout_pct, max_daily_canary_spend_usd, fallback_route, created_at"
+)
+
+
+def _agent_summary(r: Any) -> AgentSummary:
+    return AgentSummary(
+        id=str(r["id"]),
+        org_id=str(r["org_id"]),
+        name=str(r["name"]),
+        default_provider=str(r["default_provider"]),
+        circuit_breaker_enabled=bool(r["circuit_breaker_enabled"]),
+        circuit_breaker_state=str(r["circuit_breaker_state"]),
+        canary_rollout_pct=int(r["canary_rollout_pct"]),
+        max_daily_canary_spend_usd=float(r["max_daily_canary_spend_usd"]),
+        fallback_route=_format_fallback_route(r["fallback_route"]),
+        created_at=str(r["created_at"]) if r["created_at"] is not None else None,
+    )
 
 
 @router.post("", response_model=CreateAgentResponse, status_code=status.HTTP_201_CREATED)
@@ -142,8 +166,7 @@ def list_agents(request: Request, org_id: str | None = None) -> list[AgentSummar
         rows = conn.execute(
             text(
                 f"""
-                SELECT id, org_id, name, default_provider, circuit_breaker_enabled,
-                       circuit_breaker_state, canary_rollout_pct, max_daily_canary_spend_usd
+                SELECT {_AGENT_COLUMNS}
                 FROM agents
                 {where_sql}
                 ORDER BY created_at DESC
@@ -152,19 +175,7 @@ def list_agents(request: Request, org_id: str | None = None) -> list[AgentSummar
             params,
         ).mappings().all()
 
-    return [
-        AgentSummary(
-            id=str(r["id"]),
-            org_id=str(r["org_id"]),
-            name=str(r["name"]),
-            default_provider=str(r["default_provider"]),
-            circuit_breaker_enabled=bool(r["circuit_breaker_enabled"]),
-            circuit_breaker_state=str(r["circuit_breaker_state"]),
-            canary_rollout_pct=int(r["canary_rollout_pct"]),
-            max_daily_canary_spend_usd=float(r["max_daily_canary_spend_usd"]),
-        )
-        for r in rows
-    ]
+    return [_agent_summary(r) for r in rows]
 
 
 @router.get("/{agent_id}", response_model=AgentSummary)
@@ -176,8 +187,7 @@ def get_agent(agent_id: str, request: Request) -> AgentSummary:
         r = conn.execute(
             text(
                 f"""
-                SELECT id, org_id, name, default_provider, circuit_breaker_enabled,
-                       circuit_breaker_state, canary_rollout_pct, max_daily_canary_spend_usd
+                SELECT {_AGENT_COLUMNS}
                 FROM agents
                 WHERE id = {ag_expr}
                 """
@@ -188,16 +198,7 @@ def get_agent(agent_id: str, request: Request) -> AgentSummary:
     if not r:
         raise HTTPException(status_code=404, detail="Agent not found.")
 
-    return AgentSummary(
-        id=str(r["id"]),
-        org_id=str(r["org_id"]),
-        name=str(r["name"]),
-        default_provider=str(r["default_provider"]),
-        circuit_breaker_enabled=bool(r["circuit_breaker_enabled"]),
-        circuit_breaker_state=str(r["circuit_breaker_state"]),
-        canary_rollout_pct=int(r["canary_rollout_pct"]),
-        max_daily_canary_spend_usd=float(r["max_daily_canary_spend_usd"]),
-    )
+    return _agent_summary(r)
 
 
 @router.post("/{agent_id}/keys", response_model=ProviderKeyStatus)

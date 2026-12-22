@@ -22,6 +22,18 @@ HEARTBEAT_FILE = Path(os.environ.get("MERIDIAN_WORKER_HEARTBEAT", "/tmp/meridian
 HEARTBEAT_S = 30
 
 
+
+def psycopg_url(url: str) -> str:
+    """Use psycopg 3 for plain postgres:// and postgresql:// URLs.
+
+    Managed Postgres hosts (Render, Heroku, Railway) hand out those schemes; SQLAlchemy
+    maps them to psycopg2, which Meridian does not install.
+    """
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
+
 def _env_int(name: str, default: int) -> int:
     try:
         return int(os.environ.get(name, default))
@@ -38,7 +50,7 @@ def build_worker_scheduler(database_url: str | None = None) -> BackgroundSchedul
     - heartbeat: liveness signal for the container healthcheck
     """
     db_url = database_url or os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL)
-    engine = create_engine(db_url, pool_pre_ping=True, hide_parameters=True)
+    engine = create_engine(psycopg_url(db_url), pool_pre_ping=True, hide_parameters=True)
     idle_s = _env_int("MERIDIAN_SESSION_IDLE_S", 120)
 
     scheduler = BackgroundScheduler(

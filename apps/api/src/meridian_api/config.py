@@ -22,6 +22,9 @@ class ApiConfig:
     cors_origins: list[str] = field(
         default_factory=lambda: _parse_cors_origins(os.environ.get("CORS_ORIGINS"))
     )
+    # Optional regex for extra browser origins, e.g. per-PR preview deploys whose
+    # hostnames are not known in advance (^https://meridian-web-pr-\d+\.onrender\.com$).
+    cors_origin_regex: str | None = os.environ.get("CORS_ORIGIN_REGEX") or None
     vault_master_key: str | None = os.environ.get("MERIDIAN_VAULT_MASTER_KEY")
     evidence_signing_key: str | None = os.environ.get("MERIDIAN_EVIDENCE_SIGNING_KEY")
     stripe_secret_key: str | None = os.environ.get("STRIPE_SECRET_KEY")

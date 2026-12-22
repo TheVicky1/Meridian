@@ -8,6 +8,8 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
+from infra.db.urls import psycopg_url
+
 config = context.config
 
 if config.config_file_name is not None:
@@ -18,7 +20,7 @@ DEFAULT_DATABASE_URL = "postgresql+psycopg://meridian:meridian@localhost:5432/me
 
 def get_url() -> str:
     """Return DATABASE_URL from environment, falling back to local dev default."""
-    return os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL)
+    return psycopg_url(os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL))
 
 
 def run_migrations_offline() -> None:

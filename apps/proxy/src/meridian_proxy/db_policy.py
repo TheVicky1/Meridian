@@ -23,9 +23,23 @@ from meridian_proxy.routing import AgentRoutingPolicy
 logger = logging.getLogger("meridian.proxy.db")
 
 
+
+def psycopg_url(url: str) -> str:
+    """Use psycopg 3 for plain postgres:// and postgresql:// URLs.
+
+    Managed Postgres hosts (Render, Heroku, Railway) hand out those schemes; SQLAlchemy
+    maps them to psycopg2, which Meridian does not install.
+    """
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
+
+
 def _make_engine(database_url: str) -> Engine:
     """Engine for the inline proxy: short connect timeout, and never echo bound
     parameters (cassette content) into exception messages or logs."""
+    database_url = psycopg_url(database_url)
     connect_args: dict[str, Any] = {}
     if database_url.startswith("postgresql"):
         connect_args["connect_timeout"] = 3

@@ -317,6 +317,7 @@ CREATE TABLE audit_logs (
 ### Control Plane REST API (`apps/api`)
 * `POST /v1/agents` - Create monitored agent (enforces `max_agents` entitlement)
 * `POST /v1/agents/{id}/keys` - Store encrypted BYOK provider key + daily spend cap
+* `GET  /v1/agents/{id}/sessions` - Paginated sessions with a summary per row (`title`, `step_count`, `duration_ms`, `cost_usd`); filters `is_golden`, `since_hours`
 * `POST /v1/imports/{source}` - Import traces from `langfuse | langsmith | kitaru | otel`
 * `GET  /v1/agents/{id}/fingerprint` - Baseline vs. current 8-axis Radar + rule violation summary
 * `POST /v1/agents/{id}/canary/run` - Trigger immediate Workload Canary + Noise Floor test

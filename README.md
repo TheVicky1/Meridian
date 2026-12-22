@@ -116,7 +116,7 @@ flowchart LR
     Drift -->|"Hourly Tests (BYOK Vault)"| Providers
     DB --> Replay["Replay & Attack Lab<br/>(5-Rung Mock Ladder + Write Guard + Bisect)"]
     Replay -->|"Safe Simulated Runs"| Providers
-    Drift --> Outputs["Outputs<br/>(Next.js + Recharts Dashboard, Slack/PagerDuty,<br/>Evidence Pack, GitHub CI Gate)"]
+    Drift --> Outputs["Outputs<br/>(Next.js Explorer dashboard, Slack/PagerDuty,<br/>Evidence Pack, GitHub CI Gate)"]
     Drift -.->|"Anonymized Numeric Deltas Only"| Network["Global Drift Network<br/>(Model Change Index)"]
 ```
 
