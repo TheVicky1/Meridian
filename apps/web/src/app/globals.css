@@ -512,8 +512,8 @@ textarea {
 .split-main {
   min-width: 0;
 }
-/* a wide table scrolls inside its column instead of running under the side column */
-.split-main .tbl-scroll {
+/* wide tables scroll inside their column instead of overflowing the pane */
+.tbl-scroll {
   overflow-x: auto;
 }
 .split-aside {
@@ -526,6 +526,8 @@ textarea {
     grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
     gap: 56px;
   }
+}
+@media (min-width: 1360px) and (min-height: 780px) {
   .split-aside {
     position: sticky;
     top: 0;
@@ -1473,9 +1475,6 @@ textarea.inp {
   }
   .nums {
     gap: 24px 40px;
-  }
-  .tbl-scroll {
-    overflow-x: auto;
   }
 }
 

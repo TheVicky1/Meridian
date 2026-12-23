@@ -80,32 +80,34 @@ export function FingerprintTab({ fp }: { fp: Fingerprint }) {
         <p className="cap">
           The shaded band (±15%) is the noise floor: normal wobble between sessions. A dot outside it is a real change and turns red.
         </p>
-        <table className="tbl">
-          <thead>
-            <tr>
-              <th>Axis</th>
-              <th className="r">Latest vs baseline</th>
-              <th className="pl" style={{ width: 340 }}>
-                Range
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {AXES.map((axis) => {
-              const change = axisChange(fp, axis);
-              const outside = Math.abs(change) >= NOISE_BAND;
-              return (
-                <tr key={axis}>
-                  <td>{AXIS_LABEL[axis]}</td>
-                  <td className={`r ${outside ? "" : "fog"}`}>{signedPct(change)}</td>
-                  <td className="pl">
-                    <RangeViz change={change} />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <div className="tbl-scroll">
+          <table className="tbl">
+            <thead>
+              <tr>
+                <th>Axis</th>
+                <th className="r">Latest vs baseline</th>
+                <th className="pl" style={{ width: 340 }}>
+                  Range
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {AXES.map((axis) => {
+                const change = axisChange(fp, axis);
+                const outside = Math.abs(change) >= NOISE_BAND;
+                return (
+                  <tr key={axis}>
+                    <td>{AXIS_LABEL[axis]}</td>
+                    <td className={`r ${outside ? "" : "fog"}`}>{signedPct(change)}</td>
+                    <td className="pl">
+                      <RangeViz change={change} />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </section>
     </>
   );

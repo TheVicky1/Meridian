@@ -18,9 +18,10 @@ const SHORT: Record<(typeof AXES)[number], string> = {
   refusal_rate: "Refusals",
 };
 
-function point(i: number, ratio: number): [number, number] {
+function point(i: number, ratio: number, clamp = true): [number, number] {
   const a = (Math.PI * 2 * i) / AXES.length - Math.PI / 2;
-  const r = (Math.max(0, Math.min(2, ratio)) / 2) * R;
+  const clamped = clamp ? Math.max(0, Math.min(2, ratio)) : Math.max(0, ratio);
+  const r = (clamped / 2) * R;
   return [C + r * Math.cos(a), C + r * Math.sin(a)];
 }
 
@@ -64,7 +65,7 @@ export function RadarChart({ latest, baseline }: { latest: Radar; baseline: Rada
           return <circle key={i} cx={x} cy={y} r={out[i] ? 4 : 3} style={{ fill: out[i] ? "var(--drift)" : "var(--paper)" }} />;
         })}
         {AXES.map((a, i) => {
-          const [x, y] = point(i, 2.5);
+          const [x, y] = point(i, 2.35, false);
           const anchor = Math.abs(x - C) < 4 ? "middle" : x > C ? "start" : "end";
           return (
             <text
