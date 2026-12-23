@@ -18,7 +18,7 @@ export default function MembersSettings() {
   return (
     <Detail>
       <DetailHeader crumb="Settings" title="Members & roles" meta={<span>Three roles decide who can change what.</span>} />
-      <div className="note" style={{ marginTop: 32, maxWidth: 760 }}>
+      <div className="note" style={{ marginTop: 32, maxWidth: "var(--block)" }}>
         <Icon name="info" size={16} />
         <span>
           <b>There is no member list yet.</b> You are signed in as {role}. Switch roles from the account menu at the bottom of the
@@ -29,7 +29,7 @@ export default function MembersSettings() {
           is set up, your identity provider assigns them.
         </span>
       </div>
-      <table className="tbl" style={{ marginTop: 32, maxWidth: 760 }}>
+      <table className="tbl" style={{ marginTop: 32, maxWidth: "var(--block)" }}>
         <thead>
           <tr>
             <th style={{ width: 200 }}>Role</th>

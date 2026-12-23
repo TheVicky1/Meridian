@@ -39,7 +39,7 @@ export default function GeneralSettings() {
       ) : !o ? (
         <SkeletonRows n={4} />
       ) : (
-        <div style={{ maxWidth: 720, marginTop: 40, borderTop: "1px solid var(--rule)" }}>
+        <div style={{ maxWidth: "var(--block)", marginTop: 40, borderTop: "1px solid var(--rule)" }}>
           <Info label="Organisation" value={o.name} />
           <Info label="Organisation id" value={<span className="mono">{o.org_id}</span>} copy={o.org_id} />
           <Info label="Plan" value={`${cap(o.plan)} plan`} />
@@ -49,7 +49,7 @@ export default function GeneralSettings() {
         </div>
       )}
 
-      <div style={{ maxWidth: 720 }}>
+      <div style={{ maxWidth: "var(--block)" }}>
         <SectionHead title="Single sign-on" right="Give these to your identity provider" />
         {sso.error ? (
           <ErrorNote error={sso.error} onRetry={() => sso.reload()} />

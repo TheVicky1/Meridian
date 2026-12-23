@@ -300,7 +300,7 @@ export default function AddAgentPage() {
         title="Add agent"
         meta="Point the agent's SDK at Meridian. Nothing else in your code changes."
       />
-      <div className="steps" style={{ maxWidth: 720 }}>
+      <div className="steps" style={{ maxWidth: "var(--block)" }}>
         <div className="step">
           <StepMark n={1} state={created ? "done" : "on"} />
           <div>

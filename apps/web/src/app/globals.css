@@ -497,7 +497,74 @@ textarea {
   animation: fadein 160ms var(--ease);
 }
 .dp-inner {
-  max-width: 1000px;
+  max-width: 1480px;
+  /* Tables, forms and notes fill the column; prose keeps its own reading width. */
+  --block: 100%;
+}
+
+/* two-column detail: main content and a side column of supporting facts */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 48px;
+  margin-top: 8px;
+}
+.split-main {
+  min-width: 0;
+}
+/* wide tables scroll inside their column instead of overflowing the pane */
+.tbl-scroll {
+  overflow-x: auto;
+}
+.split-aside {
+  display: grid;
+  gap: 32px;
+  align-content: start;
+}
+@media (min-width: 1360px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
+    gap: 56px;
+  }
+}
+@media (min-width: 1360px) and (min-height: 780px) {
+  .split-aside {
+    position: sticky;
+    top: 0;
+    padding-top: 32px;
+  }
+}
+.facts h3 {
+  margin: 0 0 8px;
+  font: 500 14px/20px var(--font-ui);
+}
+.facts .fr {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  min-height: 40px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.facts .fr:first-of-type {
+  border-top: 1px solid var(--rule);
+}
+.facts .fk {
+  color: var(--fog);
+  flex: none;
+}
+.facts .fv {
+  text-align: right;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.facts .ff {
+  margin-top: 12px;
+  color: var(--fog);
+  font-size: 13px;
+  line-height: 20px;
 }
 @keyframes fadein {
   from {
@@ -1080,7 +1147,7 @@ textarea.inp {
   animation: fadein 160ms var(--ease);
 }
 .col {
-  max-width: 1120px;
+  max-width: 1480px;
   margin: 0 auto;
 }
 .alist .ar {
@@ -1409,7 +1476,26 @@ textarea.inp {
   .nums {
     gap: 24px 40px;
   }
-  .tbl-scroll {
-    overflow-x: auto;
+}
+
+/* Large screens: scale the whole app so type, rows and spacing fit the screen instead of
+   leaving a small UI in a big empty page. The frame height is divided back so it still
+   fills exactly one viewport. */
+@media (min-width: 1680px) {
+  .app {
+    zoom: 1.08;
+    height: calc(100vh / 1.08);
+  }
+}
+@media (min-width: 1880px) {
+  .app {
+    zoom: 1.14;
+    height: calc(100vh / 1.14);
+  }
+}
+@media (min-width: 2300px) {
+  .app {
+    zoom: 1.3;
+    height: calc(100vh / 1.3);
   }
 }

@@ -3,7 +3,7 @@
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/icons";
-import { Button, CenterEmpty, Detail, DetailHeader, Dot, ErrorNote, Range, Select, Sep, SkeletonRows, Toggle, useToast, WriteButton } from "@/components/ui";
+import { Button, CenterEmpty, Detail, DetailHeader, Dot, ErrorNote, Facts, Range, Select, Sep, SkeletonRows, Split, Toggle, useToast, WriteButton } from "@/components/ui";
 import { updateBreaker, type Agent, type BreakerResult, type Certificate } from "@/lib/api";
 import { useAgents, useCertificates } from "@/lib/data";
 import { invalidate } from "@/lib/query";
@@ -45,6 +45,7 @@ export default function BreakerPage() {
   return (
     <Detail>
       <DetailHeader crumb="Breaker" title={agent.name} meta={<BreakerMeta agent={agent} />} />
+      <Split aside={<BreakerAside agent={agent} cert={certs?.[agent.id] || null} />}>
       <BreakerForm
         key={savedKey}
         agent={agent}
@@ -53,7 +54,38 @@ export default function BreakerPage() {
         warning={lastHere?.fallback_warning ?? null}
         onSaved={setLast}
       />
+      </Split>
     </Detail>
+  );
+}
+
+/** Side column: the breaker's current state and how failover works, in plain words. */
+function BreakerAside({ agent, cert }: { agent: Agent; cert: Certificate | null }) {
+  const tripped = agent.circuit_breaker_state === "TRIPPED";
+  return (
+    <>
+      <Facts
+        title="Right now"
+        rows={[
+          ["State", tripped ? "Tripped, traffic on fallback" : agent.circuit_breaker_enabled ? "Closed, traffic on primary" : "Off"],
+          ["Primary", agent.default_provider],
+          ["Fallback route", agent.fallback_route ? <span className="mono">{agent.fallback_route}</span> : "None"],
+          ["Canary back to primary", `${agent.canary_rollout_pct ?? 0}%`],
+          ["Migration certificate", cert ? `${cert.verdict === "GO" ? "Go" : "No go"} · ${cert.source_model} → ${cert.target_model}` : "None"],
+        ]}
+      />
+      <Facts
+        title="How it works"
+        rows={[]}
+        foot={
+          <div style={{ display: "grid", gap: 8 }}>
+            <span>When the primary provider keeps failing, the breaker trips and the proxy sends traffic to the fallback route.</span>
+            <span>While tripped, a small canary share still goes to the primary so Meridian can tell when it has recovered.</span>
+            <span>A Go certificate for the fallback model means a replay showed it behaves like the primary.</span>
+          </div>
+        }
+      />
+    </>
   );
 }
 
@@ -172,12 +204,12 @@ function BreakerForm({
   return (
     <>
       {warning && (
-        <div className="note" style={{ marginTop: 32, maxWidth: 720 }}>
+        <div className="note" style={{ marginTop: 32, maxWidth: "var(--block)" }}>
           <Icon name="info" size={16} />
           <span>{warning}</span>
         </div>
       )}
-      <div style={{ maxWidth: 720, marginTop: warning ? 24 : 40, borderTop: "1px solid var(--rule)" }}>
+      <div style={{ maxWidth: "var(--block)", marginTop: warning ? 24 : 40, borderTop: "1px solid var(--rule)" }}>
         <div className="fieldrow">
           <div>
             <div>Auto-failover</div>
@@ -249,7 +281,7 @@ function BreakerForm({
         </div>
       </div>
 
-      <div style={{ maxWidth: 720, display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 24 }}>
+      <div style={{ maxWidth: "var(--block)", display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 24 }}>
         <WriteButton
           disabled={!tripped || pending}
           title={tripped ? "Close the breaker and send traffic back to the primary model" : "The breaker is closed"}

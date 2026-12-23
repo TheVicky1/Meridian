@@ -76,7 +76,7 @@ export function AlarmTimeline({
       <p className="cap">
         What Meridian recorded about this alarm, oldest first. Times are UTC.
       </p>
-      <div style={{ maxWidth: 760 }}>
+      <div style={{ maxWidth: "var(--block)" }}>
         {events.map((e, i) => (
           <div
             key={i}

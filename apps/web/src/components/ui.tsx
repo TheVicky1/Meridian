@@ -384,6 +384,38 @@ export function Detail({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Detail body on two columns: the main content, and a side column of supporting facts.
+ * The side column sits on the right on wide screens and drops below the main content otherwise.
+ */
+export function Split({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
+  if (!aside) return <>{children}</>;
+  return (
+    <div className="split">
+      <div className="split-main">{children}</div>
+      <aside className="split-aside">{aside}</aside>
+    </div>
+  );
+}
+
+/** A titled list of label/value rows for the side column. Rows with an empty value are skipped. */
+export function Facts({ title, rows, foot }: { title: string; rows: [ReactNode, ReactNode][]; foot?: ReactNode }) {
+  const shown = rows.filter(([, v]) => v != null && v !== "" && v !== false);
+  if (!shown.length && !foot) return null;
+  return (
+    <section className="facts" aria-label={title}>
+      <h3>{title}</h3>
+      {shown.map(([k, v], i) => (
+        <div className="fr" key={i}>
+          <span className="fk">{k}</span>
+          <span className="fv">{v}</span>
+        </div>
+      ))}
+      {foot && <div className="ff">{foot}</div>}
+    </section>
+  );
+}
+
 export function DetailHeader({ crumb, title, meta, actions }: { crumb?: ReactNode; title: ReactNode; meta?: ReactNode; actions?: ReactNode }) {
   return (
     <header className="dh">

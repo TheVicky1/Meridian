@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Icon } from "@/components/icons";
-import { Button, CenterEmpty, Detail, DetailHeader, Empty, ErrorNote, Nums, Sep, SkeletonRows, Status, Tip, WriteButton } from "@/components/ui";
+import { Button, CenterEmpty, Detail, DetailHeader, Empty, ErrorNote, Facts, Nums, Sep, SkeletonRows, Split, Status, Tip, WriteButton } from "@/components/ui";
 import { getCertificate, getReplay, type ApiError, type Certificate } from "@/lib/api";
 import { useAgents, useLatestStacks } from "@/lib/data";
 import { longTime, pct, signedMs, signedPct } from "@/lib/format";
@@ -101,7 +102,7 @@ function CertificateDetail() {
     return (
       <Detail>
         <DetailHeader crumb="Certificate" title={agent.name} meta={<span>No certificate issued yet</span>} />
-        <div style={{ marginTop: 40, maxWidth: 720 }}>
+        <div style={{ marginTop: 40, maxWidth: "var(--block)" }}>
           <Empty
             text="Run a replay against the new model, then record the result here."
             action={
@@ -145,6 +146,33 @@ function CertificateDetail() {
           </>
         }
       />
+      <Split
+        aside={
+          <>
+            <Facts
+              title="What this certifies"
+              rows={[
+                ["Agent", agent.name],
+                ["From", <span key="f" className="mono">{cert.source_model}</span>],
+                ["To", <span key="t" className="mono">{cert.target_model}</span>],
+                ["Verdict", go ? "Go" : "No go"],
+                ["Current model", stacks?.[agent.id]?.model_id && <span className="mono">{stacks[agent.id]!.model_id}</span>],
+              ]}
+              foot={go ? "The new model behaved like the old one on recorded sessions, so it is safe to switch or to use as a fallback." : "The new model did not behave like the old one closely enough. Keep the current model, or replay again after a change."}
+            />
+            <Facts
+              title="Next steps"
+              rows={[]}
+              foot={
+                <div style={{ display: "grid", gap: 8 }}>
+                  <Link href={`/protect/${agent.id}`}>Use {cert.target_model} as the fallback route →</Link>
+                  <Link href={`/replay/new?agent=${agent.id}&model=${encodeURIComponent(cert.target_model)}`}>Replay again on {cert.target_model} →</Link>
+                </div>
+              }
+            />
+          </>
+        }
+      >
       <Nums
         items={[
           {
@@ -167,7 +195,7 @@ function CertificateDetail() {
           { label: "Latency", value: signedMs(cert.latency_delta_ms) },
         ]}
       />
-      <table className="tbl" style={{ marginTop: 40, maxWidth: 760, borderTop: "1px solid var(--rule)" }}>
+      <table className="tbl" style={{ marginTop: 40, maxWidth: "var(--block)", borderTop: "1px solid var(--rule)" }}>
         <tbody>
           <tr>
             <td className="fog" style={{ width: 200 }}>
@@ -188,6 +216,7 @@ function CertificateDetail() {
       <p className="cap" style={{ marginTop: 24, maxWidth: 760 }}>
         A certificate records replay results on the day it was issued. Issue a new one after each replay you want on record.
       </p>
+      </Split>
     </Detail>
   );
 }

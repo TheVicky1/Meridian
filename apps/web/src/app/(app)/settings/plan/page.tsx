@@ -95,7 +95,7 @@ export default function PlanSettings() {
         <SkeletonRows n={3} />
       ) : (
         <>
-          <div style={{ maxWidth: 720, marginTop: 40, borderTop: "1px solid var(--rule)" }}>
+          <div style={{ maxWidth: "var(--block)", marginTop: 40, borderTop: "1px solid var(--rule)" }}>
             <Meter label="Agents" hint="Agents sending sessions to Meridian" value={agentsQ.data?.length ?? null} max={plan.max_agents} />
             <Meter label="Replays this month" hint={`Resets on ${resets}`} value={thisMonth ?? null} max={plan.monthly_replay_limit} />
             <div style={{ padding: "20px 0", display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>

@@ -54,7 +54,7 @@ export default function NotificationSettings() {
         <ChannelTable rows={chQ.data} />
       )}
       {agents && agents.length === 0 ? (
-        <div style={{ marginTop: 32, maxWidth: 760 }}>
+        <div style={{ marginTop: 32, maxWidth: "var(--block)" }}>
           <Empty text="Channels belong to an agent. Add an agent first." action={<Button href="/agents/new">Add agent</Button>} />
         </div>
       ) : (
@@ -129,7 +129,7 @@ function AddChannel({ agents }: { agents: Agent[] }) {
   }
 
   return (
-    <form onSubmit={add} style={{ maxWidth: 760 }}>
+    <form onSubmit={add} style={{ maxWidth: "var(--block)" }}>
       <SectionHead title="Add channel" right="Only public https URLs are accepted" />
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginTop: 16 }}>
         <Field label="Agent">

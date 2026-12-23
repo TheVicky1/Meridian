@@ -112,7 +112,7 @@ export function AlarmCause({ alarm }: { alarm: AlarmRow }) {
         only that input changed.
       </p>
       {rows ? (
-        <div style={{ display: "grid", gap: 4, maxWidth: 760 }}>
+        <div style={{ display: "grid", gap: 4, maxWidth: "var(--block)" }}>
           {rows.map((r) => {
             const lead = r === top;
             return (
@@ -149,7 +149,7 @@ export function AlarmCause({ alarm }: { alarm: AlarmRow }) {
           })}
         </div>
       ) : (
-        <div className="empty" style={{ maxWidth: 760 }}>
+        <div className="empty" style={{ maxWidth: "var(--block)" }}>
           No stack bisect for this alarm yet. Run one to see which input changed
           the behaviour.
         </div>

@@ -156,6 +156,8 @@ export interface StackSnapshot {
   reasoning_effort?: string | null;
   system_prompt_hash?: string | null;
   tool_schema_hash?: string | null;
+  system_fingerprint?: string | null;
+  sdk_harness_version?: string | null;
 }
 
 export interface SessionSummary {

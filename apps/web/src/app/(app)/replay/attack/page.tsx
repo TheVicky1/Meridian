@@ -30,7 +30,7 @@ export default function AttackLabPage() {
           </Button>
         }
       />
-      <div className="steps" style={{ maxWidth: 720 }}>
+      <div className="steps" style={{ maxWidth: "var(--block)" }}>
         {STEPS.map((s, i) => (
           <div className="step" key={i}>
             <span className="sn">{i + 1}</span>
@@ -41,7 +41,7 @@ export default function AttackLabPage() {
         ))}
       </div>
       {org && !enterprise && (
-        <div className="note" style={{ maxWidth: 720 }}>
+        <div className="note" style={{ maxWidth: "var(--block)" }}>
           <Icon name="lock" size={16} />
           <span>
             <b>Enterprise plan.</b> Attack tests need Enterprise. {org.name} is

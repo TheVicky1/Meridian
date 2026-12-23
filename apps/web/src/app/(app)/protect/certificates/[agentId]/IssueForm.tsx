@@ -109,7 +109,7 @@ export function IssueForm({
   );
 
   return (
-    <form onSubmit={submit} style={{ maxWidth: 720 }}>
+    <form onSubmit={submit} style={{ maxWidth: "var(--block)" }}>
       {replay && (
         <div className="note" style={{ marginTop: 32 }}>
           <Icon name="info" size={16} />

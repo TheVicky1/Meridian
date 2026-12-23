@@ -214,7 +214,7 @@ function NewReplayForm() {
         </div>
       ) : (
         <form
-          style={{ maxWidth: 720, marginTop: 32, display: "grid", gap: 24 }}
+          style={{ maxWidth: "var(--block)", marginTop: 32, display: "grid", gap: 24 }}
           onSubmit={(e) => {
             e.preventDefault();
             void submit();
