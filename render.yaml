@@ -58,11 +58,15 @@ services:
         value: "true"
       - key: CORS_ORIGINS
         sync: false
+      # Allows this deployment's pull-request previews to call the API. Set per deployment,
+      # because Render appends a suffix when a service name is taken (meridian-web-0zo1),
+      # and previews are named after the real service (meridian-web-0zo1-pr-<n>). Match
+      # only those exact preview hosts, e.g.
+      #   ^https://meridian-(web|landing)-0zo1-pr-\d+\.onrender\.com$
+      # onrender.com is shared by every Render customer, so never use a looser pattern
+      # like meridian-web.* : anyone could register a matching service.
       - key: CORS_ORIGIN_REGEX
-        # Only Render's own pull-request previews (meridian-web-pr-<n>, meridian-landing-pr-<n>).
-        # onrender.com is shared by every Render customer, so a looser pattern would let
-        # anyone's meridian-web-whatever service call the API with credentials.
-        value: ^https://meridian-(web|landing)-pr-\d+\.onrender\.com$
+        sync: false
       - key: MERIDIAN_WEB_BASE_URL
         sync: false
       - key: STRIPE_SECRET_KEY
